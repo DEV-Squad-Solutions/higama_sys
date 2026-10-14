@@ -1,7 +1,9 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
   type PropsWithChildren,
 } from "react";
@@ -55,7 +57,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   }, []);
 
   // ─── LOGIN ─────────────────────────────
-  const login = (user: User, token: string) => {
+  const login = useCallback((user: User, token: string) => {
     setUser(user);
     setToken(token);
 
@@ -64,45 +66,39 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
     const expiry = Date.now() + 7 * 24 * 60 * 60 * 1000;
     localStorage.setItem("expiry", expiry.toString());
-  };
+  }, []);
 
   // ─── LOGOUT ─────────────────────────────
-  const logout = () => {
+  const logout = useCallback(() => {
     setUser(null);
     setToken(null);
     localStorage.clear();
-  };
+  }, []);
 
   // ─── UPDATE PROFILE ─────────────────────────
-  const updateProfile = async (data: Partial<User>): Promise<User> => {
+  const updateProfile = useCallback(async (data: Partial<User>): Promise<User> => {
     const res: AxiosResponse<Partial<User>> =
       await authService.updateProfile(data);
 
-    const updatedUser = {
-      ...(user as User),
-      ...res.data,
-    };
+    const stored = localStorage.getItem("user");
+    const current: User = stored ? JSON.parse(stored) : ({} as User);
+    const updatedUser = { ...current, ...res.data };
 
     setUser(updatedUser);
     localStorage.setItem("user", JSON.stringify(updatedUser));
 
     return updatedUser;
-  };
+  }, []);
 
   const isAuth = !!user && !!token;
 
+  const value = useMemo<AuthContextType>(
+    () => ({ user, token, login, logout, updateProfile, isAuth, loading }),
+    [user, token, login, logout, updateProfile, isAuth, loading],
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        login,
-        logout,
-        updateProfile,
-        isAuth,
-        loading,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );

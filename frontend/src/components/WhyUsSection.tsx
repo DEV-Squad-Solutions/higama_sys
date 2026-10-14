@@ -45,13 +45,10 @@ const WhyUsSection = () => {
         <div className="text-center mb-12">
           <p className="text-blue-600 font-medium">⭐ لماذا نحن</p>
 
-          <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white mt-2">
-            لماذا تختار{" "}
-            <span className="text-blue-600" dir="ltr">
-              CORE S+
-            </span>
-            ؟
-          </h2>
+          <h1 dir="ltr" className="inline-block font-black uppercase tracking-wider">
+            <span className="text-blue-600">ELSHARAWY</span>{" "}
+            <span className="text-sky-400">RECOVERY</span>
+          </h1>
 
           <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-2xl mx-auto leading-[1.6]">
             نحن لا نقدم مجرد جلسات — نقدم تجربة علاجية متكاملة تبدأ من اللحظة
@@ -79,11 +76,11 @@ const WhyUsSection = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: i * 0.05 }}
-              className="p-6 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-950 hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+              className="p-6 rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
             >
               <div className="text-3xl mb-3">{item.icon}</div>
 
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+              <h3 className="text-lg font-bold text-ink dark:text-white">
                 {item.title}
               </h3>
 

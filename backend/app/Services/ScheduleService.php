@@ -15,9 +15,8 @@ class ScheduleService
     public function getSlotsForDate(string $date): array
     {
         $carbon = Carbon::parse($date);
-        $dayOfWeek = $carbon->dayOfWeek;
 
-        $schedule = WorkSchedule::where('day_of_week', $dayOfWeek)
+        $schedule = WorkSchedule::where('day_of_week', $carbon->dayOfWeek)
             ->where('is_active', true)
             ->first();
 
@@ -25,26 +24,28 @@ class ScheduleService
             return [];
         }
 
-        $isFullDayBlocked = BlockedSlots::where('date', $date)
-            ->whereNull('start_time')
-            ->exists();
+        $blocked = BlockedSlots::where('date', $date)->get();
+        $bookings = Booking::whereIn('status', ['pending', 'confirmed'])
+            ->where('appointment_date', $date)
+            ->get(['appointment_start', 'appointment_end']);
 
-        if ($isFullDayBlocked) {
+        return $this->buildSlotsForDate($date, $schedule, $blocked, $bookings);
+    }
+
+    /**
+     * بناء المواعيد من بيانات مجلوبة مسبقاً (بدون queries إضافية)
+     */
+    private function buildSlotsForDate(string $date, $schedule, $blocked, $bookings): array
+    {
+        if ($blocked->contains(fn($b) => $b->start_time === null)) {
             return [];
         }
 
-        $blockedTimes = BlockedSlots::where('date', $date)
-            ->whereNotNull('start_time')
+        $blockedTimes = $blocked
+            ->filter(fn($b) => $b->start_time !== null)
             ->pluck('start_time')
             ->map(fn($time) => substr($time, 0, 5))
             ->toArray();
-
-        $bookings = Booking::whereIn('status', ['pending', 'confirmed'])
-            ->where('appointment_date', $date)
-            ->get([
-                'appointment_start',
-                'appointment_end'
-            ]);
 
         $slots = $this->generateTimeSlots(
             $schedule->start_time,
@@ -102,10 +103,42 @@ class ScheduleService
      */
     public function getSlotsForDates(array $dates): array
     {
+        if (empty($dates)) {
+            return [];
+        }
+
+        // ── جلب كل البيانات بثلاث استعلامات فقط بدل N+1 ───
+        $schedules = WorkSchedule::where('is_active', true)
+            ->get()
+            ->keyBy('day_of_week');
+
+        $blockedByDate = BlockedSlots::whereIn('date', $dates)
+            ->get()
+            ->groupBy('date');
+
+        $bookingsByDate = Booking::whereIn('status', ['pending', 'confirmed'])
+            ->whereIn('appointment_date', $dates)
+            ->get(['appointment_date', 'appointment_start', 'appointment_end'])
+            ->groupBy(fn($b) => $b->appointment_date instanceof \Carbon\Carbon
+                ? $b->appointment_date->toDateString()
+                : (string) $b->appointment_date);
+
         $result = [];
 
         foreach ($dates as $date) {
-            $slots = $this->getSlotsForDate($date);
+            $dayOfWeek = Carbon::parse($date)->dayOfWeek;
+            $schedule = $schedules->get($dayOfWeek);
+
+            if (!$schedule) {
+                continue;
+            }
+
+            $slots = $this->buildSlotsForDate(
+                $date,
+                $schedule,
+                $blockedByDate->get($date, collect()),
+                $bookingsByDate->get($date, collect())
+            );
 
             if (!empty($slots)) {
                 $result[$date] = $slots;

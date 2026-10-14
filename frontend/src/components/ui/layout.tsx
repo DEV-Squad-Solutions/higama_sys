@@ -5,7 +5,7 @@ import WhatsAppButton from "./WhatsAppButton";
 
 function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#FDFDFC] text-[#1C1C1A] dark:bg-[#0A0F1E] dark:text-[#E8EDF5] transition-colors duration-300">
+    <div className="min-h-screen bg-[#EFF4FA] text-[#0E2A56] dark:bg-[#061327] dark:text-[#E8F0FB] transition-colors duration-300">
         <WhatsAppButton />
       <Navbar />
       <main className="">{children}</main>

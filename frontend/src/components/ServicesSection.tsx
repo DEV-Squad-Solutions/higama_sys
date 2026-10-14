@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
 import type { TherapySession } from "../types";
@@ -13,7 +13,7 @@ const normalizeServices = (response: any): TherapySession[] => {
 };
 
 const SkeletonCard = () => (
-  <div className="h-44 rounded-2xl bg-gray-200 dark:bg-gray-800 animate-pulse" />
+  <div className="h-44 rounded-2xl er-skel" />
 );
 
 const ServicesSection = () => {
@@ -55,16 +55,19 @@ const ServicesSection = () => {
   const hasServices = services.length > 0;
 
   return (
-    <section id="services" className="py-20 bg-gray-50 dark:bg-gray-950">
+    <section id="services" className="py-14 bg-white dark:bg-[#0A1F3F] transition-colors duration-300">
       <div className="container mx-auto px-6">
 
         {/* Header */}
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-extrabold text-gray-900 dark:text-white">
+        <div className="text-center mb-8">
+          <h2 className="text-3xl font-extrabold text-[#0E2A56] dark:text-[#E8F0FB]">
             خدماتنا
           </h2>
-          <p className="mt-2 text-gray-500">
-            اختر الخدمة المناسبة لجسمك… والباقي علينا
+          <div className="mt-3 flex justify-center">
+            <span className="h-1 w-20 rounded-full bg-gradient-to-l from-[#184890] to-[#3A77B5]" />
+          </div>
+          <p className="mt-2 text-[#5A6A85] dark:text-[#9DB6D6]">
+            اختر جلستك واحجز في دقيقة
           </p>
         </div>
 
@@ -79,10 +82,10 @@ const ServicesSection = () => {
 
         {/* Error */}
         {!loading && error && (
-          <div className="max-w-lg mx-auto rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+          <div className="max-w-lg mx-auto rounded-2xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-6 text-center">
             <div className="text-4xl mb-3">⚠️</div>
-            <h3 className="font-bold text-red-700">حدث خطأ</h3>
-            <p className="text-red-600 mt-2">{error}</p>
+            <h3 className="font-bold text-red-700 dark:text-red-300">حدث خطأ</h3>
+            <p className="text-red-600 dark:text-red-400 mt-2">{error}</p>
 
             <button
               onClick={() => window.location.reload()}
@@ -97,10 +100,10 @@ const ServicesSection = () => {
         {!loading && !error && !hasServices && (
           <div className="py-20 text-center">
             <div className="text-6xl mb-4">📭</div>
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+            <h3 className="text-xl font-bold text-[#0E2A56] dark:text-[#E8F0FB]">
               لا توجد خدمات متاحة حالياً
             </h3>
-            <p className="mt-2 text-gray-500">
+            <p className="mt-2 text-[#5A6A85] dark:text-[#9DB6D6]">
               يرجى العودة لاحقاً أو التواصل معنا.
             </p>
           </div>
@@ -116,7 +119,7 @@ const ServicesSection = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.25, delay: index * 0.03 }}
-                className="group rounded-2xl border border-gray-200 bg-white p-6 transition hover:shadow-xl dark:border-gray-800 dark:bg-gray-900"
+                className="group rounded-2xl er-card p-6 transition hover:shadow-xl hover:border-[#3A77B5]/40"
               >
                 {/* Icon */}
                 <div className="mb-3">
@@ -128,35 +131,35 @@ const ServicesSection = () => {
                       className="w-16 h-16 rounded-xl object-cover group-hover:scale-105 transition"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-xl bg-gray-200 dark:bg-gray-800" />
+                    <div className="w-16 h-16 rounded-xl bg-[#E6EDF7] dark:bg-[#13305A]" />
                   )}
                 </div>
 
                 {/* Title */}
-                <h3 className="text-xl font-bold text-gray-900 dark:text-white">
+                <h3 className="text-xl font-bold text-[#0E2A56] dark:text-[#E8F0FB]">
                   {service.name_ar || "خدمة علاجية"}
                 </h3>
 
                 {/* Desc */}
-                <p className="mt-2 text-sm text-gray-500 line-clamp-3">
+                <p className="mt-2 text-sm text-[#5A6A85] dark:text-[#9DB6D6] line-clamp-3">
                   {service.description ||
                     "جلسة علاجية متخصصة لتحسين الصحة والحركة."}
                 </p>
 
                 {/* Meta */}
                 <div className="mt-4 flex justify-between text-sm">
-                  <span className="font-bold text-blue-600">
+                  <span className="font-bold text-[#184890] dark:text-[#6E9CD2]">
                     {service.price ?? 0} ج.م
                   </span>
-                  <span className="text-gray-500">
+                  <span className="text-[#5A6A85] dark:text-[#9DB6D6]">
                     ⏱ {service.duration_minutes ?? 0} دقيقة
                   </span>
                 </div>
 
-                {/* CTA */}
+                {/* CTA — يفتح الحجز مع تحديد هذه الخدمة تلقائياً */}
                 <Link
-                  to="/booking"
-                  className="mt-4 block rounded-xl bg-blue-600 py-2 text-center text-white transition hover:bg-blue-700"
+                  to={`/booking?session=${service.id}`}
+                  className="er-btn mt-4 block rounded-xl py-2 text-center"
                 >
                   احجز الآن
                 </Link>

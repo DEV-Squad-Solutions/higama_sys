@@ -5,33 +5,31 @@ export default function HijamaGuide() {
   const navigate = useNavigate();
 
   return (
-    <div
-      className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-emerald-50 p-6"
-      dir="rtl"
-    >
+    <div className="er-page p-6" dir="rtl">
       {/* Header */}
       <motion.div
         initial={{ opacity: 0, y: -50, scale: 0.95 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.6, ease: "easeOut" }}
-        className="text-center bg-slate-900 text-white p-6 rounded-2xl shadow-2xl relative overflow-hidden"
+        className="text-center er-card p-8 rounded-3xl shadow-xl relative overflow-hidden"
       >
-        <h1 className="text-3xl font-bold">دليل الحجامة</h1>
-        <p className="mt-2 text-gray-300">
+        <span className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-[#184890] to-[#3A77B5]" />
+        <h1 className="text-3xl font-black text-[#0E2A56] dark:text-[#E8F0FB]">دليل الحجامة</h1>
+        <p className="mt-2 text-[#5A6A85] dark:text-[#9DB6D6]">
           قبل - أثناء - بعد الحجامة
         </p>
 
-        {/* Back Button - FIXED */}
+        {/* Back Button */}
         <button
           onClick={() => navigate(-1)}
-          className="absolute top-4 left-4 bg-white text-slate-900 px-4 py-2 rounded-full text-sm font-bold shadow-lg hover:scale-105 hover:bg-emerald-100 transition-all"
+          className="absolute top-4 left-4 bg-[#184890] text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg hover:bg-[#143C75] hover:scale-105 transition-all"
         >
           ← رجوع
         </button>
       </motion.div>
 
       {/* Content */}
-      <div className="space-y-6 mt-8">
+      <div className="space-y-6 mt-8 max-w-3xl mx-auto">
 
         <Card title="ما هي الحجامة">
           الحجامة تقنية علاجية قديمة تعتمد على تحسين الدورة الدموية عبر سحب دم
@@ -77,7 +75,7 @@ export default function HijamaGuide() {
 
 /* ---------- CARD ---------- */
 
-function Card({ title, children }) {
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 40 }}
@@ -85,12 +83,12 @@ function Card({ title, children }) {
       viewport={{ once: true, amount: 0.3 }}
       whileHover={{ scale: 1.02 }}
       transition={{ duration: 0.4 }}
-      className="bg-white rounded-2xl shadow-lg p-6 border-r-4 border-emerald-500"
+      className="er-card rounded-2xl shadow-lg p-6 border-r-4 border-r-[#184890]"
     >
-      <h2 className="text-xl font-bold text-slate-800 mb-3">
+      <h2 className="text-xl font-bold text-[#0E2A56] dark:text-[#E8F0FB] mb-3">
         {title}
       </h2>
-      <div className="text-gray-700 leading-relaxed">
+      <div className="text-[#5A6A85] dark:text-[#9DB6D6] leading-relaxed">
         {children}
       </div>
     </motion.div>
@@ -99,9 +97,9 @@ function Card({ title, children }) {
 
 /* ---------- LIST ---------- */
 
-function List({ items }) {
+function List({ items }: { items: string[] }) {
   return (
-    <ul className="space-y-2 pr-5 list-disc marker:text-emerald-600">
+    <ul className="space-y-2 pr-5 list-disc marker:text-[#184890] dark:marker:text-[#6E9CD2]">
       {items.map((item, i) => (
         <motion.li
           key={i}
@@ -118,12 +116,12 @@ function List({ items }) {
 
 /* ---------- WARNING ---------- */
 
-function Warning({ text }) {
+function Warning({ text }: { text: string }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.9 }}
       whileInView={{ opacity: 1, scale: 1 }}
-      className="mt-4 bg-amber-100 border-r-4 border-amber-500 p-3 rounded-lg text-sm shadow-sm"
+      className="mt-4 bg-amber-100 dark:bg-amber-500/10 border-r-4 border-amber-500 p-3 rounded-lg text-sm text-amber-900 dark:text-amber-200 shadow-sm"
     >
       ⚠️ {text}
     </motion.div>

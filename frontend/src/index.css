@@ -1,20 +1,121 @@
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=Cairo:wght@300;400;600;700&display=swap');
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-
-
+@layer base {
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    background: #0A0F1E;
-    color: #E8EDF5;
+    background: #EFF4FA;
+    color: #0E2A56;
     font-family: 'Tajawal', sans-serif;
     direction: rtl;
     min-height: 100vh;
   }
 
-  ::-webkit-scrollbar { width: 4px; }
-  ::-webkit-scrollbar-track { background: #0A0F1E; }
-  ::-webkit-scrollbar-thumb { background: #00C9A7;  border-radius: 2px; }
+  /* ─── الوضع الليلي: خلفية ونص هوية ─── */
+  .dark body {
+    background: #061327;
+    color: #E8F0FB;
+  }
+
+  /* العناوين بخط Cairo الأحدث والأجمل */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Cairo', 'Tajawal', sans-serif;
+    font-weight: 800;
+  }
+
+  ::selection {
+    background: #A0BCE0;
+    color: #0A1F3F;
+  }
+}
+
+@layer components {
+  /* ─── صفحة ─── */
+  .er-page  { @apply min-h-screen bg-[#EFF4FA] dark:bg-[#061327] text-[#0E2A56] dark:text-[#E8F0FB] transition-colors duration-300; }
+
+  /* ─── كارت ─── */
+  .er-card  { @apply bg-white dark:bg-[#0A1F3F] border border-[#DEE9F5] dark:border-[#143C75] transition-colors duration-300; }
+
+  /* ─── سطح ناعم (مدخلات/خلفيات فرعية) ─── */
+  .er-soft  { @apply bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75]; }
+  .er-skel  { @apply bg-[#E6EDF7] dark:bg-[#13305A] animate-pulse; }
+
+  /* ─── نصوص ─── */
+  .er-ink   { @apply text-[#0E2A56] dark:text-[#E8F0FB]; }
+  .er-muted { @apply text-[#5A6A85] dark:text-[#9DB6D6]; }
+  .er-faint { @apply text-[#6B7F9E] dark:text-[#7A93B8]; }
+
+  /* ─── حدود ─── */
+  .er-hair  { @apply border-[#DEE9F5] dark:border-[#143C75]; }
+
+  /* ─── حقول الإدخال ─── */
+  .er-field { @apply w-full bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] rounded-xl px-4 py-3 text-sm text-[#0E2A56] dark:text-[#E8F0FB] placeholder-[#93A7C0] dark:placeholder-[#6E89AE] focus:outline-none focus:border-[#3A77B5] focus:ring-2 focus:ring-[#3A77B5]/20 transition-colors; }
+
+  /* ─── زر أساسي ─── */
+  .er-btn   { @apply inline-flex items-center justify-center gap-2 bg-gradient-to-l from-[#184890] to-[#3A77B5] text-white font-bold shadow-[0_10px_30px_rgba(24,72,144,0.22)] transition-all duration-200; }
+  .er-btn:hover  { @apply brightness-110 -translate-y-0.5; }
+  .er-btn:active { @apply translate-y-0 scale-95; }
+
+  /* ─── أكسنت ─── */
+  .er-accent { @apply text-[#184890] dark:text-[#6E9CD2]; }
+}
+
+  /* ─── حركات دخول الهيرو (بديل framer-motion للقطعة الأولى) ─── */
+  @keyframes heroFadeIn {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes heroFadeInCard {
+    from { opacity: 0; transform: scale(0.96) translateY(16px); }
+    to   { opacity: 1; transform: none; }
+  }
+  .hero-enter { animation: heroFadeIn 0.6s ease-out both; }
+  .hero-enter-card { animation: heroFadeInCard 0.7s ease-out both; }
+
+  /* ─── ظهور التوستر ─── */
+  @keyframes toastPop {
+    from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+    to   { opacity: 1; transform: none; }
+  }
+  .toast-pop { animation: toastPop 0.25s ease-out both; }
+
+  /* ─── حركة طفو العناصر الزخرفية ─── */
+  @keyframes floaty {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-14px); }
+  }
+  .animate-floaty { animation: floaty 6s ease-in-out infinite; }
+
+  /* ─── لمعان الأزرار الرئيسية ─── */
+  .btn-shine { position: relative; overflow: hidden; }
+  .btn-shine::after {
+    content: "";
+    position: absolute;
+    top: 0; left: -80%;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,0.45), transparent);
+    transform: skewX(-18deg);
+    animation: shine 3.2s ease-in-out infinite;
+  }
+  @keyframes shine {
+    0%   { left: -80%; }
+    55%  { left: 140%; }
+    100% { left: 140%; }
+  }
+
+  /* ─── توهج ناعم يتبع الكارتز على الهوفر ─── */
+  .card-glow { transition: box-shadow 0.3s ease, transform 0.3s ease; }
+  .card-glow:hover { box-shadow: 0 14px 40px rgba(24, 72, 144, 0.16); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-enter, .hero-enter-card, .toast-pop, .animate-floaty, .btn-shine::after { animation: none; }
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #E7EEF7; }
+  ::-webkit-scrollbar-thumb { background: #3A77B5; border-radius: 3px; }
+  .dark ::-webkit-scrollbar-track { background: #0A1F3F; }
+  .dark ::-webkit-scrollbar-thumb { background: #3A77B5; }

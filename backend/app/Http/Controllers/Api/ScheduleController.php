@@ -157,15 +157,9 @@ class ScheduleController extends Controller
      */
   public function unblockSlot(BlockedSlots $blockedSlot): JsonResponse
 {
-    $id = $blockedSlot->id;
-
     $blockedSlot->delete();
 
-    return response()->json([
-        'message' => 'تم الحذف',
-        'exists_after_delete' => BlockedSlots::find($id),
-        'all' => BlockedSlots::all()
-    ]);
+    return response()->json(['message' => 'تم الحذف']);
 }
 
     // =========================================================

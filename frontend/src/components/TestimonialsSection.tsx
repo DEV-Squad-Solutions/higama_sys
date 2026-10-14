@@ -32,9 +32,12 @@ const TestimonialsSection = () => {
         <div className="text-center mb-12">
           <p className="text-blue-600 font-medium">💬 آراء عملائنا</p>
 
-          <h2 className="text-3xl md:text-4xl font-extrabold text-gray-900 dark:text-white mt-2">
+          <h2 className="text-3xl md:text-4xl font-extrabold text-ink dark:text-white mt-2">
             ماذا يقول عملاؤنا
           </h2>
+          <div className="mt-3 flex justify-center">
+            <span className="h-1 w-20 rounded-full bg-gradient-to-l from-[#184890] to-[#3A77B5]" />
+          </div>
         </div>
 
         {/* GRID */}
@@ -66,7 +69,7 @@ const TestimonialsSection = () => {
                 </div>
 
                 <div>
-                  <p className="text-gray-900 dark:text-white font-semibold text-sm">
+                  <p className="text-ink dark:text-white font-semibold text-sm">
                     {item.name}
                   </p>
                   <p className="text-gray-500 text-xs">{item.role}</p>

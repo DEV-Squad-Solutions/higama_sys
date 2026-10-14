@@ -92,22 +92,25 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 transition-colors duration-500">
+    <div className="er-page flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* LOGO */}
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-extrabold text-gray-900 dark:text-white">
-            CORE <span className="text-blue-600">S+</span>
+          <h1 className="text-3xl font-extrabold text-[#0E2A56] dark:text-[#E8F0FB]">
+            <span dir="ltr" className="inline-block">
+              <span className="text-[#184890] dark:text-[#6E9CD2]">ELSHARAWY</span>{" "}
+              <span className="text-sky-500 dark:text-sky-400">RECOVERY</span>
+            </span>
           </h1>
 
-          <p className="text-sm text-gray-500 dark:text-gray-400">
+          <p className="text-sm text-[#5A6A85] dark:text-[#9DB6D6] mt-1">
             إنشاء حساب جديد
           </p>
         </div>
 
         <form
           onSubmit={handleRegister}
-          className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700"
+          className="er-card p-8 rounded-3xl shadow-xl"
         >
           {/* NAME */}
           <input
@@ -116,7 +119,7 @@ const Register = () => {
             placeholder="الاسم"
             value={form.name}
             onChange={handleChange}
-            className="w-full mb-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition"
+            className="er-field mb-3"
           />
 
           {/* EMAIL */}
@@ -126,7 +129,7 @@ const Register = () => {
             placeholder="البريد الإلكتروني"
             value={form.email}
             onChange={handleChange}
-            className="w-full mb-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition"
+            className="er-field mb-3"
           />
 
           {/* PASSWORD */}
@@ -136,7 +139,7 @@ const Register = () => {
             placeholder="كلمة المرور"
             value={form.password}
             onChange={handleChange}
-            className="w-full mb-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition"
+            className="er-field mb-3"
           />
 
           {/* CONFIRM PASSWORD */}
@@ -146,7 +149,7 @@ const Register = () => {
             placeholder="تأكيد كلمة المرور"
             value={form.password_confirmation}
             onChange={handleChange}
-            className="w-full mb-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition"
+            className="er-field mb-3"
           />
 
           {/* AGE */}
@@ -158,12 +161,12 @@ const Register = () => {
             max={100}
             min={1}
             onChange={handleChange}
-            className="w-full mb-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-transparent text-gray-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500 transition"
+            className="er-field mb-3"
           />
 
           {/* ERROR */}
           {error && (
-            <p className="text-red-500 text-sm mb-3">
+            <p className="text-red-500 dark:text-red-400 text-sm mb-3">
               {error}
             </p>
           )}
@@ -172,14 +175,10 @@ const Register = () => {
           <button
             type="submit"
             disabled={loading}
-            className={`w-full py-3 rounded-xl text-white transition flex items-center justify-center gap-2 ${
-              loading
-                ? "bg-blue-400 cursor-not-allowed"
-                : "bg-blue-600 hover:bg-blue-700"
-            }`}
+            className="er-btn w-full py-3 rounded-xl disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {loading && (
-              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
             )}
 
             {loading
@@ -188,11 +187,11 @@ const Register = () => {
           </button>
 
           {/* LOGIN LINK */}
-          <p className="text-center mt-4 text-sm text-gray-600 dark:text-gray-400">
+          <p className="text-center mt-4 text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
             لديك حساب بالفعل؟{" "}
             <Link
               to="/login"
-              className="text-blue-600 hover:underline"
+              className="text-[#184890] dark:text-[#6E9CD2] font-semibold hover:underline"
             >
               تسجيل الدخول
             </Link>

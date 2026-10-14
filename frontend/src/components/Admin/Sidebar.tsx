@@ -32,16 +32,16 @@ export default function Sidebar({
   return (
     <>
       {/* Mobile Header */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-[#08111f]/95 backdrop-blur-xl border-b border-white/10 px-4 py-3 flex items-center justify-between">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-[#E6EDF7]/95 backdrop-blur-xl border-b border-[#C9DAEA] px-4 py-3 flex items-center justify-between">
         <h1 className="font-black text-lg bg-gradient-to-r from-emerald-400 to-amber-400 bg-clip-text text-transparent">
-          CORE S+
+          ELSHARAWY RECOVERY
         </h1>
 
         <motion.button
           whileTap={{ scale: 0.9 }}
           animate={{ rotate: open ? 90 : 0 }}
           onClick={() => setOpen(true)}
-          className="text-white text-2xl"
+          className="text-ink text-2xl"
         >
           ☰
         </motion.button>
@@ -77,9 +77,9 @@ export default function Sidebar({
           z-50
           h-screen
           w-72
-          bg-[#08111f]/95
+          bg-[#E6EDF7]/95
           backdrop-blur-2xl
-          border-l border-white/10
+          border-l border-[#C9DAEA]
           flex flex-col
           overflow-hidden
         "
@@ -88,14 +88,14 @@ export default function Sidebar({
         <div className="absolute top-0 left-0 w-52 h-52 bg-emerald-500/10 blur-3xl rounded-full" />
 
         {/* Header */}
-        <div className="relative px-6 py-8 border-b border-white/10">
+        <div className="relative px-6 py-8 border-b border-[#C9DAEA]">
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             className="space-y-1"
           >
             <h2 className="text-2xl font-black bg-gradient-to-r from-emerald-400 to-amber-400 bg-clip-text text-transparent">
-              CORE S+
+              ELSHARAWY RECOVERY
             </h2>
 
             <p className="text-xs text-gray-500">
@@ -139,7 +139,7 @@ export default function Sidebar({
                   ${
                     active
                       ? "text-emerald-400 bg-emerald-500/10 border border-emerald-500/20"
-                      : "text-gray-400 hover:text-white border border-transparent"
+                      : "text-gray-400 hover:text-ink border border-transparent"
                   }
                 `}
               >
@@ -163,7 +163,7 @@ export default function Sidebar({
         </nav>
 
         {/* Footer */}
-        <div className="p-4 border-t border-white/10">
+        <div className="p-4 border-t border-[#C9DAEA]">
           <motion.button
             whileHover={{
               scale: 1.02,
@@ -191,7 +191,7 @@ export default function Sidebar({
 
           <div className="mt-5 text-center">
             <p className="text-[11px] text-gray-600">
-              CORE S+ Dashboard
+              ELSHARAWY RECOVERY Dashboard
             </p>
           </div>
         </div>

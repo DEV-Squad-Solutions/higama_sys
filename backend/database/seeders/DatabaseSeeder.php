@@ -14,8 +14,8 @@ class DatabaseSeeder extends Seeder
     {
         // Admin
         User::create([
-            'name'     => 'CORE Admin',
-            'email'    => 'admin@cores.sa',
+            'name'     => 'Elsharawy Admin',
+            'email'    => 'admin@elsharawy.sa',
             'password' => Hash::make('Admin@1234'),
             'role'     => 'admin',
             'phone'    => '0500000000',

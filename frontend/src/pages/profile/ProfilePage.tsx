@@ -1,5 +1,5 @@
 // src/pages/ProfilePage.tsx
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMyBookings } from "../../hooks/useBooking";
 import { authService } from "../../services/api";
@@ -9,10 +9,10 @@ import { useAuth } from "../../context/AuthContext";
 
 // ─── Status config ────────────────────────────────────────────
 const STATUS_MAP: Record<BookingStatus, { label: string; color: string; bg: string; border: string }> = {
-  pending:   { label: "قيد الانتظار", color: "#F5A623", bg: "#F5A62315", border: "#F5A62340" },
-  confirmed: { label: "مؤكدة",        color: "#00C9A7", bg: "#00C9A715", border: "#00C9A740" },
-  completed: { label: "مكتملة",       color: "#5A6A85", bg: "#5A6A8515", border: "#5A6A8540" },
-  cancelled: { label: "ملغاة",        color: "#FF4D6D", bg: "#FF4D6D15", border: "#FF4D6D40" },
+  pending:   { label: "قيد الانتظار", color: "#D99400", bg: "#F5A6231A", border: "#F5A62340" },
+  confirmed: { label: "مؤكدة",        color: "#2E7BC4", bg: "#3A77B51A", border: "#3A77B540" },
+  completed: { label: "مكتملة",       color: "#7C8DA6", bg: "#7C8DA61A", border: "#7C8DA640" },
+  cancelled: { label: "ملغاة",        color: "#E24B63", bg: "#FF4D6D1A", border: "#FF4D6D40" },
 };
 
 const SESSION_ICONS: Record<number, string> = { 1:"🩸",2:"💆",3:"✨",4:"🏃",5:"🦾",6:"🧘" };
@@ -38,50 +38,50 @@ function EditModal({ booking, onClose, onSave }: EditModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={onClose}>
-      <div className="w-full max-w-md bg-[#0E1628] border border-white/10 rounded-3xl p-6 shadow-2xl"
+      <div className="w-full max-w-md er-card rounded-3xl p-6 shadow-2xl"
         onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-black text-white">تعديل الحجز</h3>
+          <h3 className="text-lg font-black text-[#0E2A56] dark:text-[#E8F0FB]">تعديل الحجز</h3>
           <button onClick={onClose}
-            className="w-8 h-8 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-gray-400 hover:text-white transition-colors">
+            className="w-8 h-8 rounded-xl bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] flex items-center justify-center text-[#6B7F9E] dark:text-[#7A93B8] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] transition-colors">
             ×
           </button>
         </div>
 
         {/* Booking info (read-only) */}
-        <div className="bg-white/5 border border-white/8 rounded-2xl p-4 mb-5 space-y-2">
+        <div className="bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] rounded-2xl p-4 mb-5 space-y-2">
           {[
             { label:"الخدمة",  val: booking.therapy_session?.name_ar },
-            { label:"التاريخ", val: booking?.appointment_date?.slice(0,10) },
-            { label:"الوقت",   val: booking?.appointment_start?.slice(0,5) },
+            { label:"التاريخ", val: booking?.appointment_date ? String(booking.appointment_date).slice(0,10) : "" },
+            { label:"الوقت",   val: booking?.appointment_start ? String(booking.appointment_start).slice(0,5) : "" },
           ].map(r => (
             <div key={r.label} className="flex justify-between text-sm">
-              <span className="text-gray-500">{r.label}</span>
-              <span className="text-white font-semibold">{r.val ?? "—"}</span>
+              <span className="text-[#5A6A85] dark:text-[#9DB6D6]">{r.label}</span>
+              <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-semibold">{r.val ?? "—"}</span>
             </div>
           ))}
         </div>
 
         {/* Editable notes */}
         <div className="mb-5">
-          <label className="text-xs text-gray-500 mb-2 block">ملاحظات / طلبات خاصة</label>
+          <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-2 block">ملاحظات / طلبات خاصة</label>
           <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={4}
             placeholder="مثال: أرجو التركيز على منطقة أسفل الظهر..."
-            className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 resize-none transition-colors" />
+            className="er-field resize-none" />
         </div>
 
         {/* Actions */}
         <div className="flex gap-3">
           <button onClick={onClose}
-            className="flex-1 py-3 rounded-xl border border-white/10 text-sm text-gray-400 hover:text-white hover:border-white/25 transition-all">
+            className="flex-1 py-3 rounded-xl border border-[#DEE9F5] dark:border-[#143C75] text-sm text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] hover:border-[#3A77B5]/40 transition-all">
             إلغاء
           </button>
           <button onClick={handleSave} disabled={saving}
-            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-black font-bold text-sm hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-500/25 disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+            className="er-btn flex-1 py-3 rounded-xl text-sm disabled:opacity-60 disabled:cursor-not-allowed">
             {saving
-              ? <><span className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />جارٍ الحفظ</>
+              ? <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />جارٍ الحفظ</>
               : "💾 حفظ التعديلات"
             }
           </button>
@@ -111,27 +111,27 @@ function CancelDialog({ booking, onClose, onConfirm }: CancelDialogProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
       onClick={onClose}>
-      <div className="w-full max-w-sm bg-[#0E1628] border border-red-500/20 rounded-3xl p-6 shadow-2xl"
+      <div className="w-full max-w-sm er-card rounded-3xl p-6 shadow-2xl border-red-500/20"
         onClick={e => e.stopPropagation()}>
         <div className="text-center mb-6">
           <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-3xl mx-auto mb-4">
             🗑️
           </div>
-          <h3 className="text-lg font-black text-white mb-2">إلغاء الحجز</h3>
-          <p className="text-sm text-gray-400 leading-relaxed">
-            هل أنت متأكد من إلغاء حجز <span className="text-white font-semibold">{booking.therapy_session?.name_ar}</span>؟<br />
+          <h3 className="text-lg font-black text-[#0E2A56] dark:text-[#E8F0FB] mb-2">إلغاء الحجز</h3>
+          <p className="text-sm text-[#5A6A85] dark:text-[#9DB6D6] leading-relaxed">
+            هل أنت متأكد من إلغاء حجز <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-semibold">{booking.therapy_session?.name_ar}</span>؟<br />
             لا يمكن التراجع عن هذا الإجراء.
           </p>
         </div>
         <div className="flex gap-3">
           <button onClick={onClose}
-            className="flex-1 py-3 rounded-xl border border-white/10 text-sm text-gray-400 hover:text-white hover:border-white/25 transition-all">
+            className="flex-1 py-3 rounded-xl border border-[#DEE9F5] dark:border-[#143C75] text-sm text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] hover:border-[#3A77B5]/40 transition-all">
             تراجع
           </button>
           <button onClick={handleConfirm} disabled={loading}
-            className="flex-1 py-3 rounded-xl bg-gradient-to-r from-red-500 to-red-600 text-white font-bold text-sm hover:-translate-y-0.5 transition-all shadow-lg shadow-red-500/25 disabled:opacity-60 flex items-center justify-center gap-2">
+            className="flex-1 py-3 rounded-xl bg-gradient-to-l from-red-500 to-red-600 text-white font-bold text-sm hover:-translate-y-0.5 transition-all shadow-lg shadow-red-500/25 disabled:opacity-60 flex items-center justify-center gap-2">
             {loading
-              ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />جارٍ الإلغاء</>
+              ? <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />جارٍ الإلغاء</>
               : "تأكيد الإلغاء"
             }
           </button>
@@ -154,17 +154,17 @@ function BookingCard({ booking, onEdit, onCancel }: BookingCardProps) {
   const canAct = booking.status === "pending" || booking.status === "confirmed";
 
   return (
-    <div className="bg-[#111E33] border border-white/8 rounded-2xl p-5 hover:border-white/15 transition-all duration-200">
+    <div className="er-card rounded-2xl p-5 hover:border-[#3A77B5]/40 transition-all duration-200">
       <div className="flex items-start gap-4">
         {/* Icon */}
-        <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-2xl flex-shrink-0">
+        <div className="w-12 h-12 rounded-xl bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] flex items-center justify-center text-2xl flex-shrink-0">
           {icon}
         </div>
 
         {/* Info */}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2 mb-2">
-            <span className="font-bold text-white text-sm leading-tight">
+            <span className="font-bold text-[#0E2A56] dark:text-[#E8F0FB] text-sm leading-tight">
               {booking.therapy_session?.name_ar ?? "—"}
             </span>
             <span className="text-xs font-bold px-2.5 py-1 rounded-full flex-shrink-0 border"
@@ -173,14 +173,14 @@ function BookingCard({ booking, onEdit, onCancel }: BookingCardProps) {
             </span>
           </div>
 
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500 mb-3">
-            <span>📅 {booking?.appointment_date?.slice(0,10)?? "—"}</span>
-            <span>⏰ {booking?.appointment_start?.slice(0,5) ?? "—"}</span>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-3">
+            <span>📅 {booking?.appointment_date ? String(booking.appointment_date).slice(0,10) : "—"}</span>
+            <span>⏰ {booking?.appointment_start ? String(booking.appointment_start).slice(0,5) : "—"}</span>
             <span>🔖 {booking.booking_ref}</span>
           </div>
 
           {booking.notes && (
-            <p className="text-xs text-gray-400 bg-white/5 rounded-xl px-3 py-2 mb-3 leading-relaxed line-clamp-2">
+            <p className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] bg-[#F2F7FC] dark:bg-[#0F2E5C] rounded-xl px-3 py-2 mb-3 leading-relaxed line-clamp-2">
               💬 {booking.notes}
             </p>
           )}
@@ -189,11 +189,11 @@ function BookingCard({ booking, onEdit, onCancel }: BookingCardProps) {
           {canAct && (
             <div className="flex gap-2">
               <button onClick={() => onEdit(booking)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-300 hover:border-emerald-500/40 hover:text-emerald-400 transition-all">
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] text-xs text-[#5A6A85] dark:text-[#9DB6D6] hover:border-[#3A77B5]/40 hover:text-[#184890] dark:hover:text-[#6E9CD2] transition-all">
                 ✏️ تعديل
               </button>
               <button onClick={() => onCancel(booking)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-gray-300 hover:border-red-500/40 hover:text-red-400 transition-all">
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] text-xs text-[#5A6A85] dark:text-[#9DB6D6] hover:border-red-500/40 hover:text-red-400 transition-all">
                 🗑️ إلغاء
               </button>
             </div>
@@ -241,64 +241,68 @@ const handleSave = async () => {
 };
 
   return (
-    <div className="bg-[#111E33] border border-white/8 rounded-3xl p-6 mb-6">
+    <div className="er-card rounded-3xl p-6 mb-6">
       <div className="flex items-start justify-between mb-5">
         <div className="flex items-center gap-4">
           {/* Avatar */}
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-2xl font-black text-black flex-shrink-0">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#184890] to-[#3A77B5] flex items-center justify-center text-2xl font-black text-white flex-shrink-0 shadow-lg shadow-[#184890]/25">
             {user.name[0]}
           </div>
           <div>
-            <h2 className="text-xl font-black text-white">{user.name}</h2>
-            <p className="text-sm text-gray-500 mt-0.5">{user.email}</p>
-            <span className="inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+            <h2 className="text-xl font-black text-[#0E2A56] dark:text-[#E8F0FB]">{user.name}</h2>
+            <p className="text-sm text-[#5A6A85] dark:text-[#9DB6D6] mt-0.5">{user.email}</p>
+            <span className="inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full bg-[#3A77B5]/15 border border-[#3A77B5]/30 text-[#184890] dark:text-[#6E9CD2]">
               {user.role === "admin" ? "👑 أدمن" : "👤 عميل"}
             </span>
           </div>
         </div>
         <button onClick={onLogout}
-          className="text-xs text-gray-500 hover:text-red-400 transition-colors border border-white/10 hover:border-red-500/30 rounded-xl px-3 py-1.5">
+          className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] hover:text-red-400 transition-colors border border-[#DEE9F5] dark:border-[#143C75] hover:border-red-500/30 rounded-xl px-3 py-1.5">
           تسجيل خروج
         </button>
       </div>
+
+      {error && (
+        <p className="text-xs text-red-400 mb-3">⚠️ {error}</p>
+      )}
 
       {/* Editable fields */}
       {editing ? (
         <div className="space-y-3">
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">الاسم</label>
+            <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-1.5 block">الاسم</label>
             <input value={name} onChange={e => setName(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/60" />
+              className="er-field" />
           </div>
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">رقم الهاتف</label>
+            <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-1.5 block">رقم الهاتف</label>
             <input value={phone} onChange={e => setPhone(e.target.value)} type="tel"
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/60" />
+              className="er-field" />
           </div>
           
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block">  الوزن </label>
+            <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-1.5 block">  الوزن </label>
             <input  type="number"
   value={weight}
   onChange={(e) => setWeight(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/60" />
+              className="er-field" />
           </div>
           <div>
-            <label className="text-xs text-gray-500 mb-1.5 block"> العمر </label>
+            <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-1.5 block"> العمر </label>
             <input  type="number"
   value={age}
   onChange={(e) => setAge(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500/60" />
+              className="er-field" />
           </div>
           <div className="flex gap-2 pt-1">
             <button onClick={() => setEditing(false)}
-              className="flex-1 py-2.5 rounded-xl border border-white/10 text-sm text-gray-400 hover:text-white transition-all">
+              className="flex-1 py-2.5 rounded-xl border border-[#DEE9F5] dark:border-[#143C75] text-sm text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] transition-all">
               إلغاء
             </button>
            <button
   onClick={handleSave}
   disabled={loading}
-  className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-black font-bold text-sm"
+  className="er-btn flex-1 py-2.5 rounded-xl text-sm disabled:opacity-60"
 >
   {loading ? "جاري الحفظ..." : "حفظ"}
 </button>
@@ -312,13 +316,13 @@ const handleSave = async () => {
             { label:"تاريخ الانضمام", val: new Date(user.created_at).toLocaleDateString("ar-SA") },
             { label:"الوزن",           val: user.weight ? `${user.weight} كجم` : "غير محدد" },
           ].map(r => (
-            <div key={r.label} className="bg-white/5 rounded-xl px-3 py-2.5">
-              <div className="text-xs text-gray-500 mb-0.5">{r.label}</div>
-              <div className="text-sm font-semibold text-white">{r.val}</div>
+            <div key={r.label} className="bg-[#F2F7FC] dark:bg-[#0F2E5C] rounded-xl px-3 py-2.5">
+              <div className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-0.5">{r.label}</div>
+              <div className="text-sm font-semibold text-[#0E2A56] dark:text-[#E8F0FB]">{r.val}</div>
             </div>
           ))}
           <button onClick={() => setEditing(true)}
-            className="col-span-2 py-2.5 rounded-xl border border-white/10 text-sm text-gray-400 hover:text-emerald-400 hover:border-emerald-500/30 transition-all">
+            className="col-span-2 py-2.5 rounded-xl border border-[#DEE9F5] dark:border-[#143C75] text-sm text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#184890] dark:hover:text-[#6E9CD2] hover:border-[#3A77B5]/40 transition-all">
             ✏️ تعديل الملف الشخصي
           </button>
         </div>
@@ -335,18 +339,18 @@ function BookingStats({ bookings }: { bookings: Booking[] }) {
   }, {} as Record<BookingStatus, number>);
 
   const stats = [
-    { label:"الكل",       val: bookings.length,         color:"#E8EDF5" },
-    { label:"قيد الانتظار", val: counts.pending   ?? 0, color:"#F5A623" },
-    { label:"مؤكدة",      val: counts.confirmed  ?? 0,  color:"#00C9A7" },
-    { label:"مكتملة",     val: counts.completed  ?? 0,  color:"#5A6A85" },
+    { label:"الكل",       val: bookings.length,         color:"#3A77B5" },
+    { label:"قيد الانتظار", val: counts.pending   ?? 0, color:"#D99400" },
+    { label:"مؤكدة",      val: counts.confirmed  ?? 0,  color:"#184890" },
+    { label:"مكتملة",     val: counts.completed  ?? 0,  color:"#7C8DA6" },
   ];
 
   return (
     <div className="grid grid-cols-4 gap-3 mb-6">
       {stats.map(s => (
-        <div key={s.label} className="bg-[#111E33] border border-white/8 rounded-2xl p-3 text-center">
+        <div key={s.label} className="er-card rounded-2xl p-3 text-center">
           <div className="text-2xl font-black mb-0.5" style={{ color: s.color }}>{s.val}</div>
-          <div className="text-xs text-gray-500">{s.label}</div>
+          <div className="text-xs text-[#5A6A85] dark:text-[#9DB6D6]">{s.label}</div>
         </div>
       ))}
     </div>
@@ -402,30 +406,30 @@ export default function ProfilePage() {
   // ── Skeleton ────────────────────────────────────────────────
   if (loading && bookings.length === 0) {
     return (
-      <div className="min-h-screen bg-[#070D1A] p-4 pt-8">
+      <div className="er-page p-4 pt-8">
         <div className="max-w-2xl mx-auto space-y-4">
-          <div className="h-48 rounded-3xl bg-white/5 animate-pulse" />
+          <div className="h-48 rounded-3xl bg-[#E6EDF7] dark:bg-[#13305A] animate-pulse" />
           <div className="grid grid-cols-4 gap-3">
-            {Array(4).fill(0).map((_,i) => <div key={i} className="h-16 rounded-2xl bg-white/5 animate-pulse" />)}
+            {Array(4).fill(0).map((_,i) => <div key={i} className="h-16 rounded-2xl bg-[#E6EDF7] dark:bg-[#13305A] animate-pulse" />)}
           </div>
-          {Array(3).fill(0).map((_,i) => <div key={i} className="h-28 rounded-2xl bg-white/5 animate-pulse" />)}
+          {Array(3).fill(0).map((_,i) => <div key={i} className="h-28 rounded-2xl bg-[#E6EDF7] dark:bg-[#13305A] animate-pulse" />)}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#070D1A] p-4 pt-8">
+    <div className="er-page p-4 pt-8">
       {/* bg orbs */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 right-1/3 w-80 h-80 rounded-full bg-emerald-500/5 blur-3xl" />
-        <div className="absolute bottom-0 left-1/3 w-64 h-64 rounded-full bg-amber-500/4 blur-3xl" />
+        <div className="absolute top-0 right-1/3 w-80 h-80 rounded-full bg-[#3A77B5]/8 blur-3xl" />
+        <div className="absolute bottom-0 left-1/3 w-64 h-64 rounded-full bg-[#184890]/8 blur-3xl" />
       </div>
 
       <div className="relative max-w-2xl mx-auto">
         {/* Back button */}
         <button onClick={() => navigate("/")}
-          className="flex items-center gap-2 text-sm text-gray-500 hover:text-white transition-colors mb-6">
+          className="flex items-center gap-2 text-sm text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] transition-colors mb-6">
           → العودة للرئيسية
         </button>
 
@@ -437,21 +441,21 @@ export default function ProfilePage() {
 
         {/* Section header */}
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-black text-white">حجوزاتي</h3>
+          <h3 className="text-lg font-black text-[#0E2A56] dark:text-[#E8F0FB]">حجوزاتي</h3>
           <button onClick={() => navigate("/booking")}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-black font-bold text-xs hover:-translate-y-0.5 transition-all shadow-lg shadow-emerald-500/25">
+            className="er-btn px-4 py-2 rounded-xl text-xs">
             + حجز جديد
           </button>
         </div>
 
         {/* Filter tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-2 mb-5 scrollbar-none">
+        <div className="flex gap-2 overflow-x-auto pb-2 mb-5">
           {FILTER_OPTIONS.map(opt => (
             <button key={opt.value} onClick={() => setFilter(opt.value)}
               className={`flex-shrink-0 px-4 py-2 rounded-xl text-xs font-semibold border transition-all
                 ${filter === opt.value
-                  ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-400"
-                  : "bg-white/5 border-white/10 text-gray-400 hover:border-white/20"}`}>
+                  ? "bg-[#3A77B5]/15 border-[#3A77B5]/50 text-[#184890] dark:text-[#6E9CD2]"
+                  : "bg-[#F2F7FC] dark:bg-[#0F2E5C] border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] hover:border-[#3A77B5]/50"}`}>
               {opt.label}
             </button>
           ))}
@@ -466,11 +470,11 @@ export default function ProfilePage() {
 
         {/* Booking list */}
         {filtered.length === 0 ? (
-          <div className="text-center py-16 bg-white/3 border border-white/8 rounded-3xl">
+          <div className="text-center py-16 bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] rounded-3xl">
             <div className="text-4xl mb-3">📭</div>
-            <p className="text-gray-400 text-sm">لا توجد حجوزات في هذا التصنيف</p>
+            <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-sm">لا توجد حجوزات في هذا التصنيف</p>
             <button onClick={() => navigate("/booking")}
-              className="mt-4 px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 text-black font-bold text-sm">
+              className="er-btn mt-4 px-6 py-2.5 rounded-xl text-sm">
               احجز الآن
             </button>
           </div>

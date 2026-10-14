@@ -1,5 +1,5 @@
 // src/components/booking/SlotPicker.tsx
-import React, { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect } from "react";
 import api, { extractError } from "../../api/axios";
 import type { GeneratedSlot } from "../../types";
 
@@ -50,19 +50,19 @@ export function CalendarMini({
     view.getMonth() === new Date().getMonth() &&
     view.getFullYear() === new Date().getFullYear();
 
+  const navBtnClass =
+    "w-8 h-8 rounded-xl bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] text-[#6B7F9E] dark:text-[#7A93B8] " +
+    "hover:text-[#184890] dark:hover:text-[#6E9CD2] hover:border-[#3A77B5]/40 hover:bg-[#3A77B5]/10 " +
+    "transition-all active:scale-90 text-base leading-none disabled:opacity-30 disabled:cursor-not-allowed";
+
   return (
-    <div className="bg-[#0E1628] border border-white/10 rounded-2xl p-4 select-none">
+    <div className="er-card rounded-2xl p-4 select-none">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
-        <button
-          onClick={() => setView(new Date(y, m + 1, 1))}
-          className="w-8 h-8 rounded-xl bg-white/5 border border-white/8 text-gray-400
-            hover:text-emerald-400 hover:border-emerald-500/40 hover:bg-emerald-500/10
-            transition-all active:scale-90 text-base leading-none"
-        >›</button>
+        <button onClick={() => setView(new Date(y, m + 1, 1))} className={navBtnClass}>›</button>
 
         <div className="text-center">
-          <div className="text-sm font-bold text-white">
+          <div className="text-sm font-bold text-[#0E2A56] dark:text-[#E8F0FB]">
             {ARABIC_MONTHS[m]} {y}
           </div>
         </div>
@@ -70,17 +70,14 @@ export function CalendarMini({
         <button
           onClick={() => setView(new Date(y, m - 1, 1))}
           disabled={isCurrentMonth}
-          className="w-8 h-8 rounded-xl bg-white/5 border border-white/8 text-gray-400
-            hover:text-emerald-400 hover:border-emerald-500/40 hover:bg-emerald-500/10
-            transition-all active:scale-90 text-base leading-none
-            disabled:opacity-30 disabled:cursor-not-allowed"
+          className={navBtnClass}
         >‹</button>
       </div>
 
       {/* Day labels */}
       <div className="grid grid-cols-7 gap-1 mb-2">
         {ARABIC_DAYS_SHORT.map(d => (
-          <div key={d} className="text-center text-[10px] text-gray-600 font-medium">{d}</div>
+          <div key={d} className="text-center text-[10px] text-[#6B7F9E] dark:text-[#7A93B8] font-medium">{d}</div>
         ))}
       </div>
 
@@ -102,23 +99,21 @@ export function CalendarMini({
               onClick={() => onChange(key)}
               className={[
                 "aspect-square rounded-xl text-xs font-medium transition-all duration-150 relative",
-                isPast
-                  ? "text-gray-700 cursor-not-allowed"
-                  : "cursor-pointer",
+                isPast ? "text-[#C3CFE0] dark:text-[#3E4E68] cursor-not-allowed" : "cursor-pointer",
                 isSel
-                  ? "bg-emerald-500 text-black font-bold shadow-md shadow-emerald-500/40 scale-105"
+                  ? "bg-gradient-to-br from-[#184890] to-[#3A77B5] text-white font-bold shadow-md shadow-[#184890]/30 scale-105"
                   : "",
                 isToday && !isSel
-                  ? "ring-1 ring-emerald-500/50 text-emerald-400 font-bold bg-emerald-500/10"
+                  ? "ring-1 ring-[#3A77B5]/50 text-[#184890] dark:text-[#6E9CD2] font-bold bg-[#3A77B5]/10"
                   : "",
                 !isSel && !isPast && !isToday
-                  ? "text-gray-300 hover:bg-white/10 hover:text-white active:scale-95"
+                  ? "text-[#5A6A85] dark:text-[#9DB6D6] hover:bg-[#E9F0F9] dark:hover:bg-[#13305A] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] active:scale-95"
                   : "",
               ].join(" ")}
             >
               {day}
               {isToday && (
-                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-emerald-400" />
+                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-[#3A77B5]" />
               )}
             </button>
           );
@@ -150,15 +145,15 @@ function SlotBtn({
         "transition-all duration-200",
         // ── محدد ──
         selected
-          ? "bg-emerald-500 border-emerald-400 text-black scale-[1.06] shadow-lg shadow-emerald-500/35 z-10"
+          ? "bg-gradient-to-br from-[#184890] to-[#3A77B5] border-[#3A77B5] text-white scale-[1.06] shadow-lg shadow-[#184890]/30 z-10"
           : "",
         // ── متاح ──
         avail && !selected
-          ? "bg-white/4 border-white/10 text-gray-300 cursor-pointer hover:border-emerald-500/50 hover:bg-emerald-500/8 hover:text-emerald-300 hover:scale-[1.03] active:scale-95"
+          ? "bg-[#F2F7FC] dark:bg-[#0F2E5C] border-[#DEE9F5] dark:border-[#143C75] text-[#0E2A56] dark:text-[#E8F0FB] cursor-pointer hover:border-[#3A77B5]/50 hover:bg-[#3A77B5]/10 hover:text-[#184890] dark:hover:text-[#6E9CD2] hover:scale-[1.03] active:scale-95"
           : "",
         // ── محجوز ──
         !avail
-          ? "bg-red-500/4 border-red-500/10 text-red-500/30 cursor-not-allowed"
+          ? "bg-red-500/5 border-red-500/15 text-red-400/40 cursor-not-allowed"
           : "",
       ].join(" ")}
     >
@@ -169,14 +164,14 @@ function SlotBtn({
 
       {/* وقت النهاية أو "محجوز" */}
       <span className={`text-[9px] leading-tight ${
-        selected ? "text-black/60" : avail ? "text-gray-600" : "text-red-500/30"
+        selected ? "text-white/70" : avail ? "text-[#6B7F9E] dark:text-[#7A93B8]" : "text-red-400/40"
       }`}>
         {avail ? slot.end_time.slice(0, 5) : "محجوز"}
       </span>
 
       {/* ✓ badge */}
       {selected && (
-        <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-white text-emerald-600 rounded-full flex items-center justify-center text-[9px] font-black shadow">
+        <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-white text-[#184890] rounded-full flex items-center justify-center text-[9px] font-black shadow">
           ✓
         </span>
       )}
@@ -203,15 +198,15 @@ function PeriodGroup({
       {/* Period label */}
       <div className="flex items-center gap-2 mb-2">
         <span className="text-base">{PERIOD_ICONS[period]}</span>
-        <span className="text-xs font-bold text-gray-400">{period}</span>
+        <span className="text-xs font-bold text-[#5A6A85] dark:text-[#9DB6D6]">{period}</span>
         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
           availableCount > 0
-            ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
-            : "text-gray-600 bg-white/3 border-white/8"
+            ? "text-[#184890] dark:text-[#6E9CD2] bg-[#3A77B5]/10 border-[#3A77B5]/25"
+            : "text-[#6B7F9E] dark:text-[#7A93B8] bg-[#F2F7FC] dark:bg-[#0F2E5C] border-[#DEE9F5] dark:border-[#143C75]"
         }`}>
           {availableCount} متاح
         </span>
-        <div className="flex-1 h-px bg-white/5" />
+        <div className="flex-1 h-px bg-[#E6EDF7] dark:bg-[#143C75]" />
       </div>
 
       {/* Slots grid */}
@@ -235,11 +230,11 @@ function PeriodGroup({
 // ─── Legend ───────────────────────────────────────────────────
 function Legend() {
   return (
-    <div className="flex items-center gap-5 text-[11px] text-gray-600">
+    <div className="flex items-center gap-5 text-[11px] text-[#5A6A85] dark:text-[#9DB6D6]">
       {[
-        { color: "bg-white/10 border border-white/15", label: "متاح" },
-        { color: "bg-emerald-500",                      label: "محدد" },
-        { color: "bg-red-500/15 border border-red-500/10", label: "محجوز" },
+        { color: "bg-[#E9F0F9] dark:bg-[#13305A] border border-[#DEE9F5] dark:border-[#143C75]", label: "متاح" },
+        { color: "bg-gradient-to-br from-[#184890] to-[#3A77B5]",                                label: "محدد" },
+        { color: "bg-red-500/15 border border-red-500/20",                                       label: "محجوز" },
       ].map(l => (
         <span key={l.label} className="flex items-center gap-1.5">
           <span className={`w-3 h-3 rounded-md inline-block flex-shrink-0 ${l.color}`} />
@@ -256,12 +251,12 @@ function SlotsSkeleton() {
     <div className="space-y-4">
       {[3, 4, 2].map((count, i) => (
         <div key={i}>
-          <div className="h-4 w-20 rounded-lg bg-white/5 animate-pulse mb-2" />
+          <div className="h-4 w-20 rounded-lg bg-[#E6EDF7] dark:bg-[#13305A] animate-pulse mb-2" />
           <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
             {Array(count * 2).fill(0).map((_, j) => (
               <div
                 key={j}
-                className="h-14 rounded-xl bg-white/5 animate-pulse"
+                className="h-14 rounded-xl bg-[#E6EDF7] dark:bg-[#13305A] animate-pulse"
                 style={{ animationDelay: `${(i * count + j) * 50}ms` }}
               />
             ))}
@@ -277,12 +272,12 @@ function EmptySlots({ date }: { date: string }) {
   const d   = new Date(date + "T00:00:00");
   const day = ARABIC_DAYS_FULL[d.getDay()];
   return (
-    <div className="text-center py-12 bg-white/3 border border-white/8 rounded-2xl">
+    <div className="text-center py-12 bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] rounded-2xl">
       <div className="text-4xl mb-3">📭</div>
-      <p className="text-white text-sm font-bold mb-1">
+      <p className="text-[#0E2A56] dark:text-[#E8F0FB] text-sm font-bold mb-1">
         {day} — لا توجد مواعيد
       </p>
-      <p className="text-gray-600 text-xs">اختر يوماً آخر من التقويم</p>
+      <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-xs">اختر يوماً آخر من التقويم</p>
     </div>
   );
 }
@@ -294,13 +289,13 @@ function SelectedSummary({ slot }: { slot: GeneratedSlot }) {
   const mon = ARABIC_MONTHS[d.getMonth()];
 
   return (
-    <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl px-4 py-3">
-      <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-lg flex-shrink-0">
+    <div className="flex items-center gap-3 bg-[#3A77B5]/10 border border-[#3A77B5]/30 rounded-2xl px-4 py-3">
+      <div className="w-9 h-9 rounded-xl bg-[#3A77B5]/20 border border-[#3A77B5]/40 flex items-center justify-center text-lg flex-shrink-0">
         ✅
       </div>
       <div>
-        <p className="text-xs text-emerald-400/70">الموعد المحدد</p>
-        <p className="text-sm font-bold text-white">
+        <p className="text-xs text-[#184890] dark:text-[#6E9CD2]">الموعد المحدد</p>
+        <p className="text-sm font-bold text-[#0E2A56] dark:text-[#E8F0FB]">
           {day}، {d.getDate()} {mon} — {slot.start_time.slice(0, 5)}
         </p>
       </div>
@@ -362,7 +357,7 @@ export function SlotPicker({
 
       {/* ── No date ── */}
       {!date && (
-        <div className="text-center py-8 text-gray-600 text-sm">
+        <div className="text-center py-8 text-[#5A6A85] dark:text-[#9DB6D6] text-sm">
           👆 اختر تاريخاً من التقويم
         </div>
       )}
@@ -373,17 +368,17 @@ export function SlotPicker({
 
           {/* Sub-header */}
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
               مواعيد{" "}
-              <span className="text-white font-semibold">
+              <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-semibold">
                 {ARABIC_DAYS_FULL[new Date(date + "T00:00:00").getDay()]}
               </span>
             </p>
             {!loadingSlots && slots.length > 0 && (
               <div className="flex gap-3 text-xs">
-                <span className="text-emerald-400 font-bold">{available} متاح</span>
+                <span className="text-[#184890] dark:text-[#6E9CD2] font-bold">{available} متاح</span>
                 {booked > 0 && (
-                  <span className="text-red-400/50">{booked} محجوز</span>
+                  <span className="text-red-400/60">{booked} محجوز</span>
                 )}
               </div>
             )}
