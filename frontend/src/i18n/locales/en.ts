@@ -36,6 +36,41 @@ export default {
     locationMap: "Find us on the map",
     rights: "All rights reserved",
   },
+  whyUs: {
+    badge: "⭐ Why us",
+    intro:
+      "We don't just offer sessions - we offer a complete treatment experience that starts the moment you book.",
+    bookNow: "Book now",
+    learnMore: "Learn more about us",
+    features: [
+      { icon: "🎯", title: "Certified specialists", desc: "Our team holds top international certifications" },
+      { icon: "⚡", title: "Fast results", desc: "Most clients feel a clear improvement from the first session" },
+      { icon: "📅", title: "Flexible booking", desc: "Book your appointment anytime with ease" },
+      { icon: "🔒", title: "Safe, sterile environment", desc: "The highest hygiene and sterilization standards in every session" },
+      { icon: "💬", title: "Continuous follow-up", desc: "Our team is with you before and after the session to answer your questions" },
+      { icon: "🏆", title: "10+ years of experience", desc: "Some of the best specialists in Egypt" },
+    ],
+  },
+  testimonials: {
+    badge: "💬 What our clients say",
+    title: "What our clients say",
+    items: [
+      { name: "Ahmed Elsaid", role: "Professional athlete", text: "Amazing recovery after every workout. I can't imagine my routine without the sessions", initial: "A" },
+      { name: "Sara Elomari", role: "Employee", text: "My chronic back pain almost disappeared after only 4 sessions. Very professional service", initial: "S" },
+      { name: "Khaled Elqahtani", role: "Athlete", text: "I recommend every athlete try hijama here. A professional team and a very classy environment", initial: "K" },
+    ],
+  },
+  faq: {
+    title: "❓ Frequently asked questions",
+    subtitle: "Questions our clients ask before booking",
+    items: [
+      { q: "Are the sessions painful?", a: "Most sessions are very comfortable; some people only feel slight discomfort at the beginning." },
+      { q: "How long is a session?", a: "A session lasts between 45 and 60 minutes depending on the service type." },
+      { q: "Do results show from the first session?", a: "Yes, many clients notice improvement from the first session, but the best results come with consistency." },
+      { q: "Are the tools sterilized?", a: "We use 100% sterilized tools and follow the highest medical hygiene standards." },
+      { q: "How do I book an appointment?", a: "You can book directly from the website or via the 'Book now' button and the appointment will be confirmed immediately." },
+    ],
+  },
   auth: {
     loginTitle: "Sign in to your account",
     email: "Email address",

@@ -1,31 +1,16 @@
 import   { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
-const faqs = [
-  {
-    q: "هل الجلسات مؤلمة؟",
-    a: "معظم الجلسات تكون مريحة جداً، وقد يشعر البعض بانزعاج بسيط فقط في البداية.",
-  },
-  {
-    q: "كم مدة الجلسة؟",
-    a: "تتراوح مدة الجلسة بين 45 إلى 60 دقيقة حسب نوع الخدمة.",
-  },
-  {
-    q: "هل النتائج تظهر من أول جلسة؟",
-    a: "نعم، كثير من العملاء يلاحظون تحسن من الجلسة الأولى، لكن النتائج الأفضل تكون مع الاستمرارية.",
-  },
-  {
-    q: "هل الأدوات معقمة؟",
-    a: "نستخدم أدوات معقمة 100% ونعتمد أعلى معايير النظافة الطبية.",
-  },
-  {
-    q: "كيف أحجز موعد؟",
-    a: "يمكنك الحجز مباشرة من الموقع أو عبر زر 'احجز الآن' وسيتم تأكيد الموعد فوراً.",
-  },
-];
+interface FaqItem {
+  q: string;
+  a: string;
+}
 
 const FAQSection = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const { t } = useTranslation();
+  const faqs = t("faq.items", { returnObjects: true }) as FaqItem[];
 
   const toggle = (index: number) => {
     setOpenIndex(openIndex === index ? null : index);
@@ -40,7 +25,7 @@ const FAQSection = () => {
         <div className="text-center mb-12">
 
           <h2 className="text-3xl md:text-4xl font-extrabold text-ink dark:text-white">
-            ❓ الأسئلة الشائعة
+            {t("faq.title")}
           </h2>
 
           <div className="mt-3 flex justify-center">
@@ -48,7 +33,7 @@ const FAQSection = () => {
           </div>
 
           <p className="mt-3 text-gray-600 dark:text-gray-400">
-            أسئلة يسألها عملاؤنا قبل الحجز
+            {t("faq.subtitle")}
           </p>
 
         </div>
@@ -68,7 +53,7 @@ const FAQSection = () => {
                 {/* QUESTION */}
                 <button
                   onClick={() => toggle(i)}
-                  className="w-full text-right px-5 py-4 flex justify-between items-center bg-gray-50 dark:bg-gray-950 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+                  className="w-full text-start px-5 py-4 flex justify-between items-center bg-gray-50 dark:bg-gray-950 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
                 >
                   <span className="font-medium text-ink dark:text-white">
                     {item.q}
