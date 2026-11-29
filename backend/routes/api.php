@@ -26,17 +26,16 @@ Route::get('/user', function (Request $request) {
 // Public
 Route::get('/sessions',      [TherapySessionController::class, 'index']);
 Route::get('/slots',         [SlotController::class, 'index']);
-Route::post('/slots/batch',  [SlotController::class, 'batch']);
-Route::get('/stats',   [UserController::class, 'stats']);
+Route::post('/slots/batch',  [SlotController::class, 'batch'])->middleware('throttle:30,1');
 Route::prefix('auth')->group(function () {
 
-    Route::post('/register', RegisterController::class);
+    Route::post('/register', RegisterController::class)->middleware('throttle:10,1');
 
-    Route::post('/login', LoginController::class);
+    Route::post('/login', LoginController::class)->middleware('throttle:5,1');
 
-    Route::post('/forgot-password', ForgotPasswordController::class);
+    Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:5,1');
 
-    Route::post('/reset-password', ResetPasswordController::class);
+    Route::post('/reset-password', ResetPasswordController::class)->middleware('throttle:5,1');
 
     Route::get('/google/redirect', [GoogleController::class,'redirect']);
 
@@ -48,7 +47,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
     Route::get('/me',      [UserController::class, 'me']);
     Route::put('/me',      [UserController::class, 'update']);
-    Route::get('/me/next-session', [therapySessionController::class, 'nextSession']);
+    Route::get('/me/next-session', [TherapySessionController::class, 'nextSession']);
     Route::get('/my-bookings',          [BookingController::class, 'myBookings']);
     Route::apiResource('/bookings',      BookingController::class);
     Route::post('/consultations', [ConsultationController::class, 'store']);
@@ -70,6 +69,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get ('/admin/blocked-slots',       [ScheduleController::class, 'getBlockedSlots']);
         Route::post('/admin/blocked-slots',       [ScheduleController::class, 'blockSlot']);
         Route::delete('/admin/blocked-slots/{blockedSlot}', [ScheduleController::class, 'unblockSlot']);
+        Route::get('/stats',        [UserController::class, 'stats']);
         Route::get('/users',        [UserController::class, 'index']);
         Route::get('/users/{user}', [UserController::class, 'show']);
         Route::delete('/users/{user}', [UserController::class, 'deleteUser']);

@@ -29,8 +29,9 @@ public function store(Request $request)
     ]);
 }
 
-    public function index()
+    public function index(Request $request)
     {
+        abort_unless($request->user()->isAdmin(), 403, 'غير مصرح');
         return Consultation::latest()->get();
     }
     public function myConsultations(Request $request)
@@ -40,6 +41,8 @@ public function store(Request $request)
         ->get();
 }
 public function reply(Request $request, $id){
+    abort_unless($request->user()->isAdmin(), 403, 'غير مصرح');
+
    $consultation = Consultation::findOrFail($id);
 
     $validated = $request->validate([
@@ -58,6 +61,12 @@ public function reply(Request $request, $id){
 }
 public function destroy(Request $request, $id){
     $consultation = Consultation::findOrFail($id);
+
+    $user = $request->user();
+    if (!$user->isAdmin() && $consultation->user_id !== $user->id) {
+        abort(403, 'غير مصرح');
+    }
+
     $consultation->delete();
     return response()->json(['message' => 'تم حذف الاستشارة بنجاح']);
 }
