@@ -202,7 +202,7 @@ export default function AdminDashboard() {
 
   return (
     <div
-      className="flex min-h-screen bg-[#E6EDF7] text-ink"
+      className="flex min-h-screen bg-track text-ink"
       dir="rtl"
       style={{ fontFamily: "'Tajawal','Cairo',sans-serif" }}
     >

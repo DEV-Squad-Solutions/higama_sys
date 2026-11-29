@@ -1,4 +1,21 @@
 export default {
+  theme: {
+    title: "المظهر",
+    close: "إغلاق",
+    mode: "الوضع",
+    light: "فاتح",
+    dark: "داكن",
+    color: "لون الثيم",
+    reset: "استخدام افتراضي الشركة",
+    palettes: {
+      corporate: "الأزرق المؤسسي",
+      teal: "التركواز",
+      indigo: "النيلي",
+      emerald: "الزمردي",
+      maroon: "العنابي",
+      charcoal: "الرمادي الفحمي",
+    },
+  },
   nav: {
     home: "الرئيسية",
     services: "الخدمات",

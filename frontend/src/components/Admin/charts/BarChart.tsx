@@ -19,13 +19,13 @@ interface BarChartProps {
  */
 const BarChart: React.FC<BarChartProps> = ({
   data,
-  color = "#3A77B5",
+  color = "rgb(var(--c-brand-500))",
   emptyText,
   formatValue = (v) => String(v),
 }) => {
   if (!data.length) {
     return (
-      <div className="flex items-center justify-center h-48 text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
+      <div className="flex items-center justify-center h-48 text-sm text-muted dark:text-mutedd">
         {emptyText}
       </div>
     );
@@ -79,7 +79,7 @@ const BarChart: React.FC<BarChartProps> = ({
                 x={x + barW / 2}
                 y={y - 5}
                 textAnchor="middle"
-                className="fill-[#5A6A85] dark:fill-[#9DB6D6]"
+                className="fill-muted dark:fill-mutedd"
                 fontSize="10"
               >
                 {formatValue(d.value)}
@@ -90,7 +90,7 @@ const BarChart: React.FC<BarChartProps> = ({
                 x={x + barW / 2}
                 y={height - padBottom + 14}
                 textAnchor="middle"
-                className="fill-[#5A6A85] dark:fill-[#9DB6D6]"
+                className="fill-muted dark:fill-mutedd"
                 fontSize="9"
               >
                 {d.label}
@@ -104,7 +104,7 @@ const BarChart: React.FC<BarChartProps> = ({
         y1={height - padBottom}
         x2={width - padX}
         y2={height - padBottom}
-        className="stroke-[#DEE9F5] dark:stroke-[#143C75]"
+        className="stroke-line dark:stroke-lined"
         strokeWidth="1"
       />
     </svg>

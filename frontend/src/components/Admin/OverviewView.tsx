@@ -38,8 +38,8 @@ export function StatCard({
       onClick={onClick}
       style={{ transitionDelay: `${delay}ms` }}
       className={`
-        group w-full text-right p-4 sm:p-5 rounded-2xl border border-[#D7E2EF]
-        bg-white hover:border-[#A0C0E0]
+        group w-full text-right p-4 sm:p-5 rounded-2xl border border-line
+        bg-white hover:border-brand-200
         transition-all duration-500 hover:-translate-y-1.5 active:scale-[.97]
         ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"}
       `}
@@ -157,10 +157,10 @@ export default function OverviewView({
         {loading ? (
           <Skeleton cls="h-52" />
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-[#D7E2EF]">
+          <div className="overflow-x-auto rounded-2xl border border-line">
             <table className="w-full text-sm text-right min-w-[420px]">
               <thead>
-                <tr className="bg-[#F2F7FC] text-xs text-gray-500">
+                <tr className="bg-soft text-xs text-gray-500">
                   {["العميل", "الخدمة", "الموعد", "الحالة"].map((h) => (
                     <th key={h} className="px-4 py-3 font-semibold">
                       {h}
@@ -173,7 +173,7 @@ export default function OverviewView({
                   <tr
                     key={b.id}
                     style={{ animationDelay: `${i * 40}ms` }}
-                    className="border-t border-[#D7E2EF] hover:bg-[#F2F7FC] transition-colors animate-[fadeIn_.4s_ease_both]"
+                    className="border-t border-line hover:bg-soft transition-colors animate-[fadeIn_.4s_ease_both]"
                   >
                     <td className="px-4 py-3 font-semibold text-ink text-sm">
                       {b.user?.name ?? "—"}

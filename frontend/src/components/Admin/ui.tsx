@@ -4,7 +4,7 @@ import { STATUS_CFG } from "./adminTypes";
 
 // ─── Tiny UI helpers ──────────────────────────────────────────
 export const Skeleton = ({ cls = "" }: { cls?: string }) => (
-  <div className={`rounded-2xl bg-[#EEF4FA] animate-pulse ${cls}`} />
+  <div className={`rounded-2xl bg-page animate-pulse ${cls}`} />
 );
 
 export const Badge = ({ status }: { status: BookingStatus }) => (
@@ -64,7 +64,7 @@ export interface ConfirmProps {
 export function ConfirmDialog({ title, body, onConfirm, onCancel }: ConfirmProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-      <div className="w-full max-w-sm bg-white border border-[#C9DAEA] rounded-3xl p-6 shadow-2xl animate-[fadeDown_.25s_ease]">
+      <div className="w-full max-w-sm bg-white border border-linestrong rounded-3xl p-6 shadow-2xl animate-[fadeDown_.25s_ease]">
         <div className="text-center mb-5">
           <div className="text-4xl mb-3">⚠️</div>
           <h3 className="text-base font-black text-ink mb-1">{title}</h3>
@@ -73,7 +73,7 @@ export function ConfirmDialog({ title, body, onConfirm, onCancel }: ConfirmProps
         <div className="flex gap-3">
           <button
             onClick={onCancel}
-            className="flex-1 py-2.5 rounded-xl border border-[#C9DAEA] text-sm text-gray-400 hover:text-ink hover:border-[#A0C0E0] transition-all active:scale-95"
+            className="flex-1 py-2.5 rounded-xl border border-linestrong text-sm text-gray-400 hover:text-ink hover:border-brand-200 transition-all active:scale-95"
           >
             تراجع
           </button>

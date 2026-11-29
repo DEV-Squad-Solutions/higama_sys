@@ -35,13 +35,13 @@ const ICONS: Record<ToastType, string> = {
 
 const STYLES: Record<ToastType, string> = {
   success:
-    "border-[#3A77B5]/45 bg-white/95 dark:bg-[#0A1F3F]/95 text-[#0E2A56] dark:text-[#E8F0FB]",
+    "border-brand-500/45 bg-white/95 dark:bg-cardd/95 text-ink dark:text-inkinv",
   error:
-    "border-red-500/45 bg-white/95 dark:bg-[#0A1F3F]/95 text-[#B4232F] dark:text-red-300",
+    "border-red-500/45 bg-white/95 dark:bg-cardd/95 text-[#B4232F] dark:text-red-300",
   info:
-    "border-[#184890]/40 bg-white/95 dark:bg-[#0A1F3F]/95 text-[#0E2A56] dark:text-[#E8F0FB]",
+    "border-brand-700/40 bg-white/95 dark:bg-cardd/95 text-ink dark:text-inkinv",
   warning:
-    "border-amber-500/50 bg-white/95 dark:bg-[#0A1F3F]/95 text-amber-700 dark:text-amber-200",
+    "border-amber-500/50 bg-white/95 dark:bg-cardd/95 text-amber-700 dark:text-amber-200",
 };
 
 const AUTO_DISMISS_MS = 4000;

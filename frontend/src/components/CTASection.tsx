@@ -5,9 +5,9 @@ const CTASection = () => {
   const { t } = useTranslation();
 
   return (
-    <section className="relative py-16 overflow-hidden bg-gradient-to-b from-[#143C75] via-[#184890] to-[#3A77B5]">
+    <section className="relative py-16 overflow-hidden bg-gradient-to-b from-lined via-brand-700 to-brand-500">
       {/* توهج خفيف */}
-      <div className="absolute inset-0 bg-[#0A1F3F]/20" />
+      <div className="absolute inset-0 bg-cardd/20" />
 
       <div className="container mx-auto px-6 relative z-10 text-center max-w-2xl">
 
@@ -15,7 +15,7 @@ const CTASection = () => {
         <h2 className="text-3xl md:text-5xl font-extrabold text-white leading-[1.2]">
           {t("home.ctaTitleTop")}
           <br />
-          <span className="text-[#A0C0E0]">{t("home.ctaTitleAccent")}</span>
+          <span className="text-brand-200">{t("home.ctaTitleAccent")}</span>
         </h2>
 
         {/* DESCRIPTION */}
@@ -29,7 +29,7 @@ const CTASection = () => {
           {/* PRIMARY CTA */}
           <Link
             to="/booking"
-            className="btn-shine px-8 py-4 rounded-xl bg-white text-[#184890] hover:bg-[#DEE9F5] transition font-extrabold shadow-lg shadow-[#0A1F3F]/30"
+            className="btn-shine px-8 py-4 rounded-xl bg-white text-brand-700 hover:bg-line transition font-extrabold shadow-lg shadow-cardd/30"
           >
             {t("home.ctaBook")}
           </Link>

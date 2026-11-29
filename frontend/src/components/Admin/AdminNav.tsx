@@ -12,8 +12,8 @@ export function Sidebar({
   onLogout: () => void;
 }) {
   return (
-    <aside className="hidden lg:flex w-52 xl:w-56 flex-shrink-0 bg-[#0A1222] border-l border-[#D7E2EF] flex-col min-h-screen sticky top-0">
-      <div className="px-5 py-6 border-b border-[#D7E2EF]">
+    <aside className="hidden lg:flex w-52 xl:w-56 flex-shrink-0 bg-paged border-l border-line flex-col min-h-screen sticky top-0">
+      <div className="px-5 py-6 border-b border-line">
         <div
           className="text-xl font-black"
           style={{
@@ -35,7 +35,7 @@ export function Sidebar({
               ${
                 view === item.id
                   ? "bg-emerald-500/15 border border-emerald-500/30 text-emerald-400"
-                  : "text-gray-400 hover:bg-[#EEF4FA] hover:text-ink border border-transparent"
+                  : "text-gray-400 hover:bg-page hover:text-ink border border-transparent"
               }`}
           >
             <span>{item.icon}</span>
@@ -43,7 +43,7 @@ export function Sidebar({
           </button>
         ))}
       </nav>
-      <div className="p-3 border-t border-[#D7E2EF]">
+      <div className="p-3 border-t border-line">
         <button
           onClick={onLogout}
           className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-gray-500 hover:text-red-400 hover:bg-red-500/8 transition-all"
@@ -63,7 +63,7 @@ export function BottomNav({
   onSelect: (v: AdminView) => void;
 }) {
   return (
-    <nav className="lg:hidden fixed bottom-0 right-0 left-0 z-50 bg-[#0A1222]/95 backdrop-blur-md border-t border-[#D7E2EF] flex">
+    <nav className="lg:hidden fixed bottom-0 right-0 left-0 z-50 bg-paged/95 backdrop-blur-md border-t border-line flex">
       {NAV.map((item) => (
         <button
           key={item.id}
@@ -82,7 +82,7 @@ export function BottomNav({
 export function TopBar({ view, onLogout }: { view: AdminView; onLogout: () => void }) {
   const cur = NAV.find((n) => n.id === view);
   return (
-    <header className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-[#D7E2EF] bg-[#0A1222]/95 backdrop-blur-md sticky top-0 z-40">
+    <header className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-line bg-paged/95 backdrop-blur-md sticky top-0 z-40">
       <div
         className="text-base font-black"
         style={{

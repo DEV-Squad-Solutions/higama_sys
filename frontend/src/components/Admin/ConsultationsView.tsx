@@ -106,13 +106,13 @@ export default function ConsultationsView({
               ${
                 filter === f.val
                   ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-400"
-                  : "bg-[#EEF4FA] border-[#C9DAEA] text-gray-400 hover:border-[#A0C0E0]"
+                  : "bg-page border-linestrong text-gray-400 hover:border-brand-200"
               }`}
           >
             {f.label}
             <span
               className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black
-              ${filter === f.val ? "bg-emerald-500 text-white" : "bg-[#E8EFF7] text-gray-400"}`}
+              ${filter === f.val ? "bg-emerald-500 text-white" : "bg-soft text-gray-400"}`}
             >
               {f.count}
             </span>
@@ -127,13 +127,13 @@ export default function ConsultationsView({
             .map((_, i) => (
               <div
                 key={i}
-                className="h-32 rounded-2xl bg-[#EEF4FA] animate-pulse"
+                className="h-32 rounded-2xl bg-page animate-pulse"
                 style={{ animationDelay: `${i * 80}ms` }}
               />
             ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="text-center py-14 bg-[#F2F7FC] border border-[#D7E2EF] rounded-2xl">
+        <div className="text-center py-14 bg-soft border border-line rounded-2xl">
           <div className="text-4xl mb-3">📭</div>
           <p className="text-gray-400 text-sm font-semibold">
             لا توجد استشارات
@@ -153,7 +153,7 @@ export default function ConsultationsView({
                   ${
                     c.status === "pending"
                       ? "border-amber-500/20 hover:border-amber-500/35"
-                      : "border-[#D7E2EF] hover:border-[#C9DAEA]"
+                      : "border-line hover:border-linestrong"
                   }`}
               >
                 <div className="flex items-start gap-4 p-4">
@@ -182,13 +182,13 @@ export default function ConsultationsView({
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <button
                       onClick={() => toggleExpand(c.id)}
-                      className="w-8 h-8 rounded-xl bg-[#EEF4FA] border border-[#C9DAEA] flex items-center justify-center text-gray-400 hover:text-ink hover:border-[#A0C0E0] transition-all text-xs"
+                      className="w-8 h-8 rounded-xl bg-page border border-linestrong flex items-center justify-center text-gray-400 hover:text-ink hover:border-brand-200 transition-all text-xs"
                     >
                       {isOpen ? "▲" : "▼"}
                     </button>
                     <button
                       onClick={() => setConfirm(c.id)}
-                      className="w-8 h-8 rounded-xl bg-[#EEF4FA] border border-[#C9DAEA] flex items-center justify-center text-gray-600 hover:text-red-400 hover:border-red-500/30 transition-all text-sm"
+                      className="w-8 h-8 rounded-xl bg-page border border-linestrong flex items-center justify-center text-gray-600 hover:text-red-400 hover:border-red-500/30 transition-all text-sm"
                     >
                       🗑️
                     </button>
@@ -196,13 +196,13 @@ export default function ConsultationsView({
                 </div>
 
                 {isOpen && (
-                  <div className="px-4 pb-4 space-y-3 border-t border-[#D7E2EF] pt-3 animate-[fadeIn_.2s_ease]">
+                  <div className="px-4 pb-4 space-y-3 border-t border-line pt-3 animate-[fadeIn_.2s_ease]">
                     {c.message && (
                       <div>
                         <p className="text-[10px] text-gray-600 mb-1.5 font-semibold uppercase tracking-wide">
                           رسالة العميل
                         </p>
-                        <div className="bg-[#EEF4FA] border border-[#D7E2EF] rounded-xl px-3 py-2.5 text-sm text-gray-300 leading-relaxed">
+                        <div className="bg-page border border-line rounded-xl px-3 py-2.5 text-sm text-gray-300 leading-relaxed">
                           {c.message}
                         </div>
                       </div>
@@ -237,7 +237,7 @@ export default function ConsultationsView({
                             }}
                             placeholder="اكتب ردك هنا... (Ctrl+Enter للإرسال)"
                             rows={3}
-                            className="flex-1 bg-[#EEF4FA] border border-[#C9DAEA] rounded-xl px-3 py-2.5 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 resize-none transition-colors"
+                            className="flex-1 bg-page border border-linestrong rounded-xl px-3 py-2.5 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 resize-none transition-colors"
                           />
                           <button
                             onClick={() => handleSend(c.id)}

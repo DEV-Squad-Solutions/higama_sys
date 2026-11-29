@@ -31,7 +31,7 @@ const TYPE_ICONS: Record<ConsultType, string> = { voice: "📞", chat: "💬", v
 
 const STATUS_TW: Record<ConsultStatus, string> = {
   pending: "text-amber-600 dark:text-amber-400 bg-amber-500/15 border-amber-500/30",
-  ans:     "text-[#184890] dark:text-[#6E9CD2] bg-[#3A77B5]/15 border-[#3A77B5]/30",
+  ans:     "text-brand-700 dark:text-brand-300 bg-brand-500/15 border-brand-500/30",
 };
 
 // ─── Small helpers ────────────────────────────────────────────
@@ -53,46 +53,46 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
 
   return (
     <div className={`er-card rounded-2xl overflow-hidden transition-all duration-300
-      ${hasReply ? "border-[#3A77B5]/25" : ""}`}>
+      ${hasReply ? "border-brand-500/25" : ""}`}>
 
       {/* Header row */}
       <button onClick={() => setOpen(p => !p)}
-        className="w-full flex items-center gap-3 p-4 text-start hover:bg-[#F2F7FC] dark:hover:bg-[#0F2E5C] transition-colors">
+        className="w-full flex items-center gap-3 p-4 text-start hover:bg-soft dark:hover:bg-softd transition-colors">
 
         {/* Icon */}
-        <div className="w-10 h-10 rounded-xl bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] flex items-center justify-center text-xl flex-shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-soft dark:bg-softd border border-line dark:border-lined flex items-center justify-center text-xl flex-shrink-0">
           {TYPE_ICONS[c.type] ?? "💬"}
         </div>
 
         <div className="flex-1 min-w-0 text-start">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold text-sm">{typeLabels[c.type]}</span>
+            <span className="text-ink dark:text-inkinv font-bold text-sm">{typeLabels[c.type]}</span>
             <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${STATUS_TW[c.status]}`}>
               {c.status === "ans" ? t("consult.statusAnswered") : t("consult.statusPending")}
             </span>
             {hasReply && !open && (
-              <span className="text-[10px] text-[#184890] dark:text-[#6E9CD2] font-semibold animate-pulse">
+              <span className="text-[10px] text-brand-700 dark:text-brand-300 font-semibold animate-pulse">
                 {t("consult.newReply")}
               </span>
             )}
           </div>
-          <p className="text-xs text-[#6B7F9E] dark:text-[#7A93B8] mt-0.5">
+          <p className="text-xs text-faint dark:text-faintd mt-0.5">
             {new Date(c.created_at).toLocaleDateString(dateLocale, { day:"numeric", month:"long", year:"numeric" })}
           </p>
         </div>
 
-        <span className="text-[#6B7F9E] dark:text-[#7A93B8] text-xs flex-shrink-0">{open ? "▲" : "▼"}</span>
+        <span className="text-faint dark:text-faintd text-xs flex-shrink-0">{open ? "▲" : "▼"}</span>
       </button>
 
       {/* Expandable body */}
       {open && (
-        <div className="px-4 pb-4 space-y-3 border-t border-[#DEE9F5] dark:border-[#143C75] pt-3">
+        <div className="px-4 pb-4 space-y-3 border-t border-line dark:border-lined pt-3">
 
           {/* رسالتك */}
           {c.message && (
             <div>
-              <p className="text-[10px] text-[#6B7F9E] dark:text-[#7A93B8] mb-1.5 font-semibold">{t("consult.yourMessage")}</p>
-              <div className="bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] rounded-xl px-3 py-2.5 text-sm text-[#5A6A85] dark:text-[#9DB6D6] leading-relaxed">
+              <p className="text-[10px] text-faint dark:text-faintd mb-1.5 font-semibold">{t("consult.yourMessage")}</p>
+              <div className="bg-soft dark:bg-softd border border-line dark:border-lined rounded-xl px-3 py-2.5 text-sm text-muted dark:text-mutedd leading-relaxed">
                 {c.message}
               </div>
             </div>
@@ -101,12 +101,12 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
           {/* رد الطبيب */}
           {hasReply ? (
             <div>
-              <p className="text-[10px] text-[#184890] dark:text-[#6E9CD2] mb-1.5 font-semibold">{t("consult.specialistReply")}</p>
-              <div className="bg-[#3A77B5]/10 border border-[#3A77B5]/25 rounded-xl px-3 py-2.5 text-sm text-[#0E2A56] dark:text-[#DEE9F5] leading-relaxed">
-                <span className="text-[#184890] dark:text-[#6E9CD2] ml-1">💬</span>
+              <p className="text-[10px] text-brand-700 dark:text-brand-300 mb-1.5 font-semibold">{t("consult.specialistReply")}</p>
+              <div className="bg-brand-500/10 border border-brand-500/25 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-line leading-relaxed">
+                <span className="text-brand-700 dark:text-brand-300 ml-1">💬</span>
                 {c.doctor_reply}
               </div>
-              <p className="text-[10px] text-[#6B7F9E] dark:text-[#7A93B8] mt-1.5">
+              <p className="text-[10px] text-faint dark:text-faintd mt-1.5">
                 {t("consult.repliedAt")} {new Date(c.updated_at).toLocaleDateString(dateLocale, { day:"numeric", month:"long" })}
               </p>
             </div>
@@ -120,7 +120,7 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
           {/* حذف */}
           <div className="flex justify-end pt-1">
             <button onClick={() => onDelete(c.id)}
-              className="text-xs text-[#6B7F9E] dark:text-[#7A93B8] hover:text-red-400 transition-colors flex items-center gap-1">
+              className="text-xs text-faint dark:text-faintd hover:text-red-400 transition-colors flex items-center gap-1">
               {t("consult.deleteConsultation")}
             </button>
           </div>
@@ -220,19 +220,19 @@ export default function ConsultationSection() {
 
   // ─────────────────────────────────────────────────────────
   return (
-    <section className="py-16 bg-[#EFF4FA] dark:bg-[#061327] transition-colors duration-300" id="consultation">
+    <section className="py-16 bg-page dark:bg-paged transition-colors duration-300" id="consultation">
       <div className="container mx-auto px-4 max-w-2xl">
 
         {/* Section header */}
         <div className="text-center mb-10">
-          <div className="inline-flex items-center gap-2 bg-[#3A77B5]/12 border border-[#3A77B5]/30 rounded-full px-4 py-1.5 text-xs text-[#184890] dark:text-[#6E9CD2] font-semibold mb-4">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#3A77B5] animate-pulse inline-block" />
+          <div className="inline-flex items-center gap-2 bg-brand-500/12 border border-brand-500/30 rounded-full px-4 py-1.5 text-xs text-brand-700 dark:text-brand-300 font-semibold mb-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-500 animate-pulse inline-block" />
             {t("consult.availableNow")}
           </div>
-          <h2 className="text-2xl sm:text-3xl font-black text-[#0E2A56] dark:text-[#E8F0FB] mb-2">
+          <h2 className="text-2xl sm:text-3xl font-black text-ink dark:text-inkinv mb-2">
             {t("consult.title")}
           </h2>
-          <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-sm leading-relaxed max-w-md mx-auto">
+          <p className="text-muted dark:text-mutedd text-sm leading-relaxed max-w-md mx-auto">
             {t("consult.subtitle")}
           </p>
         </div>
@@ -241,8 +241,8 @@ export default function ConsultationSection() {
         {!isLoggedIn && (
           <div className="text-center er-card rounded-2xl p-8">
             <div className="text-4xl mb-4">🔒</div>
-            <p className="text-[#0E2A56] dark:text-[#E8F0FB] mb-2 font-semibold">{t("consult.loginRequired")}</p>
-            <p className="text-[#6B7F9E] dark:text-[#7A93B8] text-sm mb-6">{t("consult.loginHint")}</p>
+            <p className="text-ink dark:text-inkinv mb-2 font-semibold">{t("consult.loginRequired")}</p>
+            <p className="text-faint dark:text-faintd text-sm mb-6">{t("consult.loginHint")}</p>
             <button onClick={() => navigate("/login")}
               className="er-btn px-6 py-3 rounded-xl text-sm">
               {t("nav.login")}
@@ -257,18 +257,18 @@ export default function ConsultationSection() {
             {/* ── Step: select type ── */}
             {step === "select" && (
               <div>
-                <p className="text-sm text-[#6B7F9E] dark:text-[#7A93B8] mb-4 text-center">{t("consult.chooseMethod")}</p>
+                <p className="text-sm text-faint dark:text-faintd mb-4 text-center">{t("consult.chooseMethod")}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {optionList.map(opt => (
                     <button key={opt.type} onClick={() => { setSelectedType(opt.type); setStep("form"); }}
                       className="group p-5 rounded-2xl er-card
-                        hover:border-[#3A77B5]/50 hover:bg-[#3A77B5]/8
+                        hover:border-brand-500/50 hover:bg-brand-500/8
                         transition-all duration-200 text-start hover:-translate-y-1 active:scale-95">
                       <div className="text-3xl mb-3 transition-transform duration-200 group-hover:scale-110">
                         {opt.icon}
                       </div>
-                      <h3 className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold text-sm mb-1">{opt.title}</h3>
-                      <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-xs leading-relaxed">{opt.desc}</p>
+                      <h3 className="text-ink dark:text-inkinv font-bold text-sm mb-1">{opt.title}</h3>
+                      <p className="text-muted dark:text-mutedd text-xs leading-relaxed">{opt.desc}</p>
                     </button>
                   ))}
                 </div>
@@ -281,18 +281,18 @@ export default function ConsultationSection() {
                 {/* Header */}
                 <div className="flex items-center justify-between mb-5">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#3A77B5]/15 border border-[#3A77B5]/30 flex items-center justify-center text-xl">
+                    <div className="w-10 h-10 rounded-xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center text-xl">
                       {options[selectedType].icon}
                     </div>
                     <div>
-                      <h3 className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold text-sm">
+                      <h3 className="text-ink dark:text-inkinv font-bold text-sm">
                         {options[selectedType].title}
                       </h3>
-                      <p className="text-xs text-[#6B7F9E] dark:text-[#7A93B8]">{t("consult.formHint")}</p>
+                      <p className="text-xs text-faint dark:text-faintd">{t("consult.formHint")}</p>
                     </div>
                   </div>
                   <button onClick={reset}
-                    className="text-[#6B7F9E] dark:text-[#7A93B8] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] transition-colors text-sm">
+                    className="text-faint dark:text-faintd hover:text-ink dark:hover:text-inkinv transition-colors text-sm">
                     ✕
                   </button>
                 </div>
@@ -315,7 +315,7 @@ export default function ConsultationSection() {
 
                 <div className="flex gap-3 mt-4">
                   <button onClick={reset}
-                    className="px-4 py-2.5 rounded-xl border border-[#DEE9F5] dark:border-[#143C75] text-sm text-[#6B7F9E] dark:text-[#7A93B8] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] hover:border-[#3A77B5]/50 transition-all active:scale-95">
+                    className="px-4 py-2.5 rounded-xl border border-line dark:border-lined text-sm text-faint dark:text-faintd hover:text-ink dark:hover:text-inkinv hover:border-brand-500/50 transition-all active:scale-95">
                     {t("common.back")}
                   </button>
                   <button onClick={handleSubmit} disabled={loading || !form.name.trim()}
@@ -331,18 +331,18 @@ export default function ConsultationSection() {
 
             {/* ── Step: done ── */}
             {step === "done" && (
-              <div className="text-center er-card border-[#3A77B5]/25 rounded-2xl p-8">
-                <div className="w-16 h-16 rounded-full bg-[#3A77B5]/15 border-2 border-[#3A77B5] flex items-center justify-center text-3xl mx-auto mb-4 animate-bounce">
+              <div className="text-center er-card border-brand-500/25 rounded-2xl p-8">
+                <div className="w-16 h-16 rounded-full bg-brand-500/15 border-2 border-brand-500 flex items-center justify-center text-3xl mx-auto mb-4 animate-bounce">
                   ✅
                 </div>
-                <h3 className="text-[#0E2A56] dark:text-[#E8F0FB] font-black text-lg mb-2">{t("consult.doneTitle")}</h3>
-                <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-sm mb-6 leading-relaxed">
+                <h3 className="text-ink dark:text-inkinv font-black text-lg mb-2">{t("consult.doneTitle")}</h3>
+                <p className="text-muted dark:text-mutedd text-sm mb-6 leading-relaxed">
                   {t("consult.doneDesc")}<br />
                   {t("consult.doneHint")}
                 </p>
                 <div className="flex gap-3 justify-center">
                   <button onClick={reset}
-                    className="px-5 py-2.5 rounded-xl border border-[#DEE9F5] dark:border-[#143C75] text-sm text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] hover:border-[#3A77B5]/50 transition-all active:scale-95">
+                    className="px-5 py-2.5 rounded-xl border border-line dark:border-lined text-sm text-muted dark:text-mutedd hover:text-ink dark:hover:text-inkinv hover:border-brand-500/50 transition-all active:scale-95">
                     {t("consult.newConsultation")}
                   </button>
                   <button onClick={() => { setShowList(true); fetchConsultations(); }}
@@ -356,8 +356,8 @@ export default function ConsultationSection() {
             {/* ── My consultations button ── */}
             {step !== "done" && (
               <button onClick={() => { setShowList(true); fetchConsultations(); }}
-                className="relative w-full py-3 rounded-2xl er-card text-[#0E2A56] dark:text-[#E8F0FB] font-semibold text-sm
-                  hover:border-[#3A77B5]/50 transition-all active:scale-[.98] flex items-center justify-center gap-2">
+                className="relative w-full py-3 rounded-2xl er-card text-ink dark:text-inkinv font-semibold text-sm
+                  hover:border-brand-500/50 transition-all active:scale-[.98] flex items-center justify-center gap-2">
                 {t("consult.myPrevious")}
                 {consultations.length > 0 && (
                   <span className="flex items-center gap-3 text-xs">
@@ -367,7 +367,7 @@ export default function ConsultationSection() {
                       </span>
                     )}
                     {repliedCount > 0 && (
-                      <span className="bg-[#3A77B5] text-white font-black px-2 py-0.5 rounded-full">
+                      <span className="bg-brand-500 text-white font-black px-2 py-0.5 rounded-full">
                         {repliedCount} {t("consult.replyBadge")}
                       </span>
                     )}
@@ -386,13 +386,13 @@ export default function ConsultationSection() {
               onClick={e => e.stopPropagation()}>
 
               {/* Modal header */}
-              <div className="flex items-center justify-between px-5 py-4 border-b border-[#DEE9F5] dark:border-[#143C75]">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-line dark:border-lined">
                 <div>
-                  <h3 className="text-[#0E2A56] dark:text-[#E8F0FB] font-black text-base">{t("consult.myConsultations")}</h3>
-                  <p className="text-xs text-[#6B7F9E] dark:text-[#7A93B8] mt-0.5">{t("consult.count", { count: consultations.length })}</p>
+                  <h3 className="text-ink dark:text-inkinv font-black text-base">{t("consult.myConsultations")}</h3>
+                  <p className="text-xs text-faint dark:text-faintd mt-0.5">{t("consult.count", { count: consultations.length })}</p>
                 </div>
                 <button onClick={() => setShowList(false)}
-                  className="w-8 h-8 rounded-xl bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] flex items-center justify-center text-[#6B7F9E] dark:text-[#7A93B8] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] transition-colors text-sm">
+                  className="w-8 h-8 rounded-xl bg-soft dark:bg-softd border border-line dark:border-lined flex items-center justify-center text-faint dark:text-faintd hover:text-ink dark:hover:text-inkinv transition-colors text-sm">
                   ✕
                 </button>
               </div>
@@ -401,12 +401,12 @@ export default function ConsultationSection() {
               <div className="p-4 max-h-[65vh] overflow-y-auto space-y-3">
                 {loadingList ? (
                   Array(2).fill(0).map((_,i) => (
-                    <div key={i} className="h-16 rounded-2xl bg-[#E6EDF7] dark:bg-[#13305A] animate-pulse" />
+                    <div key={i} className="h-16 rounded-2xl bg-track dark:bg-trackd animate-pulse" />
                   ))
                 ) : consultations.length === 0 ? (
                   <div className="text-center py-12">
                     <div className="text-4xl mb-3">📭</div>
-                    <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-sm">{t("consult.empty")}</p>
+                    <p className="text-muted dark:text-mutedd text-sm">{t("consult.empty")}</p>
                   </div>
                 ) : (
                   consultations.map(c => (
@@ -418,7 +418,7 @@ export default function ConsultationSection() {
               </div>
 
               {/* Modal footer */}
-              <div className="px-4 py-3 border-t border-[#DEE9F5] dark:border-[#143C75]">
+              <div className="px-4 py-3 border-t border-line dark:border-lined">
                 <button onClick={() => setShowList(false)}
                   className="er-btn w-full py-2.5 rounded-xl text-sm active:scale-95">
                   {t("consult.close")}

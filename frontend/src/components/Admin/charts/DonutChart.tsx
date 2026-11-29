@@ -20,7 +20,7 @@ const DonutChart: React.FC<DonutChartProps> = ({ data, emptyText }) => {
 
   if (!total) {
     return (
-      <div className="flex items-center justify-center h-48 text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
+      <div className="flex items-center justify-center h-48 text-sm text-muted dark:text-mutedd">
         {emptyText}
       </div>
     );
@@ -36,7 +36,7 @@ const DonutChart: React.FC<DonutChartProps> = ({ data, emptyText }) => {
           cy="80"
           r={R}
           fill="none"
-          className="stroke-[#EEF4FA] dark:stroke-[#0F2E5C]"
+          className="stroke-page dark:stroke-softd"
           strokeWidth="22"
         />
         {data.map((d, i) => {
@@ -65,7 +65,7 @@ const DonutChart: React.FC<DonutChartProps> = ({ data, emptyText }) => {
           x="80"
           y="86"
           textAnchor="middle"
-          className="fill-[#0E2A56] dark:fill-[#E8F0FB] font-black"
+          className="fill-ink dark:fill-inkinv font-black"
           fontSize="24"
         >
           {total}
@@ -79,8 +79,8 @@ const DonutChart: React.FC<DonutChartProps> = ({ data, emptyText }) => {
               className="inline-block w-3 h-3 rounded-sm"
               style={{ backgroundColor: d.color }}
             />
-            <span className="text-[#0E2A56] dark:text-[#E8F0FB]">{d.label}</span>
-            <span className="text-[#5A6A85] dark:text-[#9DB6D6] font-semibold">
+            <span className="text-ink dark:text-inkinv">{d.label}</span>
+            <span className="text-muted dark:text-mutedd font-semibold">
               {d.value} ({Math.round((d.value / total) * 100)}%)
             </span>
           </li>

@@ -43,7 +43,7 @@ function IconPicker({
       <div className="text-xs text-gray-500 mb-2">الأيقونة</div>
       <div className="flex items-center gap-3">
         <label className="flex-1 cursor-pointer">
-          <div className="w-full bg-[#EEF4FA] border border-[#C9DAEA] border-dashed rounded-xl px-3 py-3 text-sm text-gray-500 text-center hover:border-[#A0C0E0] hover:bg-[#E8EFF7] transition-all">
+          <div className="w-full bg-page border border-linestrong border-dashed rounded-xl px-3 py-3 text-sm text-gray-500 text-center hover:border-brand-200 hover:bg-soft transition-all">
             {iconFile ? (
               <span className="text-ink text-xs">{iconFile.name}</span>
             ) : (
@@ -65,7 +65,7 @@ function IconPicker({
           <img
             src={iconPreview ?? existingIcon ?? ""}
             alt="preview"
-            className="w-14 h-14 rounded-xl object-cover border border-[#C9DAEA] flex-shrink-0 shadow-lg"
+            className="w-14 h-14 rounded-xl object-cover border border-linestrong flex-shrink-0 shadow-lg"
           />
         )}
       </div>
@@ -124,7 +124,7 @@ function SessionFormFields({
                 f.type === "number" ? +e.target.value : e.target.value,
               )
             }
-            className="w-full bg-[#EEF4FA] border border-[#C9DAEA] rounded-xl px-3 py-2.5 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 transition-colors"
+            className="w-full bg-page border border-linestrong rounded-xl px-3 py-2.5 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 transition-colors"
           />
         </div>
       ))}
@@ -135,7 +135,7 @@ function SessionFormFields({
           rows={2}
           placeholder="وصف مختصر للخدمة..."
           onChange={(e) => onChange("description", e.target.value)}
-          className="w-full bg-[#EEF4FA] border border-[#C9DAEA] rounded-xl px-3 py-2.5 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 resize-none transition-colors"
+          className="w-full bg-page border border-linestrong rounded-xl px-3 py-2.5 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 resize-none transition-colors"
         />
       </div>
     </>
@@ -274,7 +274,7 @@ export default function SessionsView({
           className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs border transition-all active:scale-95
             ${
               showAdd
-                ? "bg-[#EEF4FA] border-[#C9DAEA] text-gray-400 hover:bg-[#E8EFF7]"
+                ? "bg-page border-linestrong text-gray-400 hover:bg-soft"
                 : "bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25"
             }`}
         >
@@ -306,14 +306,14 @@ export default function SessionsView({
             />
           </div>
 
-          <div className="flex gap-3 pt-2 border-t border-[#D7E2EF]">
+          <div className="flex gap-3 pt-2 border-t border-line">
             <button
               onClick={() => {
                 setShowAdd(false);
                 setAddForm(EMPTY_FORM);
                 setAddPreview(null);
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#C9DAEA] text-sm text-gray-400 hover:text-ink transition-all active:scale-95"
+              className="px-4 py-2.5 rounded-xl border border-linestrong text-sm text-gray-400 hover:text-ink transition-all active:scale-95"
             >
               إلغاء
             </button>
@@ -355,7 +355,7 @@ export default function SessionsView({
                 setEditing(null);
                 setEditPreview(null);
               }}
-              className="w-7 h-7 rounded-lg bg-[#EEF4FA] border border-[#C9DAEA] flex items-center justify-center text-gray-500 hover:text-ink hover:border-[#A0C0E0] transition-all text-xs"
+              className="w-7 h-7 rounded-lg bg-page border border-linestrong flex items-center justify-center text-gray-500 hover:text-ink hover:border-brand-200 transition-all text-xs"
             >
               ✕
             </button>
@@ -374,13 +374,13 @@ export default function SessionsView({
             />
           </div>
 
-          <div className="flex gap-3 pt-2 border-t border-[#D7E2EF]">
+          <div className="flex gap-3 pt-2 border-t border-line">
             <button
               onClick={() => {
                 setEditing(null);
                 setEditPreview(null);
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#C9DAEA] text-sm text-gray-400 hover:text-ink transition-all active:scale-95"
+              className="px-4 py-2.5 rounded-xl border border-linestrong text-sm text-gray-400 hover:text-ink transition-all active:scale-95"
             >
               إلغاء
             </button>
@@ -391,7 +391,7 @@ export default function SessionsView({
             >
               {editSaving ? (
                 <>
-                  <span className="w-4 h-4 border-2 border-[#A0C0E0] border-t-white rounded-full animate-spin" />
+                  <span className="w-4 h-4 border-2 border-brand-200 border-t-white rounded-full animate-spin" />
                   جاري الحفظ...
                 </>
               ) : (
@@ -414,7 +414,7 @@ export default function SessionsView({
             ))}
         </div>
       ) : sessions.length === 0 ? (
-        <div className="text-center py-16 bg-[#F2F7FC] border border-[#D7E2EF] rounded-2xl">
+        <div className="text-center py-16 bg-soft border border-line rounded-2xl">
           <div className="text-4xl mb-3">🏥</div>
           <p className="text-gray-400 text-sm font-semibold">
             لا توجد خدمات بعد
@@ -436,8 +436,8 @@ export default function SessionsView({
                     isBeingEdited
                       ? "border-blue-500/40 ring-1 ring-blue-500/20"
                       : s.is_active
-                        ? "border-[#D7E2EF] hover:border-white/18"
-                        : "border-[#D7E2EF] opacity-60"
+                        ? "border-line hover:border-white/18"
+                        : "border-line opacity-60"
                   }`}
               >
                 {/* Card top */}
@@ -467,7 +467,7 @@ export default function SessionsView({
                       title={s.is_active ? "تعطيل" : "تفعيل"}
                       onClick={() => onToggle(s.id, !s.is_active)}
                       className={`relative w-9 h-[18px] rounded-full transition-all duration-300 flex-shrink-0
-                        ${s.is_active ? "bg-emerald-500" : "bg-[#E8EFF7]"}`}
+                        ${s.is_active ? "bg-emerald-500" : "bg-soft"}`}
                     >
                       <span
                         className={`absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-all duration-300
@@ -494,7 +494,7 @@ export default function SessionsView({
                         ${
                           isBeingEdited
                             ? "bg-blue-500/20 border border-blue-500/40 text-blue-400"
-                            : "bg-[#EEF4FA] border border-[#D7E2EF] text-gray-500 hover:text-blue-400 hover:border-blue-500/30"
+                            : "bg-page border border-line text-gray-500 hover:text-blue-400 hover:border-blue-500/30"
                         }`}
                     >
                       ✏️
@@ -504,7 +504,7 @@ export default function SessionsView({
                     <button
                       title="حذف"
                       onClick={() => setConfirm(s.id)}
-                      className="w-7 h-7 rounded-lg bg-[#EEF4FA] border border-[#D7E2EF] flex items-center justify-center text-sm text-gray-600 hover:text-red-400 hover:border-red-500/30 transition-all active:scale-90"
+                      className="w-7 h-7 rounded-lg bg-page border border-line flex items-center justify-center text-sm text-gray-600 hover:text-red-400 hover:border-red-500/30 transition-all active:scale-90"
                     >
                       🗑️
                     </button>
@@ -517,7 +517,7 @@ export default function SessionsView({
                 </p>
 
                 {/* Footer */}
-                <div className="flex items-center justify-between pt-3 border-t border-[#D7E2EF]">
+                <div className="flex items-center justify-between pt-3 border-t border-line">
                   <span className="text-base font-black text-emerald-400">
                     {s.price.toLocaleString()}{" "}
                     <span className="text-xs font-normal text-gray-500">
@@ -529,7 +529,7 @@ export default function SessionsView({
                     ${
                       s.is_active
                         ? "text-emerald-400 bg-emerald-500/15 border-emerald-500/30"
-                        : "text-gray-500 bg-[#EEF4FA] border-[#C9DAEA]"
+                        : "text-gray-500 bg-page border-linestrong"
                     }`}
                   >
                     {s.is_active ? "✓ نشطة" : "معطلة"}

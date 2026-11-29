@@ -87,7 +87,7 @@ export default function BookingsView({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="🔍 بحث بالاسم أو رقم الحجز..."
-          className="bg-white border border-[#C9DAEA] rounded-xl px-4 py-2 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 w-full sm:w-56 transition-colors"
+          className="bg-white border border-linestrong rounded-xl px-4 py-2 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 w-full sm:w-56 transition-colors"
         />
         <div className="flex gap-2 flex-wrap">
           {(
@@ -100,7 +100,7 @@ export default function BookingsView({
                 ${
                   filter === f
                     ? "bg-emerald-500/15 border-emerald-500/50 text-emerald-400"
-                    : "bg-[#EEF4FA] border-[#C9DAEA] text-gray-400 hover:border-[#A0C0E0]"
+                    : "bg-page border-linestrong text-gray-400 hover:border-brand-200"
                 }`}
             >
               {f === "all" ? "الكل" : STATUS_CFG[f].label}
@@ -118,10 +118,10 @@ export default function BookingsView({
       {loading ? (
         <Skeleton cls="h-64" />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[#D7E2EF]">
+        <div className="overflow-x-auto rounded-2xl border border-line">
           <table className="w-full text-sm text-right min-w-[600px]">
             <thead>
-              <tr className="bg-[#F2F7FC] text-xs text-gray-500">
+              <tr className="bg-soft text-xs text-gray-500">
                 <th className="px-4 py-3 w-8" />
                 {[
                   "رقم الحجز",
@@ -159,8 +159,8 @@ export default function BookingsView({
                     <tr
                       key={b.id}
                       style={{ animationDelay: `${i * 30}ms` }}
-                      className={`border-t border-[#D7E2EF] transition-colors animate-[fadeIn_.35s_ease_both]
-                        ${isSel ? "bg-red-500/8" : "hover:bg-[#F2F7FC]"}`}
+                      className={`border-t border-line transition-colors animate-[fadeIn_.35s_ease_both]
+                        ${isSel ? "bg-red-500/8" : "hover:bg-soft"}`}
                     >
                       <td className="px-4 py-3">
                         {canDel && (
@@ -203,7 +203,7 @@ export default function BookingsView({
                               e.target.value as BookingStatus,
                             )
                           }
-                          className="bg-[#EEF4FA] border border-[#C9DAEA] rounded-lg px-2 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-emerald-500/60 cursor-pointer transition-colors"
+                          className="bg-page border border-linestrong rounded-lg px-2 py-1.5 text-xs text-gray-300 focus:outline-none focus:border-emerald-500/60 cursor-pointer transition-colors"
                         >
                           {(Object.keys(STATUS_CFG) as BookingStatus[]).map(
                             (s) => (
