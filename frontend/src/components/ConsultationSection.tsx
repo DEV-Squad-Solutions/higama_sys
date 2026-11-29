@@ -1,6 +1,7 @@
 // src/sections/ConsultationSection.tsx
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { consultationService } from "../services/api";
 
 // ─── Types ────────────────────────────────────────────────────
@@ -26,16 +27,11 @@ interface FormState {
 }
 
 // ─── Constants ────────────────────────────────────────────────
-const OPTIONS: { title: string; desc: string; icon: string; type: ConsultType }[] = [
-  { title:"مكالمة صوتية", desc:"تحدث مباشرة مع متخصص", icon:"📞", type:"voice" },
-  { title:"محادثة نصية",  desc:"عبر واتساب أو الرسائل", icon:"💬", type:"chat"  },
-  { title:"مكالمة مرئية", desc:"استشارة بالفيديو",       icon:"🎥", type:"video" },
-];
+const TYPE_ICONS: Record<ConsultType, string> = { voice: "📞", chat: "💬", video: "🎥" };
 
-const TYPE_LABEL: Record<ConsultType, string>   = { voice:"📞 صوتية", chat:"💬 نصية", video:"🎥 مرئية" };
-const STATUS_CFG: Record<ConsultStatus, { label:string; tw:string }> = {
-  pending: { label:"قيد الانتظار", tw:"text-amber-600 dark:text-amber-400 bg-amber-500/15 border-amber-500/30"   },
-  ans:     { label:"تم الرد",      tw:"text-[#184890] dark:text-[#6E9CD2] bg-[#3A77B5]/15 border-[#3A77B5]/30" },
+const STATUS_TW: Record<ConsultStatus, string> = {
+  pending: "text-amber-600 dark:text-amber-400 bg-amber-500/15 border-amber-500/30",
+  ans:     "text-[#184890] dark:text-[#6E9CD2] bg-[#3A77B5]/15 border-[#3A77B5]/30",
 };
 
 // ─── Small helpers ────────────────────────────────────────────
@@ -49,8 +45,11 @@ const Input = ({
 // ─── Consultation Card ────────────────────────────────────────
 function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) => void }) {
   const [open, setOpen] = useState(false);
-  const cfg  = STATUS_CFG[c.status];
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language.startsWith("ar") ? "ar-EG" : "en-US";
   const hasReply = !!c.doctor_reply;
+
+  const typeLabels = t("consult.typeLabels", { returnObjects: true }) as Record<ConsultType, string>;
 
   return (
     <div className={`er-card rounded-2xl overflow-hidden transition-all duration-300
@@ -58,27 +57,27 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
 
       {/* Header row */}
       <button onClick={() => setOpen(p => !p)}
-        className="w-full flex items-center gap-3 p-4 text-right hover:bg-[#F2F7FC] dark:hover:bg-[#0F2E5C] transition-colors">
+        className="w-full flex items-center gap-3 p-4 text-start hover:bg-[#F2F7FC] dark:hover:bg-[#0F2E5C] transition-colors">
 
         {/* Icon */}
         <div className="w-10 h-10 rounded-xl bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] flex items-center justify-center text-xl flex-shrink-0">
-          {OPTIONS.find(o => o.type === c.type)?.icon ?? "💬"}
+          {TYPE_ICONS[c.type] ?? "💬"}
         </div>
 
-        <div className="flex-1 min-w-0 text-right">
+        <div className="flex-1 min-w-0 text-start">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold text-sm">{TYPE_LABEL[c.type]}</span>
-            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${cfg.tw}`}>
-              {cfg.label}
+            <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold text-sm">{typeLabels[c.type]}</span>
+            <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${STATUS_TW[c.status]}`}>
+              {c.status === "ans" ? t("consult.statusAnswered") : t("consult.statusPending")}
             </span>
             {hasReply && !open && (
               <span className="text-[10px] text-[#184890] dark:text-[#6E9CD2] font-semibold animate-pulse">
-                💬 رد جديد
+                {t("consult.newReply")}
               </span>
             )}
           </div>
           <p className="text-xs text-[#6B7F9E] dark:text-[#7A93B8] mt-0.5">
-            {new Date(c.created_at).toLocaleDateString("ar-SA", { day:"numeric", month:"long", year:"numeric" })}
+            {new Date(c.created_at).toLocaleDateString(dateLocale, { day:"numeric", month:"long", year:"numeric" })}
           </p>
         </div>
 
@@ -92,7 +91,7 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
           {/* رسالتك */}
           {c.message && (
             <div>
-              <p className="text-[10px] text-[#6B7F9E] dark:text-[#7A93B8] mb-1.5 font-semibold">رسالتك</p>
+              <p className="text-[10px] text-[#6B7F9E] dark:text-[#7A93B8] mb-1.5 font-semibold">{t("consult.yourMessage")}</p>
               <div className="bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] rounded-xl px-3 py-2.5 text-sm text-[#5A6A85] dark:text-[#9DB6D6] leading-relaxed">
                 {c.message}
               </div>
@@ -102,19 +101,19 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
           {/* رد الطبيب */}
           {hasReply ? (
             <div>
-              <p className="text-[10px] text-[#184890] dark:text-[#6E9CD2] mb-1.5 font-semibold">رد المتخصص</p>
+              <p className="text-[10px] text-[#184890] dark:text-[#6E9CD2] mb-1.5 font-semibold">{t("consult.specialistReply")}</p>
               <div className="bg-[#3A77B5]/10 border border-[#3A77B5]/25 rounded-xl px-3 py-2.5 text-sm text-[#0E2A56] dark:text-[#DEE9F5] leading-relaxed">
                 <span className="text-[#184890] dark:text-[#6E9CD2] ml-1">💬</span>
                 {c.doctor_reply}
               </div>
               <p className="text-[10px] text-[#6B7F9E] dark:text-[#7A93B8] mt-1.5">
-                رُدَّ في {new Date(c.updated_at).toLocaleDateString("ar-SA", { day:"numeric", month:"long" })}
+                {t("consult.repliedAt")} {new Date(c.updated_at).toLocaleDateString(dateLocale, { day:"numeric", month:"long" })}
               </p>
             </div>
           ) : (
             <div className="flex items-center gap-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2.5">
               <span className="animate-pulse">⏳</span>
-              سيتم الرد على استشارتك قريباً
+              {t("consult.waitingReply")}
             </div>
           )}
 
@@ -122,7 +121,7 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
           <div className="flex justify-end pt-1">
             <button onClick={() => onDelete(c.id)}
               className="text-xs text-[#6B7F9E] dark:text-[#7A93B8] hover:text-red-400 transition-colors flex items-center gap-1">
-              🗑️ حذف الاستشارة
+              {t("consult.deleteConsultation")}
             </button>
           </div>
         </div>
@@ -134,6 +133,16 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
 // ─── Main Component ───────────────────────────────────────────
 export default function ConsultationSection() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
+
+  const options = t("consult.options", { returnObjects: true }) as Record<
+    ConsultType,
+    { title: string; desc: string; icon: string }
+  >;
+  const optionList = (Object.keys(options) as ConsultType[]).map((type) => ({
+    type,
+    ...options[type],
+  }));
 
   const [step,          setStep]          = useState<"select" | "form" | "done">("select");
   const [selectedType,  setSelectedType]  = useState<ConsultType | null>(null);
@@ -183,7 +192,7 @@ export default function ConsultationSection() {
   // ── submit ────────────────────────────────────────────────
   const handleSubmit = async () => {
     if (!selectedType) return;
-    if (!form.name.trim()) { setError("الاسم مطلوب"); return; }
+    if (!form.name.trim()) { setError(t("consult.nameRequired")); return; }
 
     setLoading(true);
     setError(null);
@@ -192,7 +201,7 @@ export default function ConsultationSection() {
       setStep("done");
       fetchConsultations();
     } catch (e: any) {
-      setError(e?.response?.data?.message ?? "حدث خطأ، حاول مرة أخرى");
+      setError(e?.response?.data?.message ?? t("consult.submitError"));
     } finally {
       setLoading(false);
     }
@@ -211,20 +220,20 @@ export default function ConsultationSection() {
 
   // ─────────────────────────────────────────────────────────
   return (
-    <section className="py-16 bg-[#EFF4FA] dark:bg-[#061327] transition-colors duration-300" id="consultation" dir="rtl">
+    <section className="py-16 bg-[#EFF4FA] dark:bg-[#061327] transition-colors duration-300" id="consultation">
       <div className="container mx-auto px-4 max-w-2xl">
 
         {/* Section header */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 bg-[#3A77B5]/12 border border-[#3A77B5]/30 rounded-full px-4 py-1.5 text-xs text-[#184890] dark:text-[#6E9CD2] font-semibold mb-4">
             <span className="w-1.5 h-1.5 rounded-full bg-[#3A77B5] animate-pulse inline-block" />
-            متاح الآن
+            {t("consult.availableNow")}
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-[#0E2A56] dark:text-[#E8F0FB] mb-2">
-            استشارة متخصصة
+            {t("consult.title")}
           </h2>
           <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-sm leading-relaxed max-w-md mx-auto">
-            تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير
+            {t("consult.subtitle")}
           </p>
         </div>
 
@@ -232,11 +241,11 @@ export default function ConsultationSection() {
         {!isLoggedIn && (
           <div className="text-center er-card rounded-2xl p-8">
             <div className="text-4xl mb-4">🔒</div>
-            <p className="text-[#0E2A56] dark:text-[#E8F0FB] mb-2 font-semibold">يجب تسجيل الدخول أولاً</p>
-            <p className="text-[#6B7F9E] dark:text-[#7A93B8] text-sm mb-6">لإرسال استشارة أو متابعة ردودك</p>
+            <p className="text-[#0E2A56] dark:text-[#E8F0FB] mb-2 font-semibold">{t("consult.loginRequired")}</p>
+            <p className="text-[#6B7F9E] dark:text-[#7A93B8] text-sm mb-6">{t("consult.loginHint")}</p>
             <button onClick={() => navigate("/login")}
               className="er-btn px-6 py-3 rounded-xl text-sm">
-              تسجيل الدخول
+              {t("nav.login")}
             </button>
           </div>
         )}
@@ -248,13 +257,13 @@ export default function ConsultationSection() {
             {/* ── Step: select type ── */}
             {step === "select" && (
               <div>
-                <p className="text-sm text-[#6B7F9E] dark:text-[#7A93B8] mb-4 text-center">اختر طريقة الاستشارة</p>
+                <p className="text-sm text-[#6B7F9E] dark:text-[#7A93B8] mb-4 text-center">{t("consult.chooseMethod")}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {OPTIONS.map(opt => (
+                  {optionList.map(opt => (
                     <button key={opt.type} onClick={() => { setSelectedType(opt.type); setStep("form"); }}
                       className="group p-5 rounded-2xl er-card
                         hover:border-[#3A77B5]/50 hover:bg-[#3A77B5]/8
-                        transition-all duration-200 text-right hover:-translate-y-1 active:scale-95">
+                        transition-all duration-200 text-start hover:-translate-y-1 active:scale-95">
                       <div className="text-3xl mb-3 transition-transform duration-200 group-hover:scale-110">
                         {opt.icon}
                       </div>
@@ -273,13 +282,13 @@ export default function ConsultationSection() {
                 <div className="flex items-center justify-between mb-5">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-[#3A77B5]/15 border border-[#3A77B5]/30 flex items-center justify-center text-xl">
-                      {OPTIONS.find(o => o.type === selectedType)?.icon}
+                      {options[selectedType].icon}
                     </div>
                     <div>
                       <h3 className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold text-sm">
-                        {OPTIONS.find(o => o.type === selectedType)?.title}
+                        {options[selectedType].title}
                       </h3>
-                      <p className="text-xs text-[#6B7F9E] dark:text-[#7A93B8]">أدخل بياناتك لإرسال الطلب</p>
+                      <p className="text-xs text-[#6B7F9E] dark:text-[#7A93B8]">{t("consult.formHint")}</p>
                     </div>
                   </div>
                   <button onClick={reset}
@@ -289,11 +298,11 @@ export default function ConsultationSection() {
                 </div>
 
                 <div className="space-y-3">
-                  <Input name="name"    value={form.name}    onChange={e => setForm(p=>({...p,name:e.target.value}))}    placeholder="الاسم الكامل *" />
-                  <Input name="phone"   value={form.phone}   onChange={e => setForm(p=>({...p,phone:e.target.value}))}   placeholder="رقم الهاتف (اختياري)" type="tel" />
+                  <Input name="name"    value={form.name}    onChange={e => setForm(p=>({...p,name:e.target.value}))}    placeholder={t("consult.fullName")} />
+                  <Input name="phone"   value={form.phone}   onChange={e => setForm(p=>({...p,phone:e.target.value}))}   placeholder={t("consult.phoneOptional")} type="tel" />
                   <textarea name="message" value={form.message}
                     onChange={e => setForm(p=>({...p,message:e.target.value}))}
-                    placeholder="اكتب سؤالك أو وصف حالتك بالتفصيل..."
+                    placeholder={t("consult.messagePlaceholder")}
                     rows={4}
                     className="er-field resize-none" />
                 </div>
@@ -307,13 +316,13 @@ export default function ConsultationSection() {
                 <div className="flex gap-3 mt-4">
                   <button onClick={reset}
                     className="px-4 py-2.5 rounded-xl border border-[#DEE9F5] dark:border-[#143C75] text-sm text-[#6B7F9E] dark:text-[#7A93B8] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] hover:border-[#3A77B5]/50 transition-all active:scale-95">
-                    رجوع
+                    {t("common.back")}
                   </button>
                   <button onClick={handleSubmit} disabled={loading || !form.name.trim()}
                     className="er-btn flex-1 py-2.5 rounded-xl text-sm disabled:opacity-50 active:scale-95">
                     {loading
-                      ? <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"/>جارٍ الإرسال...</>
-                      : "إرسال الطلب ✈️"
+                      ? <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"/>{t("consult.sending")}</>
+                      : t("consult.send")
                     }
                   </button>
                 </div>
@@ -326,19 +335,19 @@ export default function ConsultationSection() {
                 <div className="w-16 h-16 rounded-full bg-[#3A77B5]/15 border-2 border-[#3A77B5] flex items-center justify-center text-3xl mx-auto mb-4 animate-bounce">
                   ✅
                 </div>
-                <h3 className="text-[#0E2A56] dark:text-[#E8F0FB] font-black text-lg mb-2">تم إرسال طلبك!</h3>
+                <h3 className="text-[#0E2A56] dark:text-[#E8F0FB] font-black text-lg mb-2">{t("consult.doneTitle")}</h3>
                 <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-sm mb-6 leading-relaxed">
-                  سيرد عليك أحد متخصصينا في أقرب وقت ممكن.<br />
-                  يمكنك متابعة ردودك من "استشاراتي".
+                  {t("consult.doneDesc")}<br />
+                  {t("consult.doneHint")}
                 </p>
                 <div className="flex gap-3 justify-center">
                   <button onClick={reset}
                     className="px-5 py-2.5 rounded-xl border border-[#DEE9F5] dark:border-[#143C75] text-sm text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] hover:border-[#3A77B5]/50 transition-all active:scale-95">
-                    استشارة جديدة
+                    {t("consult.newConsultation")}
                   </button>
                   <button onClick={() => { setShowList(true); fetchConsultations(); }}
                     className="er-btn px-5 py-2.5 rounded-xl text-sm active:scale-95">
-                    عرض استشاراتي
+                    {t("consult.viewMine")}
                   </button>
                 </div>
               </div>
@@ -349,17 +358,17 @@ export default function ConsultationSection() {
               <button onClick={() => { setShowList(true); fetchConsultations(); }}
                 className="relative w-full py-3 rounded-2xl er-card text-[#0E2A56] dark:text-[#E8F0FB] font-semibold text-sm
                   hover:border-[#3A77B5]/50 transition-all active:scale-[.98] flex items-center justify-center gap-2">
-                🧾 استشاراتي السابقة
+                {t("consult.myPrevious")}
                 {consultations.length > 0 && (
                   <span className="flex items-center gap-3 text-xs">
                     {pendingCount > 0 && (
                       <span className="bg-amber-500 text-black font-black px-2 py-0.5 rounded-full">
-                        {pendingCount} انتظار
+                        {pendingCount} {t("consult.waitingBadge")}
                       </span>
                     )}
                     {repliedCount > 0 && (
                       <span className="bg-[#3A77B5] text-white font-black px-2 py-0.5 rounded-full">
-                        {repliedCount} رد
+                        {repliedCount} {t("consult.replyBadge")}
                       </span>
                     )}
                   </span>
@@ -379,8 +388,8 @@ export default function ConsultationSection() {
               {/* Modal header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-[#DEE9F5] dark:border-[#143C75]">
                 <div>
-                  <h3 className="text-[#0E2A56] dark:text-[#E8F0FB] font-black text-base">استشاراتي</h3>
-                  <p className="text-xs text-[#6B7F9E] dark:text-[#7A93B8] mt-0.5">{consultations.length} استشارة</p>
+                  <h3 className="text-[#0E2A56] dark:text-[#E8F0FB] font-black text-base">{t("consult.myConsultations")}</h3>
+                  <p className="text-xs text-[#6B7F9E] dark:text-[#7A93B8] mt-0.5">{t("consult.count", { count: consultations.length })}</p>
                 </div>
                 <button onClick={() => setShowList(false)}
                   className="w-8 h-8 rounded-xl bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] flex items-center justify-center text-[#6B7F9E] dark:text-[#7A93B8] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] transition-colors text-sm">
@@ -397,7 +406,7 @@ export default function ConsultationSection() {
                 ) : consultations.length === 0 ? (
                   <div className="text-center py-12">
                     <div className="text-4xl mb-3">📭</div>
-                    <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-sm">لا توجد استشارات بعد</p>
+                    <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-sm">{t("consult.empty")}</p>
                   </div>
                 ) : (
                   consultations.map(c => (
@@ -412,7 +421,7 @@ export default function ConsultationSection() {
               <div className="px-4 py-3 border-t border-[#DEE9F5] dark:border-[#143C75]">
                 <button onClick={() => setShowList(false)}
                   className="er-btn w-full py-2.5 rounded-xl text-sm active:scale-95">
-                  إغلاق
+                  {t("consult.close")}
                 </button>
               </div>
             </div>
