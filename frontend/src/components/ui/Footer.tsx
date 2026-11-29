@@ -5,11 +5,14 @@ import {
   FaWhatsapp,
 } from "react-icons/fa";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { sessionService } from "../../services/api";
 
 export default function Footer() {
   const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { t, i18n } = useTranslation();
+  const isAr = i18n.language.startsWith("ar");
 
   useEffect(() => {
     const fetchServices = async () => {
@@ -29,12 +32,11 @@ export default function Footer() {
 
   return (
     <footer
-      dir="rtl"
       className="bg-[#E7EEF7] dark:bg-[#0A1F3F] border-t border-[#DEE9F5] dark:border-[#143C75] transition-colors duration-300"
     >
       <div className="container mx-auto px-6 py-12">
         {/* GRID */}
-        <div className="grid md:grid-cols-4 gap-10 text-right">
+        <div className="grid md:grid-cols-4 gap-10 text-start">
           {/* BRAND */}
           <div>
             <h2 className="text-2xl font-extrabold text-[#0E2A56] dark:text-[#E8F0FB]">
@@ -47,20 +49,19 @@ export default function Footer() {
             </h2>
 
             <p className="mt-3 text-sm text-[#5A6A85] dark:text-[#9DB6D6] leading-relaxed">
-              مركز متخصص في الحجامة والمساج العلاجي وتأهيل الإصابات بأسلوب يجمع
-              بين الخبرة التقليدية والنهج العلمي الحديث.
+              {t("footer.about")}
             </p>
           </div>
 
           {/* SERVICES */}
           <div>
             <h3 className="font-bold text-[#0E2A56] dark:text-[#E8F0FB] mb-3">
-              الخدمات
+              {t("footer.services")}
             </h3>
 
             <ul className="space-y-2 text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
               {loading ? (
-                <li className="opacity-50">جاري التحميل...</li>
+                <li className="opacity-50">{t("common.loading")}</li>
               ) : services.length > 0 ? (
                 services.map((service) => (
                   <li key={service.id}>
@@ -68,12 +69,12 @@ export default function Footer() {
                       to="/booking"
                       className="hover:text-[#184890] dark:hover:text-[#6E9CD2] transition"
                     >
-                      {service?.name_ar}
+                      {isAr ? service?.name_ar : service?.name ?? service?.name_ar}
                     </Link>
                   </li>
                 ))
               ) : (
-                <li className="opacity-50">لا توجد خدمات حالياً</li>
+                <li className="opacity-50">{t("footer.noServices")}</li>
               )}
             </ul>
           </div>
@@ -81,7 +82,7 @@ export default function Footer() {
           {/* LINKS */}
           <div>
             <h3 className="font-bold text-[#0E2A56] dark:text-[#E8F0FB] mb-3">
-              روابط مهمة
+              {t("footer.links")}
             </h3>
 
             <ul className="space-y-2 text-sm">
@@ -90,7 +91,7 @@ export default function Footer() {
                   to="/about_us"
                   className="text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#184890] dark:hover:text-[#6E9CD2] transition"
                 >
-                  من نحن
+                  {t("footer.aboutUs")}
                 </Link>
               </li>
               <li>
@@ -98,7 +99,7 @@ export default function Footer() {
                   to="/hijama_guide"
                   className="text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#184890] dark:hover:text-[#6E9CD2] transition"
                 >
-                  دليل الحجامة
+                  {t("footer.hijamaGuide")}
                 </Link>
               </li>
             </ul>
@@ -107,7 +108,7 @@ export default function Footer() {
           {/* CONTACT */}
           <div>
             <h3 className="font-bold text-[#0E2A56] dark:text-[#E8F0FB] mb-3">
-              تواصل معنا
+              {t("footer.contact")}
             </h3>
 
             <ul className="space-y-2 text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
@@ -129,13 +130,13 @@ export default function Footer() {
                   href="https://maps.app.goo.gl/AkL9yxzJNQ4DTodT6"
                   className="hover:text-[#184890] dark:hover:text-[#6E9CD2] transition"
                 >
-                  🗺️ الموقع على الخريطة
+                  🗺️ {t("footer.locationMap")}
                 </a>
               </li>
             </ul>
 
             {/* SOCIAL */}
-            <div className="flex flex-row-reverse justify-end gap-4 mt-5 text-xl text-[#5A6A85] dark:text-[#9DB6D6]">
+            <div className="flex justify-start gap-4 mt-5 text-xl text-[#5A6A85] dark:text-[#9DB6D6]">
               <a
                 href="https://wa.me/201031830595"
                 className="hover:text-green-500 hover:scale-110 transition"
@@ -176,7 +177,7 @@ export default function Footer() {
             />
           </a>
 
-          <span>جميع الحقوق محفوظة © 2026</span>
+          <span>{t("footer.rights")} © 2026</span>
         </div>
       </div>
     </footer>

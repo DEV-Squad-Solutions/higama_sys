@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const CTASection = () => {
+  const { t } = useTranslation();
+
   return (
     <section className="relative py-16 overflow-hidden bg-gradient-to-b from-[#143C75] via-[#184890] to-[#3A77B5]">
       {/* توهج خفيف */}
@@ -10,14 +13,14 @@ const CTASection = () => {
 
         {/* TITLE */}
         <h2 className="text-3xl md:text-5xl font-extrabold text-white leading-[1.2]">
-          جاهز تبدأ
+          {t("home.ctaTitleTop")}
           <br />
-          <span className="text-[#A0C0E0]">رحلة الاستشفاء؟</span>
+          <span className="text-[#A0C0E0]">{t("home.ctaTitleAccent")}</span>
         </h2>
 
         {/* DESCRIPTION */}
         <p className="mt-4 text-white/85 leading-[1.6]">
-          احجز جلستك الأولى اليوم وفريقنا جاهز لاستقبالك.
+          {t("home.ctaDesc")}
         </p>
 
         {/* BUTTONS */}
@@ -28,7 +31,7 @@ const CTASection = () => {
             to="/booking"
             className="btn-shine px-8 py-4 rounded-xl bg-white text-[#184890] hover:bg-[#DEE9F5] transition font-extrabold shadow-lg shadow-[#0A1F3F]/30"
           >
-            احجز الآن
+            {t("home.ctaBook")}
           </Link>
 
           {/* SECONDARY CTA */}
@@ -36,7 +39,7 @@ const CTASection = () => {
             href="tel:+201031830595"
             className="px-8 py-4 rounded-xl border border-white/40 text-white hover:bg-white/10 hover:border-white/70 transition font-medium"
           >
-            📞 تواصل معنا
+            📞 {t("home.ctaCall")}
           </a>
 
         </div>

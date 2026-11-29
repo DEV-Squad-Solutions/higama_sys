@@ -12,6 +12,30 @@ export default {
     toggleLanguage: "العربية",
     menu: "Menu",
   },
+  home: {
+    heroAlt: "ELSHARAWY RECOVERY - Hijama & Integrated Recovery Center",
+    heroSubtitle: "Hijama & Integrated Recovery Center",
+    heroTagline:
+      "Professional hijama sessions by certified experts - book your session in one minute.",
+    heroCta: "Book your session now",
+    ctaTitleTop: "Ready to start",
+    ctaTitleAccent: "your recovery journey?",
+    ctaDesc: "Book your first session today and our team is ready to welcome you.",
+    ctaBook: "Book now",
+    ctaCall: "Contact us",
+  },
+  footer: {
+    about:
+      "A center specialized in hijama, therapeutic massage, and injury rehabilitation, combining traditional expertise with a modern scientific approach.",
+    services: "Services",
+    noServices: "No services available right now",
+    links: "Quick links",
+    aboutUs: "About us",
+    hijamaGuide: "Hijama guide",
+    contact: "Contact us",
+    locationMap: "Find us on the map",
+    rights: "All rights reserved",
+  },
   auth: {
     loginTitle: "Sign in to your account",
     email: "Email address",
