@@ -116,7 +116,7 @@ export default function ScheduleView({
         جدول العمل والمواعيد
       </h2>
 
-      <div className="bg-white border border-[#D7E2EF] rounded-2xl p-4 sm:p-6">
+      <div className="bg-white border border-line rounded-2xl p-4 sm:p-6">
         <h3 className="text-sm font-bold text-ink mb-4">
           📆 أوقات العمل الأسبوعية
         </h3>
@@ -125,7 +125,7 @@ export default function ScheduleView({
             <div
               key={day.day_of_week}
               className={`rounded-xl border p-3 transition-all duration-300
-                ${day.is_active ? "border-[#C9DAEA] bg-[#F2F7FC]" : "border-[#D7E2EF] opacity-50"}`}
+                ${day.is_active ? "border-linestrong bg-soft" : "border-line opacity-50"}`}
             >
               <div className="sm:hidden">
                 <div className="flex items-center justify-between mb-2">
@@ -134,7 +134,7 @@ export default function ScheduleView({
                       onClick={() =>
                         updateDay(day.day_of_week, "is_active", !day.is_active)
                       }
-                      className={`relative w-9 h-[18px] rounded-full transition-all ${day.is_active ? "bg-emerald-500" : "bg-[#E8EFF7]"}`}
+                      className={`relative w-9 h-[18px] rounded-full transition-all ${day.is_active ? "bg-emerald-500" : "bg-soft"}`}
                     >
                       <span
                         className={`absolute top-0.5 w-3.5 h-3.5 rounded-full bg-white shadow transition-all ${day.is_active ? "right-0.5" : "left-0.5"}`}
@@ -145,7 +145,7 @@ export default function ScheduleView({
                     </span>
                   </div>
                   <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${day.is_active ? "text-emerald-400 bg-emerald-500/15 border-emerald-500/30" : "text-gray-600 bg-[#EEF4FA] border-[#D7E2EF]"}`}
+                    className={`text-[10px] px-2 py-0.5 rounded-full border font-bold ${day.is_active ? "text-emerald-400 bg-emerald-500/15 border-emerald-500/30" : "text-gray-600 bg-page border-line"}`}
                   >
                     {day.is_active ? "عمل" : "إجازة"}
                   </span>
@@ -158,7 +158,7 @@ export default function ScheduleView({
                       onChange={(e) =>
                         updateDay(day.day_of_week, "start_time", e.target.value)
                       }
-                      className="bg-[#EEF4FA] border border-[#C9DAEA] rounded-lg px-2 py-1.5 text-xs text-ink focus:outline-none focus:border-emerald-500/60"
+                      className="bg-page border border-linestrong rounded-lg px-2 py-1.5 text-xs text-ink focus:outline-none focus:border-emerald-500/60"
                     />
                     <input
                       type="time"
@@ -166,7 +166,7 @@ export default function ScheduleView({
                       onChange={(e) =>
                         updateDay(day.day_of_week, "end_time", e.target.value)
                       }
-                      className="bg-[#EEF4FA] border border-[#C9DAEA] rounded-lg px-2 py-1.5 text-xs text-ink focus:outline-none focus:border-emerald-500/60"
+                      className="bg-page border border-linestrong rounded-lg px-2 py-1.5 text-xs text-ink focus:outline-none focus:border-emerald-500/60"
                     />
                     <select
                       value={day.slot_duration}
@@ -177,7 +177,7 @@ export default function ScheduleView({
                           +e.target.value,
                         )
                       }
-                      className="bg-[#EEF4FA] border border-[#C9DAEA] rounded-lg px-2 py-1.5 text-xs text-ink focus:outline-none"
+                      className="bg-page border border-linestrong rounded-lg px-2 py-1.5 text-xs text-ink focus:outline-none"
                     >
                       {[30, 45, 60, 90].map((d) => (
                         <option key={d} value={d}>
@@ -194,7 +194,7 @@ export default function ScheduleView({
                     onClick={() =>
                       updateDay(day.day_of_week, "is_active", !day.is_active)
                     }
-                    className={`relative w-10 h-5 rounded-full transition-all flex-shrink-0 ${day.is_active ? "bg-emerald-500" : "bg-[#E8EFF7]"}`}
+                    className={`relative w-10 h-5 rounded-full transition-all flex-shrink-0 ${day.is_active ? "bg-emerald-500" : "bg-soft"}`}
                   >
                     <span
                       className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${day.is_active ? "right-0.5" : "left-0.5"}`}
@@ -212,7 +212,7 @@ export default function ScheduleView({
                     onChange={(e) =>
                       updateDay(day.day_of_week, "start_time", e.target.value)
                     }
-                    className="w-full bg-[#EEF4FA] border border-[#C9DAEA] rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-emerald-500/60 disabled:cursor-not-allowed"
+                    className="w-full bg-page border border-linestrong rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-emerald-500/60 disabled:cursor-not-allowed"
                   />
                 </div>
                 <div className="col-span-3">
@@ -223,7 +223,7 @@ export default function ScheduleView({
                     onChange={(e) =>
                       updateDay(day.day_of_week, "end_time", e.target.value)
                     }
-                    className="w-full bg-[#EEF4FA] border border-[#C9DAEA] rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-emerald-500/60 disabled:cursor-not-allowed"
+                    className="w-full bg-page border border-linestrong rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-emerald-500/60 disabled:cursor-not-allowed"
                   />
                 </div>
                 <div className="col-span-3">
@@ -237,7 +237,7 @@ export default function ScheduleView({
                         +e.target.value,
                       )
                     }
-                    className="w-full bg-[#EEF4FA] border border-[#C9DAEA] rounded-xl px-3 py-2 text-sm text-ink focus:outline-none disabled:cursor-not-allowed"
+                    className="w-full bg-page border border-linestrong rounded-xl px-3 py-2 text-sm text-ink focus:outline-none disabled:cursor-not-allowed"
                   >
                     {[30, 45, 60, 90].map((d) => (
                       <option key={d} value={d}>
@@ -266,7 +266,7 @@ export default function ScheduleView({
         </button>
       </div>
 
-      <div className="bg-white border border-[#D7E2EF] rounded-2xl p-4 sm:p-6">
+      <div className="bg-white border border-line rounded-2xl p-4 sm:p-6">
         <h3 className="text-sm font-bold text-ink mb-4">
           👁️ معاينة مواعيد يوم
         </h3>
@@ -275,7 +275,7 @@ export default function ScheduleView({
             type="date"
             value={previewDate}
             onChange={(e) => setPreviewDate(e.target.value)}
-            className="bg-[#EEF4FA] border border-[#C9DAEA] rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-emerald-500/60"
+            className="bg-page border border-linestrong rounded-xl px-3 py-2 text-sm text-ink focus:outline-none focus:border-emerald-500/60"
           />
         </div>
         {loadingPrev ? (
@@ -287,7 +287,7 @@ export default function ScheduleView({
               ))}
           </div>
         ) : previewSlots.length === 0 ? (
-          <div className="text-center py-8 text-gray-500 text-sm bg-[#F2F7FC] rounded-xl border border-[#D7E2EF]">
+          <div className="text-center py-8 text-gray-500 text-sm bg-soft rounded-xl border border-line">
             لا توجد مواعيد — يوم إجازة أو غير محدد في الجدول
           </div>
         ) : (
@@ -320,7 +320,7 @@ export default function ScheduleView({
         )}
       </div>
 
-      <div className="bg-white border border-[#D7E2EF] rounded-2xl p-4 sm:p-6">
+      <div className="bg-white border border-line rounded-2xl p-4 sm:p-6">
         <h3 className="text-sm font-bold text-ink mb-4">
           🚫 تعطيل وقت أو يوم
         </h3>
@@ -346,7 +346,7 @@ export default function ScheduleView({
                 type={f.type}
                 value={f.val}
                 onChange={(e) => f.set(e.target.value)}
-                className="w-full bg-[#EEF4FA] border border-[#C9DAEA] rounded-xl px-3 py-2.5 text-sm text-ink"
+                className="w-full bg-page border border-linestrong rounded-xl px-3 py-2.5 text-sm text-ink"
               />
             </div>
           ))}

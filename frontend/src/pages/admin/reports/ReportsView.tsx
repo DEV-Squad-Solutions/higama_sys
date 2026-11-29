@@ -14,7 +14,7 @@ import { extractError } from "../../../api/axios";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "#F59E0B",
-  confirmed: "#3A77B5",
+  confirmed: "rgb(var(--c-brand-500))",
   completed: "#10B981",
   cancelled: "#EF4444",
 };
@@ -34,7 +34,7 @@ const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({
   className = "",
 }) => (
   <div
-    className={`rounded-2xl border border-[#DEE9F5] dark:border-[#143C75] bg-white dark:bg-[#0A1F3F] shadow-soft p-5 ${className}`}
+    className={`rounded-2xl border border-line dark:border-lined bg-white dark:bg-cardd shadow-soft p-5 ${className}`}
   >
     {children}
   </div>
@@ -154,7 +154,7 @@ const ReportsView: React.FC = () => {
     ? Object.entries(totals.by_status).map(([status, value]) => ({
         label: t(`reports.statuses.${status}` as const),
         value,
-        color: STATUS_COLORS[status] ?? "#6E9CD2",
+        color: STATUS_COLORS[status] ?? "rgb(var(--c-brand-300))",
       }))
     : [];
 
@@ -169,7 +169,7 @@ const ReportsView: React.FC = () => {
     >
       {/* Header + range controls */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 className="text-2xl font-black text-[#0E2A56] dark:text-[#E8F0FB]">
+        <h2 className="text-2xl font-black text-ink dark:text-inkinv">
           {t("reports.title")}
         </h2>
 
@@ -178,12 +178,12 @@ const ReportsView: React.FC = () => {
             <button
               key={d}
               onClick={() => preset(d)}
-              className="px-3 py-1.5 text-xs font-bold rounded-lg border border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] hover:border-[#3A77B5]/50 hover:text-[#184890] dark:hover:text-[#6E9CD2] transition-colors"
+              className="px-3 py-1.5 text-xs font-bold rounded-lg border border-line dark:border-lined text-muted dark:text-mutedd hover:border-brand-500/50 hover:text-brand-700 dark:hover:text-brand-300 transition-colors"
             >
               {t(`reports.last${d}Days` as const)}
             </button>
           ))}
-          <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] flex items-center gap-1">
+          <label className="text-xs text-muted dark:text-mutedd flex items-center gap-1">
             {t("reports.from")}
             <input
               type="date"
@@ -193,10 +193,10 @@ const ReportsView: React.FC = () => {
                 setPage(1);
                 setFrom(e.target.value);
               }}
-              className="rounded-lg border border-[#DEE9F5] dark:border-[#143C75] bg-white dark:bg-[#061327] px-2 py-1.5 text-xs text-[#0E2A56] dark:text-[#E8F0FB]"
+              className="rounded-lg border border-line dark:border-lined bg-white dark:bg-paged px-2 py-1.5 text-xs text-ink dark:text-inkinv"
             />
           </label>
-          <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] flex items-center gap-1">
+          <label className="text-xs text-muted dark:text-mutedd flex items-center gap-1">
             {t("reports.to")}
             <input
               type="date"
@@ -206,7 +206,7 @@ const ReportsView: React.FC = () => {
                 setPage(1);
                 setTo(e.target.value);
               }}
-              className="rounded-lg border border-[#DEE9F5] dark:border-[#143C75] bg-white dark:bg-[#061327] px-2 py-1.5 text-xs text-[#0E2A56] dark:text-[#E8F0FB]"
+              className="rounded-lg border border-line dark:border-lined bg-white dark:bg-paged px-2 py-1.5 text-xs text-ink dark:text-inkinv"
             />
           </label>
         </div>
@@ -218,7 +218,7 @@ const ReportsView: React.FC = () => {
             <span className="text-sm text-red-500">{overviewError}</span>
             <button
               onClick={loadOverview}
-              className="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#184890] text-white"
+              className="px-3 py-1.5 text-xs font-bold rounded-lg bg-brand-700 text-white"
             >
               {t("common.retry")}
             </button>
@@ -256,18 +256,18 @@ const ReportsView: React.FC = () => {
             transition={{ delay: i * 0.06, duration: 0.3 }}
           >
             <Card>
-              <div className="text-xs font-bold text-[#5A6A85] dark:text-[#9DB6D6]">
+              <div className="text-xs font-bold text-muted dark:text-mutedd">
                 {c.label}
               </div>
-              <div className="mt-2 text-2xl font-black text-[#0E2A56] dark:text-[#E8F0FB]">
+              <div className="mt-2 text-2xl font-black text-ink dark:text-inkinv">
                 {loadingOverview ? (
-                  <span className="inline-block h-7 w-16 rounded bg-[#EEF4FA] dark:bg-[#0F2E5C] animate-pulse" />
+                  <span className="inline-block h-7 w-16 rounded bg-page dark:bg-softd animate-pulse" />
                 ) : (
                   c.value
                 )}
               </div>
               {c.hint && (
-                <div className="mt-1 text-[10px] text-[#5A6A85]/70 dark:text-[#9DB6D6]/70">
+                <div className="mt-1 text-[10px] text-muted/70 dark:text-mutedd/70">
                   {c.hint}
                 </div>
               )}
@@ -279,7 +279,7 @@ const ReportsView: React.FC = () => {
       {/* Charts */}
       <div className="grid lg:grid-cols-2 gap-4">
         <Card>
-          <h3 className="mb-4 text-sm font-black text-[#0E2A56] dark:text-[#E8F0FB]">
+          <h3 className="mb-4 text-sm font-black text-ink dark:text-inkinv">
             {t("reports.bookingsPerDay")}
           </h3>
           <BarChart
@@ -293,14 +293,14 @@ const ReportsView: React.FC = () => {
         </Card>
 
         <Card>
-          <h3 className="mb-4 text-sm font-black text-[#0E2A56] dark:text-[#E8F0FB]">
+          <h3 className="mb-4 text-sm font-black text-ink dark:text-inkinv">
             {t("reports.byStatus")}
           </h3>
           <DonutChart data={statusData} emptyText={t("reports.noData")} />
         </Card>
 
         <Card>
-          <h3 className="mb-4 text-sm font-black text-[#0E2A56] dark:text-[#E8F0FB]">
+          <h3 className="mb-4 text-sm font-black text-ink dark:text-inkinv">
             {t("reports.revenuePerDay")}
           </h3>
           <BarChart
@@ -315,17 +315,17 @@ const ReportsView: React.FC = () => {
         </Card>
 
         <Card>
-          <h3 className="mb-4 text-sm font-black text-[#0E2A56] dark:text-[#E8F0FB]">
+          <h3 className="mb-4 text-sm font-black text-ink dark:text-inkinv">
             {t("reports.topServices")}
           </h3>
           {overview && overview.top_services.length === 0 ? (
-            <div className="flex items-center justify-center h-48 text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
+            <div className="flex items-center justify-center h-48 text-sm text-muted dark:text-mutedd">
               {t("reports.noData")}
             </div>
           ) : (
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-start text-xs text-[#5A6A85] dark:text-[#9DB6D6] border-b border-[#DEE9F5] dark:border-[#143C75]">
+                <tr className="text-start text-xs text-muted dark:text-mutedd border-b border-line dark:border-lined">
                   <th className="py-2 text-start font-bold">{t("reports.service")}</th>
                   <th className="py-2 text-start font-bold">{t("reports.bookings")}</th>
                   <th className="py-2 text-start font-bold">{t("reports.revenue")}</th>
@@ -335,15 +335,15 @@ const ReportsView: React.FC = () => {
                 {(overview?.top_services ?? []).map((s) => (
                   <tr
                     key={s.id}
-                    className="border-b border-[#EEF4FA] dark:border-[#0F2E5C] last:border-0"
+                    className="border-b border-page dark:border-softd last:border-0"
                   >
-                    <td className="py-2.5 text-[#0E2A56] dark:text-[#E8F0FB] font-semibold">
+                    <td className="py-2.5 text-ink dark:text-inkinv font-semibold">
                       {isAr ? s.name_ar : s.name}
                     </td>
-                    <td className="py-2.5 text-[#5A6A85] dark:text-[#9DB6D6]">
+                    <td className="py-2.5 text-muted dark:text-mutedd">
                       {numberFmt.format(s.bookings)}
                     </td>
-                    <td className="py-2.5 text-[#5A6A85] dark:text-[#9DB6D6]">
+                    <td className="py-2.5 text-muted dark:text-mutedd">
                       {moneyFmt.format(s.revenue)} {t("common.currency")}
                     </td>
                   </tr>
@@ -357,7 +357,7 @@ const ReportsView: React.FC = () => {
       {/* Detailed bookings */}
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-black text-[#0E2A56] dark:text-[#E8F0FB]">
+          <h3 className="text-sm font-black text-ink dark:text-inkinv">
             {t("reports.detailsTitle")}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
@@ -367,7 +367,7 @@ const ReportsView: React.FC = () => {
                 setPage(1);
                 setStatusFilter(e.target.value);
               }}
-              className="rounded-lg border border-[#DEE9F5] dark:border-[#143C75] bg-white dark:bg-[#061327] px-2 py-1.5 text-xs text-[#0E2A56] dark:text-[#E8F0FB]"
+              className="rounded-lg border border-line dark:border-lined bg-white dark:bg-paged px-2 py-1.5 text-xs text-ink dark:text-inkinv"
             >
               <option value="">{t("reports.filterByStatus")}</option>
               {["pending", "confirmed", "completed", "cancelled"].map((s) => (
@@ -382,7 +382,7 @@ const ReportsView: React.FC = () => {
                 setPage(1);
                 setServiceFilter(e.target.value);
               }}
-              className="rounded-lg border border-[#DEE9F5] dark:border-[#143C75] bg-white dark:bg-[#061327] px-2 py-1.5 text-xs text-[#0E2A56] dark:text-[#E8F0FB]"
+              className="rounded-lg border border-line dark:border-lined bg-white dark:bg-paged px-2 py-1.5 text-xs text-ink dark:text-inkinv"
             >
               <option value="">{t("reports.filterByService")}</option>
               {services.map((s) => (
@@ -394,7 +394,7 @@ const ReportsView: React.FC = () => {
             <button
               onClick={handleExport}
               disabled={exporting}
-              className="px-3 py-1.5 text-xs font-bold rounded-lg bg-[#184890] text-white hover:bg-[#143C75] disabled:opacity-60 transition-colors"
+              className="px-3 py-1.5 text-xs font-bold rounded-lg bg-brand-700 text-white hover:bg-lined disabled:opacity-60 transition-colors"
             >
               {exporting ? t("reports.exporting") : t("reports.exportCsv")}
             </button>
@@ -404,7 +404,7 @@ const ReportsView: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
-              <tr className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] border-b border-[#DEE9F5] dark:border-[#143C75]">
+              <tr className="text-xs text-muted dark:text-mutedd border-b border-line dark:border-lined">
                 <th className="py-2 text-start font-bold">{t("reports.bookingRef")}</th>
                 <th className="py-2 text-start font-bold">{t("reports.customer")}</th>
                 <th className="py-2 text-start font-bold">{t("reports.service")}</th>
@@ -419,7 +419,7 @@ const ReportsView: React.FC = () => {
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i}>
                     <td colSpan={7} className="py-2">
-                      <div className="h-8 rounded bg-[#EEF4FA] dark:bg-[#0F2E5C] animate-pulse" />
+                      <div className="h-8 rounded bg-page dark:bg-softd animate-pulse" />
                     </td>
                   </tr>
                 ))}
@@ -427,7 +427,7 @@ const ReportsView: React.FC = () => {
                 <tr>
                   <td
                     colSpan={7}
-                    className="py-8 text-center text-sm text-[#5A6A85] dark:text-[#9DB6D6]"
+                    className="py-8 text-center text-sm text-muted dark:text-mutedd"
                   >
                     {t("reports.noData")}
                   </td>
@@ -437,25 +437,25 @@ const ReportsView: React.FC = () => {
                 bookings?.data.map((b) => (
                   <tr
                     key={b.id}
-                    className="border-b border-[#EEF4FA] dark:border-[#0F2E5C] last:border-0 hover:bg-[#F2F7FC]/60 dark:hover:bg-[#0F2E5C]/40 transition-colors"
+                    className="border-b border-page dark:border-softd last:border-0 hover:bg-soft/60 dark:hover:bg-softd/40 transition-colors"
                   >
-                    <td className="py-2.5 font-mono text-xs text-[#5A6A85] dark:text-[#9DB6D6]">
+                    <td className="py-2.5 font-mono text-xs text-muted dark:text-mutedd">
                       {b.booking_ref}
                     </td>
-                    <td className="py-2.5 text-[#0E2A56] dark:text-[#E8F0FB] font-semibold">
+                    <td className="py-2.5 text-ink dark:text-inkinv font-semibold">
                       {b.user?.name ?? "—"}
                     </td>
-                    <td className="py-2.5 text-[#5A6A85] dark:text-[#9DB6D6]">
+                    <td className="py-2.5 text-muted dark:text-mutedd">
                       {b.therapy_session
                         ? isAr
                           ? b.therapy_session.name_ar
                           : b.therapy_session.name
                         : "—"}
                     </td>
-                    <td className="py-2.5 text-[#5A6A85] dark:text-[#9DB6D6]" dir="ltr">
+                    <td className="py-2.5 text-muted dark:text-mutedd" dir="ltr">
                       {b.appointment_date}
                     </td>
-                    <td className="py-2.5 text-[#5A6A85] dark:text-[#9DB6D6]" dir="ltr">
+                    <td className="py-2.5 text-muted dark:text-mutedd" dir="ltr">
                       {b.appointment_start} - {b.appointment_end}
                     </td>
                     <td className="py-2.5">
@@ -470,7 +470,7 @@ const ReportsView: React.FC = () => {
                         {t(`reports.statuses.${b.status}` as const)}
                       </span>
                     </td>
-                    <td className="py-2.5 text-[#5A6A85] dark:text-[#9DB6D6]">
+                    <td className="py-2.5 text-muted dark:text-mutedd">
                       {b.therapy_session
                         ? `${moneyFmt.format(b.therapy_session.price)} ${t("common.currency")}`
                         : "—"}
@@ -486,18 +486,18 @@ const ReportsView: React.FC = () => {
             <button
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="px-3 py-1.5 rounded-lg border border-[#DEE9F5] dark:border-[#143C75] disabled:opacity-40 text-[#0E2A56] dark:text-[#E8F0FB]"
+              className="px-3 py-1.5 rounded-lg border border-line dark:border-lined disabled:opacity-40 text-ink dark:text-inkinv"
             >
               {t("common.previous")}
             </button>
-            <span className="text-[#5A6A85] dark:text-[#9DB6D6]">
+            <span className="text-muted dark:text-mutedd">
               {t("common.page")} {numberFmt.format(bookings.current_page)} {t("common.of")}{" "}
               {numberFmt.format(bookings.last_page)}
             </span>
             <button
               disabled={page >= bookings.last_page}
               onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-1.5 rounded-lg border border-[#DEE9F5] dark:border-[#143C75] disabled:opacity-40 text-[#0E2A56] dark:text-[#E8F0FB]"
+              className="px-3 py-1.5 rounded-lg border border-line dark:border-lined disabled:opacity-40 text-ink dark:text-inkinv"
             >
               {t("common.next")}
             </button>

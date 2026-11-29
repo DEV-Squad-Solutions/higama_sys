@@ -9,7 +9,7 @@ const ConsultationSection = lazy(() => import("../components/ConsultationSection
 
 // placeholder خفيف أثناء تحميل أي قسم
 function SectionFallback() {
-  return <div className="min-h-[40vh] bg-[#EFF4FA] dark:bg-[#061327]" aria-hidden="true" />;
+  return <div className="min-h-[40vh] bg-page dark:bg-paged" aria-hidden="true" />;
 }
 
 function Home() {

@@ -3,6 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      (function () {
+        try {
+          var d = document.documentElement;
+          d.dataset.theme = localStorage.getItem("theme-color") || "corporate";
+          if (localStorage.getItem("theme") === "dark") d.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
     <title>Elsharaway Recovery</title>
     <meta
       name="description"

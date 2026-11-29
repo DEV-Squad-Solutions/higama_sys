@@ -1,14 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { Menu, X, Moon, Sun, User, LogOut } from "lucide-react";
+import { Menu, X, Moon, Sun, User, LogOut, Palette } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
 import LanguageSwitcher from "./LanguageSwitcher";
+import ThemeSettings from "./ThemeSettings";
+import { applyThemeMode, getThemeMode } from "../../theme";
 import wLogo from "../../assets/wLogo.webp";
 
 const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const [active, setActive] = useState("#home");
 
   const { user, isAuth, logout } = useAuth();
@@ -21,23 +24,14 @@ const Navbar: React.FC = () => {
   ];
 
   useEffect(() => {
-    const saved = localStorage.getItem("theme");
-    const isDark = saved === "dark";
-
-    setDarkMode(isDark);
-    document.documentElement.classList.toggle("dark", isDark);
+    const sync = () => setDarkMode(getThemeMode() === "dark");
+    sync();
+    document.documentElement.classList.toggle("dark", getThemeMode() === "dark");
+    window.addEventListener("theme-change", sync);
+    return () => window.removeEventListener("theme-change", sync);
   }, []);
 
-  const toggleDarkMode = () => {
-    setDarkMode((prev) => {
-      const next = !prev;
-
-      document.documentElement.classList.toggle("dark", next);
-      localStorage.setItem("theme", next ? "dark" : "light");
-
-      return next;
-    });
-  };
+  const toggleDarkMode = () => applyThemeMode(darkMode ? "light" : "dark");
 
   const handleLinkClick = (href: string) => {
     setActive(href);
@@ -47,12 +41,13 @@ const Navbar: React.FC = () => {
   const linkClass = (isActive: boolean) =>
     `px-4 py-2 rounded-lg transition-all duration-300 ${
       isActive
-        ? "bg-[#184890] text-white shadow-md shadow-[#184890]/25"
-        : "text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#184890] dark:hover:text-[#6E9CD2] hover:bg-[#F2F7FC] dark:hover:bg-[#0F2E5C]"
+        ? "bg-brand-700 text-white shadow-md shadow-brand-700/25"
+        : "text-muted dark:text-mutedd hover:text-brand-700 dark:hover:text-brand-300 hover:bg-soft dark:hover:bg-softd"
     }`;
 
   return (
-    <nav className="sticky top-0 left-0 w-full z-50 border-b border-[#DEE9F5] bg-white/85 backdrop-blur-lg shadow-sm dark:bg-[#0A1F3F]/85 dark:border-[#143C75] transition-colors duration-300">
+    <>
+    <nav className="sticky top-0 left-0 w-full z-50 border-b border-line bg-white/85 backdrop-blur-lg shadow-sm dark:bg-cardd/85 dark:border-lined transition-colors duration-300">
       <div className="container mx-auto px-6">
         <div className="flex items-center justify-between h-20">
           {/* LOGO */}
@@ -88,9 +83,16 @@ const Navbar: React.FC = () => {
             <button
               onClick={toggleDarkMode}
               aria-label={t("nav.toggleTheme")}
-              className="p-2 rounded-lg border border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#184890] dark:hover:text-[#6E9CD2] hover:border-[#3A77B5]/50 transition-colors"
+              className="p-2 rounded-lg border border-line dark:border-lined text-muted dark:text-mutedd hover:text-brand-700 dark:hover:text-brand-300 hover:border-brand-500/50 transition-colors"
             >
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <button
+              onClick={() => setThemeOpen(true)}
+              aria-label={t("theme.title")}
+              className="p-2 rounded-lg border border-line dark:border-lined text-muted dark:text-mutedd hover:text-brand-700 dark:hover:text-brand-300 hover:border-brand-500/50 transition-colors"
+            >
+              <Palette size={18} />
             </button>
 
             <LanguageSwitcher />
@@ -100,14 +102,14 @@ const Navbar: React.FC = () => {
               <>
                 <Link
                   to="/login"
-                  className="px-4 py-2 rounded-lg border border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#184890] dark:hover:text-[#6E9CD2] hover:border-[#3A77B5]/50 transition-colors"
+                  className="px-4 py-2 rounded-lg border border-line dark:border-lined text-muted dark:text-mutedd hover:text-brand-700 dark:hover:text-brand-300 hover:border-brand-500/50 transition-colors"
                 >
                   {t("nav.login")}
                 </Link>
 
                 <Link
                   to="/register"
-                  className="px-4 py-2 rounded-lg bg-gradient-to-l from-[#184890] to-[#3A77B5] text-white font-semibold shadow-md shadow-[#184890]/25 hover:-translate-y-0.5 transition-all"
+                  className="px-4 py-2 rounded-lg bg-gradient-to-l from-brand-700 to-brand-500 text-white font-semibold shadow-md shadow-brand-700/25 hover:-translate-y-0.5 transition-all"
                 >
                   {t("nav.register")}
                 </Link>
@@ -116,7 +118,7 @@ const Navbar: React.FC = () => {
               <div className="flex items-center gap-2">
                 <Link
                   to="/profile"
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] text-[#0E2A56] dark:text-[#E8F0FB] hover:border-[#3A77B5]/50 transition-colors"
+                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-soft dark:bg-softd border border-line dark:border-lined text-ink dark:text-inkinv hover:border-brand-500/50 transition-colors"
                 >
                   <User size={16} />
                   {user?.name}
@@ -134,11 +136,15 @@ const Navbar: React.FC = () => {
           </div>
 
           {/* MOBILE BUTTONS */}
-          <div className="md:hidden flex items-center gap-3 text-[#5A6A85] dark:text-[#9DB6D6]">
+          <div className="md:hidden flex items-center gap-3 text-muted dark:text-mutedd">
             <LanguageSwitcher />
 
             <button onClick={toggleDarkMode} aria-label={t("nav.toggleTheme")}>
               {darkMode ? <Sun /> : <Moon />}
+            </button>
+
+            <button onClick={() => setThemeOpen(true)} aria-label={t("theme.title")}>
+              <Palette />
             </button>
 
             <button onClick={() => setIsOpen(!isOpen)} aria-label={t("nav.menu")}>
@@ -170,14 +176,14 @@ const Navbar: React.FC = () => {
               <>
                 <Link
                   to="/login"
-                  className="px-4 py-2 border border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] rounded-lg text-center"
+                  className="px-4 py-2 border border-line dark:border-lined text-muted dark:text-mutedd rounded-lg text-center"
                 >
                   {t("nav.login")}
                 </Link>
 
                 <Link
                   to="/register"
-                  className="px-4 py-2 bg-gradient-to-l from-[#184890] to-[#3A77B5] text-white font-semibold rounded-lg text-center"
+                  className="px-4 py-2 bg-gradient-to-l from-brand-700 to-brand-500 text-white font-semibold rounded-lg text-center"
                 >
                   {t("nav.register")}
                 </Link>
@@ -186,7 +192,7 @@ const Navbar: React.FC = () => {
               <>
                 <Link
                   to="/profile"
-                  className="px-4 py-2 bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] text-[#0E2A56] dark:text-[#E8F0FB] rounded-lg text-center"
+                  className="px-4 py-2 bg-soft dark:bg-softd border border-line dark:border-lined text-ink dark:text-inkinv rounded-lg text-center"
                 >
                   {t("nav.myAccount")} - {user?.name?.slice(0, 10)}
                 </Link>
@@ -203,6 +209,8 @@ const Navbar: React.FC = () => {
         </div>
       </div>
     </nav>
+    <ThemeSettings open={themeOpen} onClose={() => setThemeOpen(false)} />
+    </>
   );
 };
 

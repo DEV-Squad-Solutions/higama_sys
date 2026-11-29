@@ -53,13 +53,13 @@ const Login = () => {
       <div className="w-full max-w-md">
         {/* LOGO */}
         <div className="text-center mb-6">
-          <h1 className="text-3xl font-extrabold text-[#0E2A56] dark:text-[#E8F0FB]">
+          <h1 className="text-3xl font-extrabold text-ink dark:text-inkinv">
             <span dir="ltr" className="inline-block">
-              <span className="text-[#184890] dark:text-[#6E9CD2]">ELSHARAWY</span>{" "}
+              <span className="text-brand-700 dark:text-brand-300">ELSHARAWY</span>{" "}
               <span className="text-sky-500 dark:text-sky-400">RECOVERY</span>
             </span>
           </h1>
-          <p className="text-sm text-[#5A6A85] dark:text-[#9DB6D6] mt-1">
+          <p className="text-sm text-muted dark:text-mutedd mt-1">
             {t("auth.loginTitle")}
           </p>
         </div>
@@ -107,11 +107,11 @@ const Login = () => {
           </button>
 
           {/* REGISTER LINK */}
-          <p className="text-center mt-4 text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
+          <p className="text-center mt-4 text-sm text-muted dark:text-mutedd">
             {t("auth.noAccount")}{" "}
             <Link
               to="/register"
-              className="text-[#184890] dark:text-[#6E9CD2] font-semibold hover:underline"
+              className="text-brand-700 dark:text-brand-300 font-semibold hover:underline"
             >
               {t("nav.register")}
             </Link>

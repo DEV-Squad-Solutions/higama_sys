@@ -58,18 +58,18 @@ const ServicesSection = () => {
   const hasServices = services.length > 0;
 
   return (
-    <section id="services" className="py-14 bg-white dark:bg-[#0A1F3F] transition-colors duration-300">
+    <section id="services" className="py-14 bg-white dark:bg-cardd transition-colors duration-300">
       <div className="container mx-auto px-6">
 
         {/* Header */}
         <div className="text-center mb-8">
-          <h2 className="text-3xl font-extrabold text-[#0E2A56] dark:text-[#E8F0FB]">
+          <h2 className="text-3xl font-extrabold text-ink dark:text-inkinv">
             {t("services.title")}
           </h2>
           <div className="mt-3 flex justify-center">
-            <span className="h-1 w-20 rounded-full bg-gradient-to-l from-[#184890] to-[#3A77B5]" />
+            <span className="h-1 w-20 rounded-full bg-gradient-to-l from-brand-700 to-brand-500" />
           </div>
-          <p className="mt-2 text-[#5A6A85] dark:text-[#9DB6D6]">
+          <p className="mt-2 text-muted dark:text-mutedd">
             {t("services.subtitle")}
           </p>
         </div>
@@ -103,10 +103,10 @@ const ServicesSection = () => {
         {!loading && !error && !hasServices && (
           <div className="py-20 text-center">
             <div className="text-6xl mb-4">📭</div>
-            <h3 className="text-xl font-bold text-[#0E2A56] dark:text-[#E8F0FB]">
+            <h3 className="text-xl font-bold text-ink dark:text-inkinv">
               {t("services.emptyTitle")}
             </h3>
-            <p className="mt-2 text-[#5A6A85] dark:text-[#9DB6D6]">
+            <p className="mt-2 text-muted dark:text-mutedd">
               {t("services.emptyHint")}
             </p>
           </div>
@@ -122,7 +122,7 @@ const ServicesSection = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.25, delay: index * 0.03 }}
-                className="group rounded-2xl er-card p-6 transition hover:shadow-xl hover:border-[#3A77B5]/40"
+                className="group rounded-2xl er-card p-6 transition hover:shadow-xl hover:border-brand-500/40"
               >
                 {/* Icon */}
                 <div className="mb-3">
@@ -134,28 +134,28 @@ const ServicesSection = () => {
                       className="w-16 h-16 rounded-xl object-cover group-hover:scale-105 transition"
                     />
                   ) : (
-                    <div className="w-16 h-16 rounded-xl bg-[#E6EDF7] dark:bg-[#13305A]" />
+                    <div className="w-16 h-16 rounded-xl bg-track dark:bg-trackd" />
                   )}
                 </div>
 
                 {/* Title */}
-                <h3 className="text-xl font-bold text-[#0E2A56] dark:text-[#E8F0FB]">
+                <h3 className="text-xl font-bold text-ink dark:text-inkinv">
                   {(isAr ? service.name_ar : service.name ?? service.name_ar) ||
                     t("services.fallbackName")}
                 </h3>
 
                 {/* Desc */}
-                <p className="mt-2 text-sm text-[#5A6A85] dark:text-[#9DB6D6] line-clamp-3">
+                <p className="mt-2 text-sm text-muted dark:text-mutedd line-clamp-3">
                   {service.description ||
                     t("services.fallbackDesc")}
                 </p>
 
                 {/* Meta */}
                 <div className="mt-4 flex justify-between text-sm">
-                  <span className="font-bold text-[#184890] dark:text-[#6E9CD2]">
+                  <span className="font-bold text-brand-700 dark:text-brand-300">
                     {service.price ?? 0} {t("common.currency")}
                   </span>
-                  <span className="text-[#5A6A85] dark:text-[#9DB6D6]">
+                  <span className="text-muted dark:text-mutedd">
                     ⏱ {service.duration_minutes ?? 0} {t("services.minutes")}
                   </span>
                 </div>

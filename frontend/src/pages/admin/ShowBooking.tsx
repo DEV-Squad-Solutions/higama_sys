@@ -66,7 +66,7 @@ export default function BookingDetailsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#E6EDF7] flex items-center justify-center text-ink">
+      <div className="min-h-screen bg-track flex items-center justify-center text-ink">
         Loading...
       </div>
     );
@@ -74,7 +74,7 @@ export default function BookingDetailsPage() {
 
   if (!booking) {
     return (
-      <div className="min-h-screen bg-[#E6EDF7] flex items-center justify-center text-red-400">
+      <div className="min-h-screen bg-track flex items-center justify-center text-red-400">
         Booking not found
       </div>
     );
@@ -92,7 +92,7 @@ export default function BookingDetailsPage() {
 };
 
   return (
-    <div className="min-h-screen bg-[#E6EDF7] text-ink p-6">
+    <div className="min-h-screen bg-track text-ink p-6">
       <div className="max-w-7xl mx-auto">
 
         {/* Header */}
@@ -106,14 +106,14 @@ export default function BookingDetailsPage() {
                 تفاصيل الحجز  
             </h1>
 
-            <p className="bg-[#EEF4FA] text-red-500 mt-1 px-3 py-1 rounded-full">
+            <p className="bg-page text-red-500 mt-1 px-3 py-1 rounded-full">
               #{booking.booking_ref}
             </p>
           </div>
 
           <button
             onClick={() => navigate(-1)}
-            className="px-4 py-2 rounded-xl bg-[#EEF4FA] hover:bg-[#E8EFF7] transition"
+            className="px-4 py-2 rounded-xl bg-page hover:bg-soft transition"
           >
             ← رجوع
           </button>
@@ -125,7 +125,7 @@ export default function BookingDetailsPage() {
           <div className="lg:col-span-2 space-y-6">
 
             {/* SESSION */}
-            <div className="rounded-3xl bg-[#EEF4FA] border border-[#C9DAEA] p-6">
+            <div className="rounded-3xl bg-page border border-linestrong p-6">
               <h2 className="text-xl font-bold mb-5">
                 🏥 معلومات الجلسة
               </h2>
@@ -147,7 +147,7 @@ export default function BookingDetailsPage() {
             </div>
 
             {/* MEDICAL */}
-            <div className="rounded-3xl bg-[#EEF4FA] border border-[#C9DAEA] p-6">
+            <div className="rounded-3xl bg-page border border-linestrong p-6">
   <h2 className="text-xl font-bold mb-5">
     🩺 البيانات الطبية
   </h2>
@@ -239,7 +239,7 @@ export default function BookingDetailsPage() {
           {/* SIDEBAR */}
           <div className="space-y-6">
 
-            <div className="rounded-3xl bg-[#EEF4FA] border border-[#C9DAEA] p-6">
+            <div className="rounded-3xl bg-page border border-linestrong p-6">
               <h3 className="font-bold mb-4">
                 حالة الحجز
               </h3>
@@ -259,7 +259,7 @@ export default function BookingDetailsPage() {
                   مستوى الألم
                 </p>
 
-                <div className="mt-2 h-3 bg-[#E8EFF7] rounded-full overflow-hidden">
+                <div className="mt-2 h-3 bg-soft rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-emerald-500 to-red-500"
                     style={{ width: `${booking.pain_level * 10}%` }}
@@ -272,7 +272,7 @@ export default function BookingDetailsPage() {
               </div>
             </div>
 
-            <div className="rounded-3xl bg-[#EEF4FA] border border-[#C9DAEA] p-6">
+            <div className="rounded-3xl bg-page border border-linestrong p-6">
               <h3 className="font-bold mb-4">
                 👤 بيانات العميل
               </h3>
@@ -305,7 +305,7 @@ function Info({
   value: any;
 }) {
   return (
-    <div className="bg-[#EEF4FA] rounded-2xl p-4">
+    <div className="bg-page rounded-2xl p-4">
       <p className="text-xs text-gray-500 mb-1">
         {title}
       </p>
@@ -327,7 +327,7 @@ function TextBlock({
   if (!value) return null;
 
   return (
-    <div className="bg-[#EEF4FA] rounded-2xl p-4">
+    <div className="bg-page rounded-2xl p-4">
       <p className="text-sm font-bold mb-2">
         {title}
       </p>

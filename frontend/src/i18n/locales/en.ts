@@ -1,4 +1,21 @@
 export default {
+  theme: {
+    title: "Appearance",
+    close: "Close",
+    mode: "Mode",
+    light: "Light",
+    dark: "Dark",
+    color: "Color theme",
+    reset: "Use company default",
+    palettes: {
+      corporate: "Corporate blue",
+      teal: "Turquoise",
+      indigo: "Indigo",
+      emerald: "Emerald",
+      maroon: "Maroon",
+      charcoal: "Charcoal grey",
+    },
+  },
   nav: {
     home: "Home",
     services: "Services",

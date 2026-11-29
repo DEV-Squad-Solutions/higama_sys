@@ -13,16 +13,16 @@ export default function HijamaGuide() {
         transition={{ duration: 0.6, ease: "easeOut" }}
         className="text-center er-card p-8 rounded-3xl shadow-xl relative overflow-hidden"
       >
-        <span className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-[#184890] to-[#3A77B5]" />
-        <h1 className="text-3xl font-black text-[#0E2A56] dark:text-[#E8F0FB]">دليل الحجامة</h1>
-        <p className="mt-2 text-[#5A6A85] dark:text-[#9DB6D6]">
+        <span className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-brand-700 to-brand-500" />
+        <h1 className="text-3xl font-black text-ink dark:text-inkinv">دليل الحجامة</h1>
+        <p className="mt-2 text-muted dark:text-mutedd">
           قبل - أثناء - بعد الحجامة
         </p>
 
         {/* Back Button */}
         <button
           onClick={() => navigate(-1)}
-          className="absolute top-4 left-4 bg-[#184890] text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg hover:bg-[#143C75] hover:scale-105 transition-all"
+          className="absolute top-4 left-4 bg-brand-700 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg hover:bg-lined hover:scale-105 transition-all"
         >
           ← رجوع
         </button>
@@ -83,12 +83,12 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
       viewport={{ once: true, amount: 0.3 }}
       whileHover={{ scale: 1.02 }}
       transition={{ duration: 0.4 }}
-      className="er-card rounded-2xl shadow-lg p-6 border-r-4 border-r-[#184890]"
+      className="er-card rounded-2xl shadow-lg p-6 border-r-4 border-r-brand-700"
     >
-      <h2 className="text-xl font-bold text-[#0E2A56] dark:text-[#E8F0FB] mb-3">
+      <h2 className="text-xl font-bold text-ink dark:text-inkinv mb-3">
         {title}
       </h2>
-      <div className="text-[#5A6A85] dark:text-[#9DB6D6] leading-relaxed">
+      <div className="text-muted dark:text-mutedd leading-relaxed">
         {children}
       </div>
     </motion.div>
@@ -99,7 +99,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 
 function List({ items }: { items: string[] }) {
   return (
-    <ul className="space-y-2 pr-5 list-disc marker:text-[#184890] dark:marker:text-[#6E9CD2]">
+    <ul className="space-y-2 pr-5 list-disc marker:text-brand-700 dark:marker:text-brand-300">
       {items.map((item, i) => (
         <motion.li
           key={i}

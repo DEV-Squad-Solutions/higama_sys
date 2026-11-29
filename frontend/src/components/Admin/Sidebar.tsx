@@ -33,7 +33,7 @@ export default function Sidebar({
   return (
     <>
       {/* Mobile Header */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-[#E6EDF7]/95 backdrop-blur-xl border-b border-[#C9DAEA] px-4 py-3 flex items-center justify-between">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-track/95 backdrop-blur-xl border-b border-linestrong px-4 py-3 flex items-center justify-between">
         <h1 className="font-black text-lg bg-gradient-to-r from-emerald-400 to-amber-400 bg-clip-text text-transparent">
           ELSHARAWY RECOVERY
         </h1>
@@ -78,9 +78,9 @@ export default function Sidebar({
           z-50
           h-screen
           w-72
-          bg-[#E6EDF7]/95
+          bg-track/95
           backdrop-blur-2xl
-          border-l border-[#C9DAEA]
+          border-l border-linestrong
           flex flex-col
           overflow-hidden
         "
@@ -89,7 +89,7 @@ export default function Sidebar({
         <div className="absolute top-0 left-0 w-52 h-52 bg-emerald-500/10 blur-3xl rounded-full" />
 
         {/* Header */}
-        <div className="relative px-6 py-8 border-b border-[#C9DAEA]">
+        <div className="relative px-6 py-8 border-b border-linestrong">
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -164,7 +164,7 @@ export default function Sidebar({
         </nav>
 
         {/* Footer */}
-        <div className="p-4 border-t border-[#C9DAEA]">
+        <div className="p-4 border-t border-linestrong">
           <motion.button
             whileHover={{
               scale: 1.02,

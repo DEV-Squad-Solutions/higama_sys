@@ -53,7 +53,7 @@ function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
       {Array(rows)
         .fill(0)
         .map((_, i) => (
-          <div key={i} className="h-24 rounded-2xl bg-[#E6EDF7] dark:bg-[#13305A] animate-pulse" />
+          <div key={i} className="h-24 rounded-2xl bg-track dark:bg-trackd animate-pulse" />
         ))}
     </div>
   );
@@ -75,8 +75,8 @@ function CheckChip({
       className={`px-3 py-2 rounded-xl text-xs font-semibold border transition-all active:scale-95
         ${
           checked
-            ? "bg-[#3A77B5]/15 border-[#3A77B5]/50 text-[#184890] dark:text-[#6E9CD2]"
-            : "bg-[#F2F7FC] dark:bg-[#0F2E5C] border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] hover:border-[#3A77B5]/50"
+            ? "bg-brand-500/15 border-brand-500/50 text-brand-700 dark:text-brand-300"
+            : "bg-soft dark:bg-softd border-line dark:border-lined text-muted dark:text-mutedd hover:border-brand-500/50"
         }`}
     >
       {checked && "✓ "}
@@ -104,15 +104,15 @@ function RadioOption({
       className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border text-sm font-semibold transition-all active:scale-95 flex-1
         ${
           selected
-            ? "bg-[#3A77B5]/15 border-[#3A77B5]/50 text-[#184890] dark:text-[#6E9CD2]"
-            : "bg-[#F2F7FC] dark:bg-[#0F2E5C] border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] hover:border-[#3A77B5]/50"
+            ? "bg-brand-500/15 border-brand-500/50 text-brand-700 dark:text-brand-300"
+            : "bg-soft dark:bg-softd border-line dark:border-lined text-muted dark:text-mutedd hover:border-brand-500/50"
         }`}
     >
       <div
         className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all
-        ${selected ? "border-[#3A77B5]" : "border-[#C0D2EA] dark:border-[#3E5F8A]"}`}
+        ${selected ? "border-brand-500" : "border-linestrong dark:border-linestrongd"}`}
       >
-        {selected && <div className="w-2 h-2 rounded-full bg-[#3A77B5]" />}
+        {selected && <div className="w-2 h-2 rounded-full bg-brand-500" />}
       </div>
       {label}
     </button>
@@ -133,17 +133,17 @@ function Toggle({
   return (
     <div
       className={`flex items-center justify-between gap-4 p-4 rounded-xl border transition-all
-      ${checked ? "bg-red-500/8 border-red-500/25" : "bg-[#F2F7FC] dark:bg-[#0F2E5C] border-[#DEE9F5] dark:border-[#143C75]"}`}
+      ${checked ? "bg-red-500/8 border-red-500/25" : "bg-soft dark:bg-softd border-line dark:border-lined"}`}
     >
       <div>
-        <p className="text-sm font-semibold text-[#0E2A56] dark:text-[#E8F0FB]">{label}</p>
-        {desc && <p className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mt-0.5">{desc}</p>}
+        <p className="text-sm font-semibold text-ink dark:text-inkinv">{label}</p>
+        {desc && <p className="text-xs text-muted dark:text-mutedd mt-0.5">{desc}</p>}
       </div>
       <button
         type="button"
         onClick={() => onChange(!checked)}
         className={`relative w-12 h-6 rounded-full transition-all duration-300 flex-shrink-0
-          ${checked ? "bg-red-500" : "bg-[#C0D2EA] dark:bg-[#3E5F8A]"}`}
+          ${checked ? "bg-red-500" : "bg-linestrong dark:bg-linestrongd"}`}
       >
         <span
           className={`absolute top-1 w-4 h-4 rounded-full bg-white shadow transition-all duration-300
@@ -156,7 +156,7 @@ function Toggle({
 
 // ─── FormSection label ────────────────────────────────────────
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-3 font-semibold">{children}</p>;
+  return <p className="text-xs text-muted dark:text-mutedd mb-3 font-semibold">{children}</p>;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -202,8 +202,8 @@ function MedicalFormStep({
         className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold
         ${
           isRehab
-            ? "bg-[#3A77B5]/10 border-[#3A77B5]/25 text-[#184890] dark:text-[#6E9CD2]"
-            : "bg-[#184890]/10 border-[#184890]/25 text-[#184890] dark:text-[#6E9CD2]"
+            ? "bg-brand-500/10 border-brand-500/25 text-brand-700 dark:text-brand-300"
+            : "bg-brand-700/10 border-brand-700/25 text-brand-700 dark:text-brand-300"
         }`}
       >
         <span>{isRehab ? "🦾" : "💆"}</span>
@@ -278,8 +278,8 @@ function MedicalFormStep({
             <p
               className={`text-xs mt-2 px-3 py-2 rounded-lg border ${
                 form.rehab_timing === "before"
-                  ? "text-[#184890] dark:text-[#6E9CD2] bg-[#3A77B5]/10 border-[#3A77B5]/25"
-                  : "text-[#184890] dark:text-[#6E9CD2] bg-[#184890]/10 border-[#184890]/25"
+                  ? "text-brand-700 dark:text-brand-300 bg-brand-500/10 border-brand-500/25"
+                  : "text-brand-700 dark:text-brand-300 bg-brand-700/10 border-brand-700/25"
               }`}
             >
               {form.rehab_timing === "before"
@@ -337,7 +337,7 @@ function MedicalFormStep({
       {/* ── مستوى الألم + مكان الإصابة ── */}
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-2 block">
+          <label className="text-xs text-muted dark:text-mutedd mb-2 block">
             {t("booking.medical.painLevel")}
           </label>
           <select
@@ -352,7 +352,7 @@ function MedicalFormStep({
           </select>
         </div>
         <div>
-          <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-2 block">
+          <label className="text-xs text-muted dark:text-mutedd mb-2 block">
             {isRehab
               ? t("booking.medical.injuryAreaRehab")
               : t("booking.medical.painPlace")}
@@ -371,7 +371,7 @@ function MedicalFormStep({
       </div>
 
       <div>
-        <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-2 block">
+        <label className="text-xs text-muted dark:text-mutedd mb-2 block">
           {t("booking.medical.notes")}
         </label>
         <textarea
@@ -460,18 +460,18 @@ function BookingSummary({
   return (
     <div className="space-y-3">
       {/* ملخص الحجز */}
-      <div className="bg-[#3A77B5]/8 border border-[#3A77B5]/25 rounded-2xl p-4 space-y-2.5">
-        <p className="text-xs font-black text-[#184890] dark:text-[#6E9CD2]">{t("booking.summary.title")}</p>
+      <div className="bg-brand-500/8 border border-brand-500/25 rounded-2xl p-4 space-y-2.5">
+        <p className="text-xs font-black text-brand-700 dark:text-brand-300">{t("booking.summary.title")}</p>
         {rows.map((r) => (
           <div key={r.label} className="flex justify-between text-sm gap-3">
-            <span className="text-[#5A6A85] dark:text-[#9DB6D6] text-xs">{r.label}</span>
-            <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-semibold">{r.val}</span>
+            <span className="text-muted dark:text-mutedd text-xs">{r.label}</span>
+            <span className="text-ink dark:text-inkinv font-semibold">{r.val}</span>
           </div>
         ))}
 
         {medForm.complaints.length > 0 && (
-          <div className="pt-1 border-t border-[#DEE9F5] dark:border-[#143C75]">
-            <p className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-1.5">
+          <div className="pt-1 border-t border-line dark:border-lined">
+            <p className="text-xs text-muted dark:text-mutedd mb-1.5">
               {category === "rehab"
                 ? t("booking.summary.complaintsRehab")
                 : t("booking.summary.complaintsGeneral")}
@@ -482,7 +482,7 @@ function BookingSummary({
                 return (
                   <span
                     key={c}
-                    className="px-2 py-1 bg-[#E9F0F9] dark:bg-[#13305A] border border-[#DEE9F5] dark:border-[#143C75] rounded-lg text-xs text-[#5A6A85] dark:text-[#9DB6D6]"
+                    className="px-2 py-1 bg-soft dark:bg-trackd border border-line dark:border-lined rounded-lg text-xs text-muted dark:text-mutedd"
                   >
                     {found?.label ?? c}
                   </span>
@@ -502,26 +502,26 @@ function BookingSummary({
           </p>
         </div>
         <div className="bg-amber-500/15 rounded-xl px-4 py-3">
-          <p className="text-sm text-[#0E2A56] dark:text-[#E8F0FB] font-bold text-center">
+          <p className="text-sm text-ink dark:text-inkinv font-bold text-center">
             {t("booking.summary.transferAmount")}{" "}
             <span className="text-amber-600 dark:text-amber-400 text-lg font-black">100 {t("common.currency")}</span>
           </p>
-          <p className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] text-center mt-1">
+          <p className="text-xs text-muted dark:text-mutedd text-center mt-1">
             {t("booking.summary.depositNote")}
           </p>
         </div>
-        <div className="space-y-1.5 text-xs text-[#5A6A85] dark:text-[#9DB6D6]">
+        <div className="space-y-1.5 text-xs text-muted dark:text-mutedd">
           <div className="flex items-center gap-2">
             <span>📱</span>
             <span>
               {t("booking.summary.walletNumber")}:{" "}
-              <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold" dir="ltr">٠١٠٠٤٦٥٥٧٨٣</span>
+              <span className="text-ink dark:text-inkinv font-bold" dir="ltr">٠١٠٠٤٦٥٥٧٨٣</span>
             </span>
           </div>
           <div className="flex items-center gap-2">
             <span>🏦</span>
             <span>
-              {t("booking.summary.network")}: <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold">Vodafone Cash</span>
+              {t("booking.summary.network")}: <span className="text-ink dark:text-inkinv font-bold">Vodafone Cash</span>
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -700,8 +700,8 @@ export default function BookingPage() {
   return (
     <div className="er-page flex items-center justify-center p-4">
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 right-1/4 w-96 h-96 rounded-full bg-[#3A77B5]/10 blur-3xl" />
-        <div className="absolute bottom-1/4 left-1/4 w-64 h-64 rounded-full bg-[#184890]/10 blur-3xl" />
+        <div className="absolute top-1/4 right-1/4 w-96 h-96 rounded-full bg-brand-500/10 blur-3xl" />
+        <div className="absolute bottom-1/4 left-1/4 w-64 h-64 rounded-full bg-brand-700/10 blur-3xl" />
       </div>
 
       <div className="relative w-full max-w-lg">
@@ -712,23 +712,23 @@ export default function BookingPage() {
               {step > 0 && (
                 <button
                   onClick={handleBack}
-                  className="w-8 h-8 rounded-xl bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] flex items-center justify-center text-[#6B7F9E] dark:text-[#7A93B8] hover:text-[#0E2A56] dark:hover:text-[#E8F0FB] hover:border-[#3A77B5]/50 transition-all text-sm"
+                  className="w-8 h-8 rounded-xl bg-soft dark:bg-softd border border-line dark:border-lined flex items-center justify-center text-faint dark:text-faintd hover:text-ink dark:hover:text-inkinv hover:border-brand-500/50 transition-all text-sm"
                 >
                   →
                 </button>
               )}
               <div>
-                <h1 className="text-lg font-black text-[#0E2A56] dark:text-[#E8F0FB]">
+                <h1 className="text-lg font-black text-ink dark:text-inkinv">
                   {stepTitles[step]}
                 </h1>
-                <p className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mt-0.5">
+                <p className="text-xs text-muted dark:text-mutedd mt-0.5">
                   {t("booking.stepOf", { current: step + 1, total: steps.length })}
                 </p>
               </div>
             </div>
-            <div className="h-1 bg-[#E6EDF7] dark:bg-[#13305A] rounded-full mt-4 mb-1 overflow-hidden">
+            <div className="h-1 bg-track dark:bg-trackd rounded-full mt-4 mb-1 overflow-hidden">
               <div
-                className="h-full bg-gradient-to-l from-[#184890] to-[#3A77B5] rounded-full transition-all duration-500"
+                className="h-full bg-gradient-to-l from-brand-700 to-brand-500 rounded-full transition-all duration-500"
                 style={{ width: `${((step + 1) / steps.length) * 100}%` }}
               />
             </div>
@@ -804,7 +804,7 @@ export default function BookingPage() {
           </div>
 
           {/* Footer */}
-          <div className="px-6 pb-7 pt-2 border-t border-[#DEE9F5] dark:border-[#143C75]">
+          <div className="px-6 pb-7 pt-2 border-t border-line dark:border-lined">
             {step < 2 ? (
               <button
                 onClick={handleNext}
@@ -813,7 +813,7 @@ export default function BookingPage() {
                   ${
                     canNext()
                       ? "er-btn"
-                      : "bg-[#F2F7FC] dark:bg-[#0F2E5C] text-[#6B7F9E] dark:text-[#7A93B8] cursor-not-allowed border border-[#DEE9F5] dark:border-[#143C75]"
+                      : "bg-soft dark:bg-softd text-faint dark:text-faintd cursor-not-allowed border border-line dark:border-lined"
                   }`}
               >
                 {t("booking.next")}
@@ -839,11 +839,11 @@ export default function BookingPage() {
 
         {/* Summary pill */}
         {step > 0 && selectedSession && (
-          <div className="mt-3 flex items-center gap-3 bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] rounded-2xl px-4 py-3 text-xs text-[#5A6A85] dark:text-[#9DB6D6]">
+          <div className="mt-3 flex items-center gap-3 bg-soft dark:bg-softd border border-line dark:border-lined rounded-2xl px-4 py-3 text-xs text-muted dark:text-mutedd">
             <span className="text-base">
               {sessionCategory === "rehab" ? "🦾" : "💆"}
             </span>
-            <span className="font-semibold text-[#0E2A56] dark:text-[#E8F0FB]">
+            <span className="font-semibold text-ink dark:text-inkinv">
               {(isAr ? selectedSession.name_ar : selectedSession.name) || selectedSession.name_ar}
             </span>
             {selectedDate && (
@@ -855,7 +855,7 @@ export default function BookingPage() {
             {selectedSlot && (
               <>
                 <span>·</span>
-                <span className="text-[#184890] dark:text-[#6E9CD2] font-bold">
+                <span className="text-brand-700 dark:text-brand-300 font-bold">
                   {selectedSlot.start_time.slice(0, 5)}
                 </span>
               </>

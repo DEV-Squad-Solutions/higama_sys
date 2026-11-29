@@ -17,10 +17,10 @@ export function StepIndicator({ steps, current }: StepIndicatorProps) {
               className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300
                 ${
                   i <= current
-                    ? "bg-gradient-to-l from-[#184890] to-[#3A77B5] text-white"
-                    : "bg-[#F2F7FC] dark:bg-[#0F2E5C] text-[#6B7F9E] dark:text-[#7A93B8] border border-[#DEE9F5] dark:border-[#143C75]"
+                    ? "bg-gradient-to-l from-brand-700 to-brand-500 text-white"
+                    : "bg-soft dark:bg-softd text-faint dark:text-faintd border border-line dark:border-lined"
                 }
-                ${i === current ? "ring-4 ring-[#3A77B5]/25" : ""}`}
+                ${i === current ? "ring-4 ring-brand-500/25" : ""}`}
             >
               {i < current ? "✓" : i + 1}
             </div>
@@ -28,8 +28,8 @@ export function StepIndicator({ steps, current }: StepIndicatorProps) {
               className={`text-[10px] whitespace-nowrap hidden sm:block
                 ${
                   i === current
-                    ? "text-[#184890] dark:text-[#6E9CD2] font-bold"
-                    : "text-[#6B7F9E] dark:text-[#7A93B8]"
+                    ? "text-brand-700 dark:text-brand-300 font-bold"
+                    : "text-faint dark:text-faintd"
                 }`}
             >
               {label}
@@ -38,7 +38,7 @@ export function StepIndicator({ steps, current }: StepIndicatorProps) {
           {i < steps.length - 1 && (
             <div
               className={`w-10 h-px mb-4 transition-all duration-500
-                ${i < current ? "bg-[#3A77B5]" : "bg-[#DEE9F5] dark:bg-[#143C75]"}`}
+                ${i < current ? "bg-brand-500" : "bg-line dark:bg-lined"}`}
             />
           )}
         </div>

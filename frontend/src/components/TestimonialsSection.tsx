@@ -28,7 +28,7 @@ const TestimonialsSection = () => {
             {t("testimonials.title")}
           </h2>
           <div className="mt-3 flex justify-center">
-            <span className="h-1 w-20 rounded-full bg-gradient-to-l from-[#184890] to-[#3A77B5]" />
+            <span className="h-1 w-20 rounded-full bg-gradient-to-l from-brand-700 to-brand-500" />
           </div>
         </div>
 

@@ -69,8 +69,8 @@ export default function UsersView({
             className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all active:scale-95
               ${
                 roleFilter === c.f
-                  ? "bg-[#E8EFF7] border-[#A0C0E0] text-ink"
-                  : "bg-[#EEF4FA] border-[#D7E2EF] text-gray-500 hover:border-[#C9DAEA]"
+                  ? "bg-soft border-brand-200 text-ink"
+                  : "bg-page border-line text-gray-500 hover:border-linestrong"
               }`}
           >
             {c.label}{" "}
@@ -83,7 +83,7 @@ export default function UsersView({
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="🔍 بحث بالاسم أو البريد..."
-        className="bg-white border border-[#C9DAEA] rounded-xl px-4 py-2 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 w-full sm:w-64 transition-colors"
+        className="bg-white border border-linestrong rounded-xl px-4 py-2 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 w-full sm:w-64 transition-colors"
       />
 
       {loading ? (
@@ -97,7 +97,7 @@ export default function UsersView({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {filtered.length === 0 ? (
-            <div className="col-span-2 text-center py-12 text-gray-500 text-sm bg-[#F2F7FC] border border-[#D7E2EF] rounded-2xl">
+            <div className="col-span-2 text-center py-12 text-gray-500 text-sm bg-soft border border-line rounded-2xl">
               لا توجد نتائج
             </div>
           ) : (
@@ -105,7 +105,7 @@ export default function UsersView({
               <div
                 key={u.id}
                 style={{ animationDelay: `${i * 40}ms` }}
-                className="flex items-center gap-4 bg-white border border-[#D7E2EF] rounded-2xl px-4 py-3.5 hover:border-white/18 transition-all duration-300 animate-[fadeIn_.4s_ease_both]"
+                className="flex items-center gap-4 bg-white border border-line rounded-2xl px-4 py-3.5 hover:border-white/18 transition-all duration-300 animate-[fadeIn_.4s_ease_both]"
               >
                 <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-base font-black text-white flex-shrink-0">
                   {u.name[0]}
