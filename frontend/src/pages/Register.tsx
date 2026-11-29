@@ -3,6 +3,7 @@ import axios from "axios";
 import { authService } from "../services/auth.service";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useTranslation } from "react-i18next";
 
 import type {
   AuthResponse,
@@ -31,6 +32,7 @@ const Register = () => {
 
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { t } = useTranslation();
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement>
@@ -56,12 +58,12 @@ const Register = () => {
       !form.password_confirmation ||
       !form.age
     ) {
-      setError("من فضلك املأ جميع الحقول");
+      setError(t("auth.fillAll"));
       return;
     }
 
     if (form.password !== form.password_confirmation) {
-      setError("كلمة المرور غير متطابقة");
+      setError(t("auth.passwordMismatch"));
       return;
     }
 
@@ -81,10 +83,10 @@ const Register = () => {
       if (axios.isAxiosError<ApiError>(err)) {
         setError(
           err.response?.data?.message ??
-            "حدث خطأ أثناء إنشاء الحساب"
+            t("auth.registerError")
         );
       } else {
-        setError("حدث خطأ غير متوقع");
+        setError(t("common.error"));
       }
     } finally {
       setLoading(false);
@@ -104,7 +106,7 @@ const Register = () => {
           </h1>
 
           <p className="text-sm text-[#5A6A85] dark:text-[#9DB6D6] mt-1">
-            إنشاء حساب جديد
+            {t("auth.registerTitle")}
           </p>
         </div>
 
@@ -116,7 +118,7 @@ const Register = () => {
           <input
             name="name"
             type="text"
-            placeholder="الاسم"
+            placeholder={t("auth.name")}
             value={form.name}
             onChange={handleChange}
             className="er-field mb-3"
@@ -126,7 +128,7 @@ const Register = () => {
           <input
             name="email"
             type="email"
-            placeholder="البريد الإلكتروني"
+            placeholder={t("auth.email")}
             value={form.email}
             onChange={handleChange}
             className="er-field mb-3"
@@ -136,7 +138,7 @@ const Register = () => {
           <input
             name="password"
             type="password"
-            placeholder="كلمة المرور"
+            placeholder={t("auth.password")}
             value={form.password}
             onChange={handleChange}
             className="er-field mb-3"
@@ -146,7 +148,7 @@ const Register = () => {
           <input
             name="password_confirmation"
             type="password"
-            placeholder="تأكيد كلمة المرور"
+            placeholder={t("auth.confirmPassword")}
             value={form.password_confirmation}
             onChange={handleChange}
             className="er-field mb-3"
@@ -156,7 +158,7 @@ const Register = () => {
           <input
             name="age"
             type="number"
-            placeholder="العمر"
+            placeholder={t("auth.age")}
             value={form.age}
             max={100}
             min={1}
@@ -182,18 +184,18 @@ const Register = () => {
             )}
 
             {loading
-              ? "جاري إنشاء الحساب..."
-              : "إنشاء حساب"}
+              ? t("auth.creatingAccount")
+              : t("nav.register")}
           </button>
 
           {/* LOGIN LINK */}
           <p className="text-center mt-4 text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
-            لديك حساب بالفعل؟{" "}
+            {t("auth.haveAccount")}{" "}
             <Link
               to="/login"
               className="text-[#184890] dark:text-[#6E9CD2] font-semibold hover:underline"
             >
-              تسجيل الدخول
+              {t("nav.login")}
             </Link>
           </p>
         </form>
