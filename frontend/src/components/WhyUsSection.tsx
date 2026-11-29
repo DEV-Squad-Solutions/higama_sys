@@ -1,40 +1,17 @@
 import React from "react";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
-const features = [
-  {
-    icon: "🎯",
-    title: "متخصصون معتمدون",
-    desc: "فريقنا حاصل على أعلى شهادات الاعتماد الدولي",
-  },
-  {
-    icon: "⚡",
-    title: "نتائج سريعة",
-    desc: "أغلب عملائنا يشعرون بتحسن ملحوظ من الجلسة الأولى",
-  },
-  {
-    icon: "📅",
-    title: "حجز مرن",
-    desc: "احجز موعدك في أي وقت بكل سهولة ويسر",
-  },
-  {
-    icon: "🔒",
-    title: "بيئة آمنة ومعقمة",
-    desc: "أعلى معايير النظافة والتعقيم في كل جلسة",
-  },
-  {
-    icon: "💬",
-    title: "متابعة مستمرة",
-    desc: "فريقنا معك قبل وبعد الجلسة للإجابة على استفساراتك",
-  },
-  {
-    icon: "🏆",
-    title: "خبرة ١٠+ سنوات",
-    desc: "نخبة من أفضل المتخصصين في  جمهورية مصر",
-  },
-];
+interface Feature {
+  icon: string;
+  title: string;
+  desc: string;
+}
 
 const WhyUsSection = () => {
+  const { t } = useTranslation();
+  const features = t("whyUs.features", { returnObjects: true }) as Feature[];
+
   return (
     <section
       className="py-20 bg-white dark:bg-gray-900 transition-colors duration-500 "
@@ -43,7 +20,7 @@ const WhyUsSection = () => {
       <div className="container mx-auto px-6">
         {/* HEADER */}
         <div className="text-center mb-12">
-          <p className="text-blue-600 font-medium">⭐ لماذا نحن</p>
+          <p className="text-blue-600 font-medium">{t("whyUs.badge")}</p>
 
           <h1 dir="ltr" className="inline-block font-black uppercase tracking-wider">
             <span className="text-blue-600">ELSHARAWY</span>{" "}
@@ -51,18 +28,17 @@ const WhyUsSection = () => {
           </h1>
 
           <p className="mt-3 text-gray-600 dark:text-gray-400 max-w-2xl mx-auto leading-[1.6]">
-            نحن لا نقدم مجرد جلسات — نقدم تجربة علاجية متكاملة تبدأ من اللحظة
-            التي تحجز فيها.
+            {t("whyUs.intro")}
           </p>
 
           {/* CTA */}
           <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
             <button className="px-6 py-3 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition">
-              احجز الآن
+              {t("whyUs.bookNow")}
             </button>
 
             <button className="px-6 py-3 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition">
-              تعرف علينا أكثر
+              {t("whyUs.learnMore")}
             </button>
           </div>
         </div>

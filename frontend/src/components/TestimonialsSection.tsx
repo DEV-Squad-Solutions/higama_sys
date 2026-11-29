@@ -1,27 +1,19 @@
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 
-const testimonials = [
-  {
-    name: "أحمد السعيد",
-    role: "رياضي محترف",
-    text: "استشفاء مذهل بعد كل تمرين. لا أتخيل روتيني بدون الجلسات",
-    initial: "أ",
-  },
-  {
-    name: "سارة العمري",
-    role: "موظفة",
-    text: "آلام الظهر المزمنة اختفت تقريباً بعد ٤ جلسات فقط. خدمة احترافية جداً",
-    initial: "س",
-  },
-  {
-    name: "خالد القحطاني",
-    role: "رياضي",
-    text: "أنصح كل رياضي بتجربة الحجامة هنا. فريق محترف وبيئة راقية جداً",
-    initial: "خ",
-  },
-];
+interface Testimonial {
+  name: string;
+  role: string;
+  text: string;
+  initial: string;
+}
 
 const TestimonialsSection = () => {
+  const { t } = useTranslation();
+  const testimonials = t("testimonials.items", {
+    returnObjects: true,
+  }) as Testimonial[];
+
   return (
     <section
       className="py-20 bg-gray-50 dark:bg-gray-950 transition-colors duration-500 "
@@ -30,10 +22,10 @@ const TestimonialsSection = () => {
       <div className="container mx-auto px-6">
         {/* HEADER */}
         <div className="text-center mb-12">
-          <p className="text-blue-600 font-medium">💬 آراء عملائنا</p>
+          <p className="text-blue-600 font-medium">{t("testimonials.badge")}</p>
 
           <h2 className="text-3xl md:text-4xl font-extrabold text-ink dark:text-white mt-2">
-            ماذا يقول عملاؤنا
+            {t("testimonials.title")}
           </h2>
           <div className="mt-3 flex justify-center">
             <span className="h-1 w-20 rounded-full bg-gradient-to-l from-[#184890] to-[#3A77B5]" />
