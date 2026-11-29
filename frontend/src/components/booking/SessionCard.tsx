@@ -1,9 +1,16 @@
+import { useTranslation } from "react-i18next";
+import { isArabic } from "../../i18n";
+
 export function SessionCard({ session, selected, onSelect }: { session: any; selected: boolean; onSelect: (s: any) => void }) {
+  const { t, i18n } = useTranslation();
+  const isAr = isArabic(i18n.language);
+  const name = (isAr ? session.name_ar : session.name) || session.name_ar;
+
   return (
     <button
       type="button"
       onClick={() => onSelect(session)}
-      className={`w-full text-right p-5 rounded-2xl border transition-all duration-200 group
+      className={`w-full text-start p-5 rounded-2xl border transition-all duration-200 group
         ${
           selected
             ? "border-[#3A77B5] bg-[#3A77B5]/10 ring-1 ring-[#3A77B5]/40"
@@ -16,29 +23,29 @@ export function SessionCard({ session, selected, onSelect }: { session: any; sel
           ${
             selected
               ? "bg-[#3A77B5]/20 border border-[#3A77B5]/40"
-              : "bg-[#E9F0F9] dark:bg-[#13305A] border border-[#DEE9F5] dark:border-[#143C75]"
+              : "bg-[#E9F0F5] dark:bg-[#13305A] border border-[#DEE9F5] dark:border-[#143C75]"
           }`}
         >
           {session.icon ? (
             <img
               src={session.icon_url}
-              alt={session.name_ar}
+              alt={name}
               className="w-full h-full rounded-xl object-cover"
             />
           ) : (
             <span className="text-2xl font-bold text-[#184890] dark:text-[#6E9CD2]">
-              {session.name_ar.slice(0, 1).toUpperCase()}
+              {String(name).slice(0, 1).toUpperCase()}
             </span>
           )}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1">
             <span className="font-bold text-[#0E2A56] dark:text-[#E8F0FB] text-sm">
-              {session.name_ar}
+              {name}
             </span>
             {selected && (
               <span className="text-[#184890] dark:text-[#6E9CD2] text-xs font-bold border border-[#3A77B5]/40 bg-[#3A77B5]/10 px-2 py-0.5 rounded-full">
-                ✓ محدد
+                {t("booking.sessionCard.selected")}
               </span>
             )}
           </div>
@@ -47,11 +54,11 @@ export function SessionCard({ session, selected, onSelect }: { session: any; sel
           </p>
           <div className="flex items-center gap-3">
             <span className="text-[#184890] dark:text-[#6E9CD2] font-bold text-base">
-              {session.price} <span className="text-xs font-normal">ج</span>
+              {session.price} <span className="text-xs font-normal">{t("common.currency")}</span>
             </span>
             <span className="text-[#6B7F9E] text-xs">·</span>
             <span className="text-[#5A6A85] dark:text-[#9DB6D6] text-xs">
-              ⏱ {session.duration_minutes} دقيقة
+              ⏱ {session.duration_minutes} {t("services.minutes")}
             </span>
           </div>
         </div>

@@ -1,26 +1,49 @@
 // src/components/booking/SlotPicker.tsx
 import { useState, useMemo, useEffect } from "react";
 import api, { extractError } from "../../api/axios";
+import { useTranslation } from "react-i18next";
 import type { GeneratedSlot } from "../../types";
 
-// ─── Constants ────────────────────────────────────────────────
-const ARABIC_MONTHS     = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-const ARABIC_DAYS_SHORT = ["أح","إث","ثل","أر","خم","جم","سب"];
-const ARABIC_DAYS_FULL  = ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+// ─── Language-aware date helpers ──────────────────────────────
+type PeriodKey = "morning" | "noon" | "evening";
 
-// تقسيم الأوقات لفترات
-const getPeriod = (time: string): "صباح" | "ظهر" | "مساء" => {
+const PERIOD_ICONS: Record<PeriodKey, string> = {
+  morning: "🌅",
+  noon: "☀️",
+  evening: "🌙",
+};
+
+const PERIOD_ORDER: PeriodKey[] = ["morning", "noon", "evening"];
+
+const getPeriod = (time: string): PeriodKey => {
   const h = parseInt(time.slice(0, 2));
-  if (h < 12) return "صباح";
-  if (h < 17) return "ظهر";
-  return "مساء";
+  if (h < 12) return "morning";
+  if (h < 17) return "noon";
+  return "evening";
 };
 
-const PERIOD_ICONS: Record<string, string> = {
-  "صباح": "🌅",
-  "ظهر":  "☀️",
-  "مساء": "🌙",
-};
+const monthName = (y: number, m: number, locale: string) =>
+  new Intl.DateTimeFormat(locale, { month: "long" }).format(new Date(y, m, 1));
+
+const dayName = (date: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, { weekday: "long" }).format(
+    new Date(date + "T00:00:00"),
+  );
+
+const fullDate = (date: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  }).format(new Date(date + "T00:00:00"));
+
+// Weekday short labels (Sunday first, matching Date.getDay()).
+const weekdayShort = (locale: string) =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Intl.DateTimeFormat(locale, { weekday: "short" }).format(
+      new Date(2024, 0, 7 + i),
+    ),
+  );
 
 // ─── CalendarMini ─────────────────────────────────────────────
 export function CalendarMini({
@@ -30,6 +53,8 @@ export function CalendarMini({
   selected: string;
   onChange: (d: string) => void;
 }) {
+  const { i18n } = useTranslation();
+  const locale = i18n.language === "ar" ? "ar-EG" : "en-US";
   const [view, setView] = useState(new Date());
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -63,7 +88,7 @@ export function CalendarMini({
 
         <div className="text-center">
           <div className="text-sm font-bold text-[#0E2A56] dark:text-[#E8F0FB]">
-            {ARABIC_MONTHS[m]} {y}
+            {monthName(y, m, locale)} {y}
           </div>
         </div>
 
@@ -76,7 +101,7 @@ export function CalendarMini({
 
       {/* Day labels */}
       <div className="grid grid-cols-7 gap-1 mb-2">
-        {ARABIC_DAYS_SHORT.map(d => (
+        {weekdayShort(locale).map((d) => (
           <div key={d} className="text-center text-[10px] text-[#6B7F9E] dark:text-[#7A93B8] font-medium">{d}</div>
         ))}
       </div>
@@ -133,6 +158,7 @@ function SlotBtn({
   selected: boolean;
   onSelect: (s: GeneratedSlot) => void;
 }) {
+  const { t } = useTranslation();
   const avail = slot.is_available;
 
   return (
@@ -166,7 +192,7 @@ function SlotBtn({
       <span className={`text-[9px] leading-tight ${
         selected ? "text-white/70" : avail ? "text-[#6B7F9E] dark:text-[#7A93B8]" : "text-red-400/40"
       }`}>
-        {avail ? slot.end_time.slice(0, 5) : "محجوز"}
+        {avail ? slot.end_time.slice(0, 5) : t("booking.slots.bookedTag")}
       </span>
 
       {/* ✓ badge */}
@@ -186,11 +212,12 @@ function PeriodGroup({
   selectedSlot,
   onSelect,
 }: {
-  period: string;
+  period: PeriodKey;
   slots: GeneratedSlot[];
   selectedSlot: GeneratedSlot | null;
   onSelect: (s: GeneratedSlot) => void;
 }) {
+  const { t } = useTranslation();
   const availableCount = slots.filter(s => s.is_available).length;
 
   return (
@@ -198,13 +225,13 @@ function PeriodGroup({
       {/* Period label */}
       <div className="flex items-center gap-2 mb-2">
         <span className="text-base">{PERIOD_ICONS[period]}</span>
-        <span className="text-xs font-bold text-[#5A6A85] dark:text-[#9DB6D6]">{period}</span>
+        <span className="text-xs font-bold text-[#5A6A85] dark:text-[#9DB6D6]">{t(`booking.slots.${period}`)}</span>
         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
           availableCount > 0
             ? "text-[#184890] dark:text-[#6E9CD2] bg-[#3A77B5]/10 border-[#3A77B5]/25"
             : "text-[#6B7F9E] dark:text-[#7A93B8] bg-[#F2F7FC] dark:bg-[#0F2E5C] border-[#DEE9F5] dark:border-[#143C75]"
         }`}>
-          {availableCount} متاح
+          {t("booking.slots.available", { count: availableCount })}
         </span>
         <div className="flex-1 h-px bg-[#E6EDF7] dark:bg-[#143C75]" />
       </div>
@@ -229,12 +256,13 @@ function PeriodGroup({
 
 // ─── Legend ───────────────────────────────────────────────────
 function Legend() {
+  const { t } = useTranslation();
   return (
     <div className="flex items-center gap-5 text-[11px] text-[#5A6A85] dark:text-[#9DB6D6]">
       {[
-        { color: "bg-[#E9F0F9] dark:bg-[#13305A] border border-[#DEE9F5] dark:border-[#143C75]", label: "متاح" },
-        { color: "bg-gradient-to-br from-[#184890] to-[#3A77B5]",                                label: "محدد" },
-        { color: "bg-red-500/15 border border-red-500/20",                                       label: "محجوز" },
+        { color: "bg-[#E9F0F9] dark:bg-[#13305A] border border-[#DEE9F5] dark:border-[#143C75]", label: t("booking.slots.legendAvailable") },
+        { color: "bg-gradient-to-br from-[#184890] to-[#3A77B5]",                                label: t("booking.slots.legendSelected") },
+        { color: "bg-red-500/15 border border-red-500/20",                                       label: t("booking.slots.legendBooked") },
       ].map(l => (
         <span key={l.label} className="flex items-center gap-1.5">
           <span className={`w-3 h-3 rounded-md inline-block flex-shrink-0 ${l.color}`} />
@@ -269,24 +297,23 @@ function SlotsSkeleton() {
 
 // ─── Empty State ──────────────────────────────────────────────
 function EmptySlots({ date }: { date: string }) {
-  const d   = new Date(date + "T00:00:00");
-  const day = ARABIC_DAYS_FULL[d.getDay()];
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "ar" ? "ar-EG" : "en-US";
   return (
     <div className="text-center py-12 bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] rounded-2xl">
       <div className="text-4xl mb-3">📭</div>
       <p className="text-[#0E2A56] dark:text-[#E8F0FB] text-sm font-bold mb-1">
-        {day} — لا توجد مواعيد
+        {dayName(date, locale)} — {t("booking.slots.noSlots")}
       </p>
-      <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-xs">اختر يوماً آخر من التقويم</p>
+      <p className="text-[#5A6A85] dark:text-[#9DB6D6] text-xs">{t("booking.slots.pickAnother")}</p>
     </div>
   );
 }
 
 // ─── Selected Summary ─────────────────────────────────────────
 function SelectedSummary({ slot }: { slot: GeneratedSlot }) {
-  const d   = new Date(slot.date + "T00:00:00");
-  const day = ARABIC_DAYS_FULL[d.getDay()];
-  const mon = ARABIC_MONTHS[d.getMonth()];
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "ar" ? "ar-EG" : "en-US";
 
   return (
     <div className="flex items-center gap-3 bg-[#3A77B5]/10 border border-[#3A77B5]/30 rounded-2xl px-4 py-3">
@@ -294,9 +321,9 @@ function SelectedSummary({ slot }: { slot: GeneratedSlot }) {
         ✅
       </div>
       <div>
-        <p className="text-xs text-[#184890] dark:text-[#6E9CD2]">الموعد المحدد</p>
+        <p className="text-xs text-[#184890] dark:text-[#6E9CD2]">{t("booking.slots.selectedTitle")}</p>
         <p className="text-sm font-bold text-[#0E2A56] dark:text-[#E8F0FB]">
-          {day}، {d.getDate()} {mon} — {slot.start_time.slice(0, 5)}
+          {fullDate(slot.date, locale)} — {slot.start_time.slice(0, 5)}
         </p>
       </div>
     </div>
@@ -317,6 +344,8 @@ export function SlotPicker({
   selectedSlot,
   onSlotSelect,
 }: SlotPickerProps) {
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "ar" ? "ar-EG" : "en-US";
 
   // ── جلب المواعيد من الـ API ──────────────────────────────
   const [slots,        setSlots]        = useState<GeneratedSlot[]>([]);
@@ -339,8 +368,8 @@ export function SlotPicker({
 
   // ── تقسيم المواعيد لـ صباح / ظهر / مساء ─────────────────
   const grouped = useMemo(() => {
-    const map: Record<string, GeneratedSlot[]> = {
-      "صباح": [], "ظهر": [], "مساء": [],
+    const map: Record<PeriodKey, GeneratedSlot[]> = {
+      morning: [], noon: [], evening: [],
     };
     slots.forEach(s => map[getPeriod(s.start_time)].push(s));
     return map;
@@ -358,7 +387,7 @@ export function SlotPicker({
       {/* ── No date ── */}
       {!date && (
         <div className="text-center py-8 text-[#5A6A85] dark:text-[#9DB6D6] text-sm">
-          👆 اختر تاريخاً من التقويم
+          {t("booking.slots.pickDate")}
         </div>
       )}
 
@@ -369,16 +398,16 @@ export function SlotPicker({
           {/* Sub-header */}
           <div className="flex items-center justify-between">
             <p className="text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
-              مواعيد{" "}
+              {t("booking.slots.slotsOf")}{" "}
               <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-semibold">
-                {ARABIC_DAYS_FULL[new Date(date + "T00:00:00").getDay()]}
+                {dayName(date, locale)}
               </span>
             </p>
             {!loadingSlots && slots.length > 0 && (
               <div className="flex gap-3 text-xs">
-                <span className="text-[#184890] dark:text-[#6E9CD2] font-bold">{available} متاح</span>
+                <span className="text-[#184890] dark:text-[#6E9CD2] font-bold">{t("booking.slots.available", { count: available })}</span>
                 {booked > 0 && (
-                  <span className="text-red-400/60">{booked} محجوز</span>
+                  <span className="text-red-400/60">{t("booking.slots.booked", { count: booked })}</span>
                 )}
               </div>
             )}
@@ -395,7 +424,7 @@ export function SlotPicker({
               <button
                 onClick={() => onDateChange(date)}
                 className="mr-auto text-xs underline hover:no-underline"
-              >إعادة المحاولة</button>
+              >{t("booking.slots.retry")}</button>
             </div>
           )}
 
@@ -407,7 +436,7 @@ export function SlotPicker({
           {/* Grouped slots */}
           {!loadingSlots && slots.length > 0 && (
             <div className="space-y-5">
-              {(["صباح", "ظهر", "مساء"] as const).map(period =>
+              {PERIOD_ORDER.map(period =>
                 grouped[period].length > 0 ? (
                   <PeriodGroup
                     key={period}

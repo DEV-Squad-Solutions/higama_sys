@@ -8,10 +8,11 @@ import { BookingSuccess } from "../../components/booking/BookingSuccess";
 import { useSessions, useCreateBooking } from "../../hooks/useBooking";
 import { useToast } from "../../components/ui/Toast";
 import { extractError } from "../../api/axios";
+import { useTranslation } from "react-i18next";
+import { isArabic } from "../../i18n";
 import type { TherapySession, GeneratedSlot, MedicalForm } from "../../types";
 
-// ─── Step labels ──────────────────────────────────────────────
-const STEPS = ["الخدمة", "الموعد", "بياناتك والتأكيد"] as const;
+type Option = { id: string; label: string };
 
 // ─── Session type detection ───────────────────────────────────
 // نحدد نوع الجلسة بناءً على اسمها
@@ -23,51 +24,6 @@ function getSessionCategory(session: TherapySession | null): SessionCategory {
   const rehabKeywords = ["تأهيل", "إصابة", "اصابة", "rehab", "injury", "sport"];
   return rehabKeywords.some((k) => name.includes(k)) ? "rehab" : "general";
 }
-
-// ─── Complaints بناءً على نوع الجلسة ────────────────────────
-const REHAB_COMPLAINTS = [
-  { id: "spine", label: "إصابات العمود الفقري" },
-  { id: "shoulder", label: "إصابات الكتف" },
-  { id: "elbow_wrist", label: "إصابات المرفق والرسغ" },
-  { id: "pelvis_thigh", label: "إصابات الحوض والفخذ" },
-  { id: "knee", label: "إصابات الركبة" },
-  { id: "leg_ankle_foot", label: "إصابات الساق والكاحل والقدم" },
-];
-
-const GENERAL_COMPLAINTS = [
-  { id: "back_pain", label: "آلام الظهر" },
-  { id: "neck_pain", label: "آلام الرقبة" },
-  { id: "headache", label: "الصداع والشقيقة" },
-  { id: "fatigue", label: "الإرهاق وضعف المناعة" },
-  { id: "blood_circ", label: "ضعف الدورة الدموية" },
-  { id: "sleep", label: "مشاكل النوم" },
-  { id: "stress", label: "التوتر والقلق" },
-  { id: "digestion", label: "مشاكل الهضم" },
-];
-
-const CONDITIONS = [
-  { id: "bp", label: "ضغط دم" },
-  { id: "sugar", label: "سكر" },
-  { id: "heart", label: "أمراض قلب" },
-  { id: "anemia", label: "أنيميا" },
-  { id: "none", label: "لا يوجد" },
-];
-
-const GOALS_REHAB = [
-  { id: "pain", label: "تخفيف الألم" },
-  { id: "mobility", label: "زيادة نطاق الحركة" },
-  { id: "strength", label: "تقوية العضلات" },
-  { id: "sport_return", label: "العودة للرياضة" },
-  { id: "recovery", label: "الاستشفاء السريع" },
-];
-
-const GOALS_GENERAL = [
-  { id: "pain", label: "تخفيف الألم" },
-  { id: "relax", label: "الاسترخاء" },
-  { id: "recovery", label: "الاستشفاء" },
-  { id: "performance", label: "تحسين الأداء" },
-  { id: "detox", label: "التنقية والتخلص من السموم" },
-];
 
 // ─── Extended form type ───────────────────────────────────────
 interface ExtendedMedicalForm extends MedicalForm {
@@ -218,10 +174,18 @@ function MedicalFormStep({
   ) => void;
   category: SessionCategory;
 }) {
+  const { t } = useTranslation();
   const isRehab = category === "rehab";
 
-  const complaints = isRehab ? REHAB_COMPLAINTS : GENERAL_COMPLAINTS;
-  const goals = isRehab ? GOALS_REHAB : GOALS_GENERAL;
+  const lists = t("booking.lists", { returnObjects: true }) as {
+    rehabComplaints: Option[];
+    generalComplaints: Option[];
+    conditions: Option[];
+    goalsRehab: Option[];
+    goalsGeneral: Option[];
+  };
+  const complaints = isRehab ? lists.rehabComplaints : lists.generalComplaints;
+  const goals = isRehab ? lists.goalsRehab : lists.goalsGeneral;
 
   const toggle = (field: "complaints" | "conditions" | "goals", id: string) => {
     const current = form[field] as string[];
@@ -245,23 +209,23 @@ function MedicalFormStep({
         <span>{isRehab ? "🦾" : "💆"}</span>
         <span>
           {isRehab
-            ? "النموذج مخصص لجلسات التأهيل والإصابات"
-            : "النموذج مخصص للجلسات العلاجية والاسترخاء"}
+            ? t("booking.medical.rehabBadge")
+            : t("booking.medical.generalBadge")}
         </span>
       </div>
 
       {/* ── الجنس (مشترك) ── */}
       <div>
-        <SectionLabel>الجنس *</SectionLabel>
+        <SectionLabel>{t("booking.medical.gender")}</SectionLabel>
         <div className="flex gap-3">
           <RadioOption
-            label="👨 ذكر"
+            label={t("booking.medical.male")}
             value="male"
             current={form.gender}
             onChange={(v) => onChange("gender", v as "male" | "female" | "")}
           />
           <RadioOption
-            label="👩 أنثى"
+            label={t("booking.medical.female")}
             value="female"
             current={form.gender}
             onChange={(v) => onChange("gender", v as "male" | "female" | "")}
@@ -272,7 +236,9 @@ function MedicalFormStep({
       {/* ── الشكوى — تتغير حسب الجلسة ── */}
       <div>
         <SectionLabel>
-          {isRehab ? "موقع الإصابة" : "الشكوى الرئيسية"}
+          {isRehab
+            ? t("booking.medical.complaintsRehab")
+            : t("booking.medical.complaintsGeneral")}
         </SectionLabel>
         <div className="flex flex-wrap gap-2">
           {complaints.map((o) => (
@@ -289,10 +255,10 @@ function MedicalFormStep({
       {/* ── قبل/بعد العملية — فقط للتأهيل ── */}
       {isRehab && (
         <div>
-          <SectionLabel>التأهيل</SectionLabel>
+          <SectionLabel>{t("booking.medical.rehabTiming")}</SectionLabel>
           <div className="flex gap-3">
             <RadioOption
-              label="🔵 قبل العملية"
+              label={t("booking.medical.beforeOp")}
               value="before"
               current={form.rehab_timing}
               onChange={(v) =>
@@ -300,7 +266,7 @@ function MedicalFormStep({
               }
             />
             <RadioOption
-              label="🟢 بعد العملية"
+              label={t("booking.medical.afterOp")}
               value="after"
               current={form.rehab_timing}
               onChange={(v) =>
@@ -317,8 +283,8 @@ function MedicalFormStep({
               }`}
             >
               {form.rehab_timing === "before"
-                ? "✓ تأهيل ما قبل الجراحة — يهدف لتقوية العضلات وتحسين نطاق الحركة قبل التدخل الجراحي"
-                : "✓ تأهيل ما بعد الجراحة — يهدف للتعافي السريع واستعادة الوظيفة الكاملة"}
+                ? t("booking.medical.beforeHint")
+                : t("booking.medical.afterHint")}
             </p>
           )}
         </div>
@@ -326,9 +292,9 @@ function MedicalFormStep({
 
       {/* ── التاريخ المرضي (مشترك) ── */}
       <div>
-        <SectionLabel>التاريخ المرضي</SectionLabel>
+        <SectionLabel>{t("booking.medical.conditions")}</SectionLabel>
         <div className="flex flex-wrap gap-2">
-          {CONDITIONS.map((o) => (
+          {lists.conditions.map((o) => (
             <CheckChip
               key={o.id}
               label={o.label}
@@ -341,24 +307,21 @@ function MedicalFormStep({
 
       {/* ── سيولة الدم (مشترك) ── */}
       <Toggle
-        label="علاج سيولة الدم (مضادات التخثر)"
-        desc="مثل: وارفارين، هيبارين، أسبرين جرعة عالية"
+        label={t("booking.medical.bloodThinner")}
+        desc={t("booking.medical.bloodThinnerDesc")}
         checked={form.blood_thinner}
         onChange={(v) => onChange("blood_thinner", v)}
       />
       {form.blood_thinner && (
         <div className="flex gap-3 bg-red-500/10 border border-red-500/25 rounded-xl px-4 py-3 text-xs text-red-400 leading-relaxed">
           <span className="flex-shrink-0">⚠️</span>
-          <span>
-            يرجى إخبار المتخصص بنوع الدواء وجرعته قبل الجلسة. قد يحتاج الأمر
-            لمراجعة الطبيب المشرف أولاً.
-          </span>
+          <span>{t("booking.medical.bloodThinnerWarning")}</span>
         </div>
       )}
 
       {/* ── أهداف الجلسة — تتغير حسب الجلسة ── */}
       <div>
-        <SectionLabel>أهداف الجلسة</SectionLabel>
+        <SectionLabel>{t("booking.medical.goals")}</SectionLabel>
         <div className="flex flex-wrap gap-2">
           {goals.map((o) => (
             <CheckChip
@@ -375,27 +338,33 @@ function MedicalFormStep({
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-2 block">
-            مستوى الألم
+            {t("booking.medical.painLevel")}
           </label>
           <select
             value={form.pain_level}
             onChange={(e) => onChange("pain_level", e.target.value)}
             className="er-field"
           >
-            <option value="">اختر</option>
-            <option value="3">1–3 خفيف</option>
-            <option value="5">4–6 متوسط</option>
-            <option value="10">7–10 شديد</option>
+            <option value="">{t("booking.medical.choose")}</option>
+            <option value="3">{t("booking.medical.painMild")}</option>
+            <option value="5">{t("booking.medical.painModerate")}</option>
+            <option value="10">{t("booking.medical.painSevere")}</option>
           </select>
         </div>
         <div>
           <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-2 block">
-            {isRehab ? "المنطقة المصابة" : "مكان الألم"}
+            {isRehab
+              ? t("booking.medical.injuryAreaRehab")
+              : t("booking.medical.painPlace")}
           </label>
           <input
             value={form.injury_location}
             onChange={(e) => onChange("injury_location", e.target.value)}
-            placeholder={isRehab ? "مثال: الركبة اليمنى" : "مثال: أسفل الظهر"}
+            placeholder={
+              isRehab
+                ? t("booking.medical.injuryPlaceholderRehab")
+                : t("booking.medical.painPlaceholder")
+            }
             className="er-field"
           />
         </div>
@@ -403,13 +372,13 @@ function MedicalFormStep({
 
       <div>
         <label className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-2 block">
-          ملاحظات إضافية (اختياري)
+          {t("booking.medical.notes")}
         </label>
         <textarea
           value={form.notes}
           onChange={(e) => onChange("notes", e.target.value)}
           rows={3}
-          placeholder="أي معلومات إضافية تريد إخبارنا بها..."
+          placeholder={t("booking.medical.notesPlaceholder")}
           className="er-field resize-none"
         />
       </div>
@@ -432,53 +401,67 @@ function BookingSummary({
   medForm: ExtendedMedicalForm;
   category: SessionCategory;
 }) {
+  const { t, i18n } = useTranslation();
+  const isAr = isArabic(i18n.language);
+
   const deadline = new Date();
   deadline.setDate(deadline.getDate() + 7);
-  const deadlineStr = deadline.toLocaleDateString("ar-EG", {
+  const deadlineStr = deadline.toLocaleDateString(isAr ? "ar-EG" : "en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
 
+  const lists = t("booking.lists", { returnObjects: true }) as {
+    rehabComplaints: Option[];
+    generalComplaints: Option[];
+  };
   const complaints =
-    category === "rehab" ? REHAB_COMPLAINTS : GENERAL_COMPLAINTS;
+    category === "rehab" ? lists.rehabComplaints : lists.generalComplaints;
+
+  const sessionName = session
+    ? ((isAr ? session.name_ar : session.name) || session.name_ar)
+    : undefined;
 
   const rows = [
-    { label: "الخدمة", val: session?.name_ar },
-    { label: "التاريخ", val: date },
-    { label: "الوقت", val: slot?.start_time?.slice(0, 5) },
-    { label: "السعر", val: session ? `${session.price} ر.س` : undefined },
+    { label: t("booking.summary.service"), val: sessionName },
+    { label: t("booking.summary.date"), val: date },
+    { label: t("booking.summary.time"), val: slot?.start_time?.slice(0, 5) },
     {
-      label: "الجنس",
+      label: t("booking.summary.price"),
+      val: session ? `${session.price} ${t("common.currency")}` : undefined,
+    },
+    {
+      label: t("booking.summary.gender"),
       val:
         medForm.gender === "male"
-          ? "ذكر"
+          ? t("booking.summary.male")
           : medForm.gender === "female"
-            ? "أنثى"
+            ? t("booking.summary.female")
             : undefined,
     },
     {
-      label: "التأهيل",
+      label: t("booking.summary.rehab"),
       val:
         medForm.rehab_timing === "before"
-          ? "قبل العملية"
+          ? t("booking.summary.beforeOp")
           : medForm.rehab_timing === "after"
-            ? "بعد العملية"
+            ? t("booking.summary.afterOp")
             : undefined,
     },
     {
-      label: "سيولة الدم",
-      val: medForm.blood_thinner ? "يتناول علاج سيولة" : undefined,
+      label: t("booking.summary.bloodThinner"),
+      val: medForm.blood_thinner ? t("booking.summary.bloodThinnerYes") : undefined,
     },
-    { label: "مستوى الألم", val: medForm.pain_level || undefined },
-    { label: "مكان الألم", val: medForm.injury_location || undefined },
+    { label: t("booking.summary.painLevel"), val: medForm.pain_level || undefined },
+    { label: t("booking.summary.painPlace"), val: medForm.injury_location || undefined },
   ].filter((r) => r.val);
 
   return (
     <div className="space-y-3">
       {/* ملخص الحجز */}
       <div className="bg-[#3A77B5]/8 border border-[#3A77B5]/25 rounded-2xl p-4 space-y-2.5">
-        <p className="text-xs font-black text-[#184890] dark:text-[#6E9CD2]">📋 ملخص حجزك</p>
+        <p className="text-xs font-black text-[#184890] dark:text-[#6E9CD2]">{t("booking.summary.title")}</p>
         {rows.map((r) => (
           <div key={r.label} className="flex justify-between text-sm gap-3">
             <span className="text-[#5A6A85] dark:text-[#9DB6D6] text-xs">{r.label}</span>
@@ -489,7 +472,9 @@ function BookingSummary({
         {medForm.complaints.length > 0 && (
           <div className="pt-1 border-t border-[#DEE9F5] dark:border-[#143C75]">
             <p className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mb-1.5">
-              {category === "rehab" ? "مناطق الإصابة" : "الشكاوى"}
+              {category === "rehab"
+                ? t("booking.summary.complaintsRehab")
+                : t("booking.summary.complaintsGeneral")}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {medForm.complaints.map((c) => {
@@ -513,45 +498,43 @@ function BookingSummary({
         <div className="flex items-center gap-2">
           <span className="text-xl">💳</span>
           <p className="text-sm font-black text-amber-600 dark:text-amber-400">
-            تأكيد الحجز يستلزم الدفع المسبق
+            {t("booking.summary.paymentTitle")}
           </p>
         </div>
         <div className="bg-amber-500/15 rounded-xl px-4 py-3">
           <p className="text-sm text-[#0E2A56] dark:text-[#E8F0FB] font-bold text-center">
-            يرجى تحويل مبلغ{" "}
-            <span className="text-amber-600 dark:text-amber-400 text-lg font-black">100 ج.م</span>
+            {t("booking.summary.transferAmount")}{" "}
+            <span className="text-amber-600 dark:text-amber-400 text-lg font-black">100 {t("common.currency")}</span>
           </p>
           <p className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] text-center mt-1">
-            كعربون لتأكيد الحجز
+            {t("booking.summary.depositNote")}
           </p>
         </div>
         <div className="space-y-1.5 text-xs text-[#5A6A85] dark:text-[#9DB6D6]">
           <div className="flex items-center gap-2">
             <span>📱</span>
             <span>
-              رقم الحوالة:{" "}
+              {t("booking.summary.walletNumber")}:{" "}
               <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold" dir="ltr">٠١٠٠٤٦٥٥٧٨٣</span>
             </span>
           </div>
           <div className="flex items-center gap-2">
             <span>🏦</span>
             <span>
-              الشبكة: <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold">Vodafone Cash</span>
+              {t("booking.summary.network")}: <span className="text-[#0E2A56] dark:text-[#E8F0FB] font-bold">Vodafone Cash</span>
             </span>
           </div>
           <div className="flex items-center gap-2">
             <span>📅</span>
             <span>
-              آخر موعد:{" "}
+              {t("booking.summary.deadline")}:{" "}
               <span className="text-amber-600 dark:text-amber-400 font-bold">{deadlineStr}</span>
             </span>
           </div>
         </div>
         <div className="flex gap-2 bg-red-500/10 border border-red-500/20 rounded-xl p-2.5 text-xs text-red-400">
           <span>⚠️</span>
-          <span>
-            سيتم إلغاء الحجز تلقائياً في حال عدم التحويل خلال المدة المحددة.
-          </span>
+          <span>{t("booking.summary.cancelWarning")}</span>
         </div>
       </div>
     </div>
@@ -560,6 +543,8 @@ function BookingSummary({
 
 // ─── MAIN PAGE ────────────────────────────────────────────────
 export default function BookingPage() {
+  const { t, i18n } = useTranslation();
+  const isAr = isArabic(i18n.language);
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const preselectedId = searchParams.get("session");
@@ -603,7 +588,7 @@ export default function BookingPage() {
       setStep(1); // نخطي خطوة اختيار الخدمة لأنها محددة مسبقاً
     } else if (!notifiedInvalidRef.current) {
       notifiedInvalidRef.current = true;
-      toast("الجلسة المطلوبة غير متوفرة حالياً — اختر من القائمة", "warning");
+      toast(t("booking.invalidSessionToast"), "warning");
     }
     // إزالة الباراميتر من الرابط حتى لا يتكرر التخطي عند إعادة التحميل
     if (searchParams.get("session")) {
@@ -630,13 +615,12 @@ export default function BookingPage() {
 
   // ── التحقق من الخطوة الحالية: رسالة واضحة تُعرض في التوستر ──
   const stepValidation = (): string | null => {
-    if (step === 0 && !selectedSession) return "اختر الخدمة أولاً للتقدم";
-    if (step === 1 && !selectedSlot)
-      return "حدد الموعد أولاً — اختر تاريخاً ثم وقتاً متاحاً";
+    if (step === 0 && !selectedSession) return t("booking.validation.service");
+    if (step === 1 && !selectedSlot) return t("booking.validation.slot");
     if (step === 2) {
-      if (!medForm.gender) return "أكمل بياناتك: اختر الجنس (ذكر / أنثى) أولاً";
+      if (!medForm.gender) return t("booking.validation.gender");
       if (sessionCategory === "rehab" && !medForm.rehab_timing)
-        return "جلسات التأهيل تحتاج تحديد النوع: قبل العملية أم بعدها";
+        return t("booking.validation.rehabTiming");
     }
     return null;
   };
@@ -647,7 +631,7 @@ export default function BookingPage() {
       toast(msg, "error");
       return;
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    setStep((s) => Math.min(s + 1, steps.length - 1));
   };
 
   const handleBack = () => setStep((s) => Math.max(s - 1, 0));
@@ -677,7 +661,7 @@ export default function BookingPage() {
         rehab_timing: medForm.rehab_timing || undefined,
         blood_thinner: medForm.blood_thinner,
       });
-      toast("تم إنشاء حجزك بنجاح 🎉", "success");
+      toast(t("booking.createdToast"), "success");
       setStep(3);
     } catch (err) {
       toast(extractError(err), "error");
@@ -692,10 +676,11 @@ export default function BookingPage() {
     setMedForm(EMPTY_MED_FORM);
   };
 
+  const steps = t("booking.steps", { returnObjects: true }) as string[];
   const stepTitles = [
-    "اختر الخدمة",
-    "حدد الموعد",
-    "بياناتك والتأكيد",
+    t("booking.titles.service"),
+    t("booking.titles.slot"),
+    t("booking.titles.details"),
   ];
 
   if (step === 3) {
@@ -737,17 +722,17 @@ export default function BookingPage() {
                   {stepTitles[step]}
                 </h1>
                 <p className="text-xs text-[#5A6A85] dark:text-[#9DB6D6] mt-0.5">
-                  الخطوة {step + 1} من {STEPS.length}
+                  {t("booking.stepOf", { current: step + 1, total: steps.length })}
                 </p>
               </div>
             </div>
             <div className="h-1 bg-[#E6EDF7] dark:bg-[#13305A] rounded-full mt-4 mb-1 overflow-hidden">
               <div
                 className="h-full bg-gradient-to-l from-[#184890] to-[#3A77B5] rounded-full transition-all duration-500"
-                style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+                style={{ width: `${((step + 1) / steps.length) * 100}%` }}
               />
             </div>
-            <StepIndicator steps={[...STEPS]} current={step} />
+            <StepIndicator steps={[...steps]} current={step} />
           </div>
 
           {/* Body */}
@@ -760,7 +745,7 @@ export default function BookingPage() {
                   onClick={fetchSessions}
                   className="text-xs underline hover:no-underline flex-shrink-0"
                 >
-                  إعادة المحاولة
+                  {t("booking.slots.retry")}
                 </button>
               </div>
             )}
@@ -807,7 +792,7 @@ export default function BookingPage() {
                   category={sessionCategory}
                 />
                 <div className="pt-1">
-                  <SectionLabel>أكمل بياناتك الصحية ثم أكّد الحجز</SectionLabel>
+                  <SectionLabel>{t("booking.completeData")}</SectionLabel>
                 </div>
                 <MedicalFormStep
                   form={medForm}
@@ -831,7 +816,7 @@ export default function BookingPage() {
                       : "bg-[#F2F7FC] dark:bg-[#0F2E5C] text-[#6B7F9E] dark:text-[#7A93B8] cursor-not-allowed border border-[#DEE9F5] dark:border-[#143C75]"
                   }`}
               >
-                التالي ←
+                {t("booking.next")}
               </button>
             ) : (
               <button
@@ -842,10 +827,10 @@ export default function BookingPage() {
                 {submitting ? (
                   <>
                     <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                    جارٍ الحجز...
+                    {t("booking.submitting")}
                   </>
                 ) : (
-                  "✓ تأكيد الحجز"
+                  t("booking.confirm")
                 )}
               </button>
             )}
@@ -859,7 +844,7 @@ export default function BookingPage() {
               {sessionCategory === "rehab" ? "🦾" : "💆"}
             </span>
             <span className="font-semibold text-[#0E2A56] dark:text-[#E8F0FB]">
-              {selectedSession.name_ar}
+              {(isAr ? selectedSession.name_ar : selectedSession.name) || selectedSession.name_ar}
             </span>
             {selectedDate && (
               <>
