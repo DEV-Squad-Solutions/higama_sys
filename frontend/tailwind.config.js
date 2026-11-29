@@ -51,7 +51,28 @@ export default {
         page: "#EFF4FA",       // خلفية الموقع الفاتحة
       },
       fontFamily: {
-        display: ["Cairo", "Tajawal", "sans-serif"],
+        sans: [
+          "Tajawal",
+          "Cairo",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
+          "Roboto",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif",
+        ],
+        display: [
+          "Cairo",
+          "Tajawal",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "Segoe UI",
+          "Roboto",
+          "Helvetica Neue",
+          "Arial",
+          "sans-serif",
+        ],
       },
       boxShadow: {
         card: "0 8px 30px rgba(15, 46, 92, 0.10)",
