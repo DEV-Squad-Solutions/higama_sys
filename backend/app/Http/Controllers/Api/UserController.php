@@ -12,7 +12,12 @@ class UserController extends Controller
 {
     public function index()
     {
-        return response()->json(User::latest()->paginate(20));
+        // projection: الأدمن بيعرض الأعمدة دي بس في القايمة
+        return response()->json(
+            User::select(['id', 'name', 'email', 'phone', 'role', 'created_at', 'last_login_at'])
+                ->latest()
+                ->paginate(20)
+        );
     }
     public function me(Request $request)
     {

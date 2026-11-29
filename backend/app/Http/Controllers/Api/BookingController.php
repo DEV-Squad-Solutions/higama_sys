@@ -34,7 +34,12 @@ class BookingController extends Controller
     // ── GET /api/my-bookings ──────────────────────────────
     public function myBookings(Request $request): JsonResponse
     {
-        $bookings = Booking::with(['therapySession'])
+        $bookings = Booking::select([
+                'id', 'booking_ref', 'therapy_session_id',
+                'appointment_date', 'appointment_start', 'appointment_end',
+                'appointment_time', 'status', 'notes', 'created_at',
+            ])
+            ->with(['therapySession:id,name,name_ar,price,duration_minutes'])
             ->where('user_id', $request->user()->id)
             ->orderByDesc('appointment_date')
             ->orderByDesc('appointment_time')
