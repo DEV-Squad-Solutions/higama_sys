@@ -143,7 +143,7 @@ export interface DashboardStats {
   totalRevenue: number;
 }
 
-export type AdminView = "overview" | "bookings" | "users" | "sessions" | "slots"| "consultations";
+export type AdminView = "overview" | "bookings" | "users" | "sessions" | "slots" | "schedule" | "consultations" | "reports";
 // src/types/index.ts
 
 // ─── Auth ────────────────────────────────────────────────────
