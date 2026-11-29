@@ -24,6 +24,19 @@ export default {
     ctaBook: "Book now",
     ctaCall: "Contact us",
   },
+  services: {
+    title: "Our services",
+    subtitle: "Pick your session and book in a minute",
+    loadError: "Services could not be loaded right now",
+    errorTitle: "Something went wrong",
+    retry: "Try again",
+    emptyTitle: "No services available right now",
+    emptyHint: "Please check back later or contact us.",
+    fallbackName: "Treatment session",
+    fallbackDesc: "A specialized treatment session to improve health and mobility.",
+    minutes: "min",
+    bookNow: "Book now",
+  },
   footer: {
     about:
       "A center specialized in hijama, therapeutic massage, and injury rehabilitation, combining traditional expertise with a modern scientific approach.",
