@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { authService } from "../services/auth.service";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { useTranslation } from "react-i18next";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -12,13 +13,14 @@ const Login = () => {
 
   const navigate = useNavigate();
   const { login } = useAuth();
+  const { t } = useTranslation();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
     if (!email || !password) {
-      setError("من فضلك املأ جميع الحقول");
+      setError(t("auth.fillAll"));
       return;
     }
 
@@ -38,7 +40,7 @@ const Login = () => {
     } catch (err: any) {
       const message =
         err?.response?.data?.message ||
-        "حدث خطأ أثناء تسجيل الدخول";
+        t("auth.loginError");
 
       setError(message);
     } finally {
@@ -58,7 +60,7 @@ const Login = () => {
             </span>
           </h1>
           <p className="text-sm text-[#5A6A85] dark:text-[#9DB6D6] mt-1">
-            تسجيل الدخول إلى حسابك
+            {t("auth.loginTitle")}
           </p>
         </div>
 
@@ -69,7 +71,7 @@ const Login = () => {
           {/* Email */}
           <input
             type="email"
-            placeholder="البريد الإلكتروني"
+            placeholder={t("auth.email")}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="er-field mb-3"
@@ -78,7 +80,7 @@ const Login = () => {
           {/* Password */}
           <input
             type="password"
-            placeholder="كلمة المرور"
+            placeholder={t("auth.password")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="er-field mb-3"
@@ -101,17 +103,17 @@ const Login = () => {
               <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
             )}
 
-            {loading ? "جاري تسجيل الدخول..." : "تسجيل الدخول"}
+            {loading ? t("auth.loggingIn") : t("nav.login")}
           </button>
 
           {/* REGISTER LINK */}
           <p className="text-center mt-4 text-sm text-[#5A6A85] dark:text-[#9DB6D6]">
-            ليس لديك حساب؟{" "}
+            {t("auth.noAccount")}{" "}
             <Link
               to="/register"
               className="text-[#184890] dark:text-[#6E9CD2] font-semibold hover:underline"
             >
-              إنشاء حساب
+              {t("nav.register")}
             </Link>
           </p>
         </form>
