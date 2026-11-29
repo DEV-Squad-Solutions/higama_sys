@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Menu, X, Moon, Sun, User, LogOut } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/AuthContext";
+import LanguageSwitcher from "./LanguageSwitcher";
 import wLogo from "../../assets/wLogo.webp";
 
 const Navbar: React.FC = () => {
@@ -10,11 +12,12 @@ const Navbar: React.FC = () => {
   const [active, setActive] = useState("#home");
 
   const { user, isAuth, logout } = useAuth();
+  const { t } = useTranslation();
 
   const links = [
-    { label: "الرئيسية", href: "#home" },
-    { label: "الخدمات", href: "#services" },
-    { label: "استشارة", href: "#consultation" },
+    { label: t("nav.home"), href: "#home" },
+    { label: t("nav.services"), href: "#services" },
+    { label: t("nav.consultation"), href: "#consultation" },
   ];
 
   useEffect(() => {
@@ -84,11 +87,13 @@ const Navbar: React.FC = () => {
             {/* THEME */}
             <button
               onClick={toggleDarkMode}
-              aria-label="تبديل الوضع الليلي"
+              aria-label={t("nav.toggleTheme")}
               className="p-2 rounded-lg border border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#184890] dark:hover:text-[#6E9CD2] hover:border-[#3A77B5]/50 transition-colors"
             >
               {darkMode ? <Sun size={18} /> : <Moon size={18} />}
             </button>
+
+            <LanguageSwitcher />
 
             {/* AUTH SECTION */}
             {!isAuth ? (
@@ -97,14 +102,14 @@ const Navbar: React.FC = () => {
                   to="/login"
                   className="px-4 py-2 rounded-lg border border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] hover:text-[#184890] dark:hover:text-[#6E9CD2] hover:border-[#3A77B5]/50 transition-colors"
                 >
-                  تسجيل الدخول
+                  {t("nav.login")}
                 </Link>
 
                 <Link
                   to="/register"
                   className="px-4 py-2 rounded-lg bg-gradient-to-l from-[#184890] to-[#3A77B5] text-white font-semibold shadow-md shadow-[#184890]/25 hover:-translate-y-0.5 transition-all"
                 >
-                  إنشاء حساب
+                  {t("nav.register")}
                 </Link>
               </>
             ) : (
@@ -122,7 +127,7 @@ const Navbar: React.FC = () => {
                   className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-500 text-white font-semibold hover:bg-red-600 transition-colors"
                 >
                   <LogOut size={16} />
-                  خروج
+                  {t("nav.logout")}
                 </button>
               </div>
             )}
@@ -130,11 +135,13 @@ const Navbar: React.FC = () => {
 
           {/* MOBILE BUTTONS */}
           <div className="md:hidden flex items-center gap-3 text-[#5A6A85] dark:text-[#9DB6D6]">
-            <button onClick={toggleDarkMode} aria-label="تبديل الوضع الليلي">
+            <LanguageSwitcher />
+
+            <button onClick={toggleDarkMode} aria-label={t("nav.toggleTheme")}>
               {darkMode ? <Sun /> : <Moon />}
             </button>
 
-            <button onClick={() => setIsOpen(!isOpen)} aria-label="القائمة">
+            <button onClick={() => setIsOpen(!isOpen)} aria-label={t("nav.menu")}>
               {isOpen ? <X /> : <Menu />}
             </button>
           </div>
@@ -165,14 +172,14 @@ const Navbar: React.FC = () => {
                   to="/login"
                   className="px-4 py-2 border border-[#DEE9F5] dark:border-[#143C75] text-[#5A6A85] dark:text-[#9DB6D6] rounded-lg text-center"
                 >
-                  تسجيل الدخول
+                  {t("nav.login")}
                 </Link>
 
                 <Link
                   to="/register"
                   className="px-4 py-2 bg-gradient-to-l from-[#184890] to-[#3A77B5] text-white font-semibold rounded-lg text-center"
                 >
-                  إنشاء حساب
+                  {t("nav.register")}
                 </Link>
               </>
             ) : (
@@ -181,14 +188,14 @@ const Navbar: React.FC = () => {
                   to="/profile"
                   className="px-4 py-2 bg-[#F2F7FC] dark:bg-[#0F2E5C] border border-[#DEE9F5] dark:border-[#143C75] text-[#0E2A56] dark:text-[#E8F0FB] rounded-lg text-center"
                 >
-                  حسابي - {user?.name?.slice(0, 10)}
+                  {t("nav.myAccount")} - {user?.name?.slice(0, 10)}
                 </Link>
 
                 <button
                   onClick={logout}
                   className="px-4 py-2 bg-red-500 text-white rounded-lg"
                 >
-                  تسجيل الخروج
+                  {t("nav.logoutLong")}
                 </button>
               </>
             )}
