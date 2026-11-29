@@ -161,6 +161,16 @@ $request->merge([
             'notes'  => 'nullable|string|max:500',
         ]);
 
+        // العميل يقدر يلغي حجزه فقط - تغيير الحالة لأي قيمة تانية للأدمن بس
+        if (!$request->user()->isAdmin() && isset($data['status'])) {
+            if ($data['status'] !== 'cancelled') {
+                return response()->json(['message' => 'غير مصرح بتغيير حالة الحجز'], 403);
+            }
+            if (!in_array($booking->status, ['pending', 'confirmed'])) {
+                return response()->json(['message' => 'لا يمكن إلغاء هذا الحجز'], 422);
+            }
+        }
+
         $booking->update($data);
         return response()->json($booking->load('therapySession'));
     }
@@ -190,14 +200,4 @@ $request->merge([
             abort(403, 'غير مصرح');
         }
     }
-   public function shows(Booking $booking)
-{
-    return response()->json(
-        $booking->load([
-            'user',
-            'therapySession'
-        ])
-    );
-}
-
 }
