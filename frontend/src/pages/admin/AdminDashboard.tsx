@@ -4,6 +4,7 @@ import { Navigate, useNavigate, Link } from "react-router-dom";
 import api, { extractError } from "../../api/axios";
 import type { Booking, BookingStatus, User, TherapySession } from "../../types";
 import { authService } from "../../services/api";
+import ReportsView from "./reports/ReportsView";
 
 // ─── Types ────────────────────────────────────────────────────
 type AdminView =
@@ -12,7 +13,8 @@ type AdminView =
   | "users"
   | "sessions"
   | "schedule"
-  | "consultations";
+  | "consultations"
+  | "reports";
 
 interface WorkSchedule {
   id?: number;
@@ -86,6 +88,7 @@ const NAV: { id: AdminView; label: string; icon: string }[] = [
   { id: "users", label: "عملاء", icon: "👥" },
   { id: "sessions", label: "خدمات", icon: "🏥" },
   { id: "schedule", label: "جدول", icon: "🗓" },
+  { id: "reports", label: "تقارير", icon: "📈" },
 ];
 
 // ─── Tiny UI helpers ──────────────────────────────────────────
@@ -2285,6 +2288,7 @@ export default function AdminDashboard() {
             />
           )}
           {view === "schedule" && <ScheduleView toast={showToast} />}
+          {view === "reports" && <ReportsView />}
           {view === "consultations" && (
             <ConsultationsView
               consultations={consultations}

@@ -9,6 +9,7 @@ const NAV_ITEMS: { id: AdminView; label: string; icon: string }[] = [
   { id: "users", label: "المستخدمون", icon: "👥" },
   { id: "sessions", label: "الخدمات", icon: "🏥" },
   { id: "slots", label: "المواعيد", icon: "🕐" },
+  { id: "reports", label: "التقارير", icon: "📈" },
 ];
 
 interface SidebarProps {

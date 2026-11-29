@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\ConsultationController;
 use App\Http\Controllers\Api\WorkScheduleController;
 use App\Http\Controllers\Api\ScheduleController;
+use App\Http\Controllers\Api\ReportController;
 
 
 Route::get('/user', function (Request $request) {
@@ -74,6 +75,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/users/{user}', [UserController::class, 'show']);
         Route::delete('/users/{user}', [UserController::class, 'deleteUser']);
         Route::get('/admin/bookings/{booking}', [BookingController::class, 'show']);
+
+        // Reports & Analytics (admin only)
+        Route::prefix('admin/reports')->group(function () {
+            Route::get('/overview',         [ReportController::class, 'overview']);
+            Route::get('/bookings',         [ReportController::class, 'bookings']);
+            Route::get('/bookings/export',  [ReportController::class, 'bookingsExport']);
+        });
 
         Route::patch('/work-schedules/{id}/toggle', [WorkScheduleController::class, 'toggle']);
 
