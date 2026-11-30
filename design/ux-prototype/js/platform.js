@@ -25,7 +25,7 @@ const PLAT = (() => {
     const list = COMPANIES.map((c) => { const o = owner(c.id); const cur = c.id === CO_ID; return `<article class="card co-row ${cur ? "cur" : ""}"><div class="co-mark">${mark(c, 52)}</div>
       <div class="co-id"><b dir="ltr">${esc(c.nameEn)}</b><div class="meta"><span class="co-sw" style="background:${esc(c.color || "#0B7A83")}" aria-label="لون الشركة"></span>${c.sample ? `<span class="tag mute">نموذج</span>` : ""}${cur ? `<span class="tag ok">${ic("eye")} معروضة دلوقتي</span>` : ""}</div>
       <div class="meta"><span>${ic("hand-holding-heart")} ${X.num(countOf(c.id, "er-services-v1"))} خدمة</span><span>${ic("user-gear")} ${o ? esc(o.name) : "مفيش أدمن"}</span></div></div>
-      <div class="row co-act"><button class="btn sm sec" data-plat="open" data-v="${c.id}">${ic("arrow-up-right-from-square")}الموقع</button><button class="btn sm" data-plat="manage" data-v="${c.id}">${ic("gear")}إدارة</button></div></article>`; }).join("");
+      <div class="row co-act"><button class="btn sm sec" data-plat="addadmin" data-v="${c.id}">${ic("user-plus")}إضافة أدمن</button><button class="btn sm sec" data-plat="open" data-v="${c.id}">${ic("arrow-up-right-from-square")}الموقع</button><button class="btn sm" data-plat="manage" data-v="${c.id}">${ic("gear")}إدارة</button></div></article>`; }).join("");
     const form = f ? `<div class="card comp co-form"><div class="row" style="justify-content:space-between"><h3>مركز جديد</h3><button class="btn sm ghost" data-plat="cancel">${ic("xmark")}إلغاء</button></div>
       ${fld("co-n", "اسم المركز (English)", `<input id="co-n" class="inp" dir="ltr" data-plat-f="nameEn" value="${esc(f.nameEn)}" maxlength="40" placeholder="e.g. CAIRO PHYSIO">`, e.nameEn)}
       <div class="cgrid2">${fld("co-c", "لون الهوية", `<input id="co-c" type="color" class="inp" data-plat-f="color" value="${esc(f.color)}" style="padding:4px;height:48px">`, e.color, "بيتحول لباقي ألوان الموقع تلقائي.")}
@@ -73,6 +73,7 @@ const PLAT = (() => {
         COMPANIES.push({ id, nameEn: f.nameEn.trim(), color: f.color, logo: f.logo || "" }); saveCompanies();
         USERS.push({ id: "u" + Date.now().toString(36), name: f.ownerName.trim(), email: f.ownerEmail.trim(), role: "admin", co: id }); saveUsers();
         P.form = null; X.render(); X.toast("اتضاف المركز وصاحبه. صاحب المركز يقدر يكمل بياناته"); break; }
+      case "addadmin": P.uform = Object.assign(blankU(), { role: "admin", co: v }); P.uerrs = {}; location.hash = "#/admin/users"; X.render(); break;
       case "unew": P.uform = blankU(); P.uerrs = {}; X.render(); break;
       case "ucancel": P.uform = null; X.render(); break;
       case "usave": {

@@ -1,6 +1,7 @@
 /* i18n: English UI layer. Arabic is the source text; in EN mode every rendered
    Arabic string is replaced from this dictionary (exact match first, then phrases). */
 const I18N = {
+"إضافة أدمن":"Add admin",
 "،": ",",
 "، اسحب أو استخدم الأسهم": ", drag or use the arrows",
 "، حتى ٢ ميجا، مربع ويفضل ٥١٢": ", up to 2 MB, square, 512 recommended",
