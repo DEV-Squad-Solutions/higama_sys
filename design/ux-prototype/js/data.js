@@ -177,6 +177,7 @@ const USERS_DEFAULT = [
   { id: "u1", name: "أحمد طاهر", email: "ahmed@example.com", role: "super", co: "*", sample: true },
   { id: "u2", name: "مدير الشراوي", email: "admin.er@example.com", role: "admin", co: "er", sample: true },
   { id: "u3", name: "مدير النيل", email: "admin.nile@example.com", role: "admin", co: "nile", sample: true },
+  { id: "u6", name: "موظف الشراوي", email: "staff.er@example.com", role: "staff", co: "er", perms: ["services", "gallery"], sample: true },
   { id: "u4", name: "عميل الشراوي", email: "client.er@example.com", role: "user", co: "er", sample: true },
   { id: "u5", name: "عميل النيل", email: "client.nile@example.com", role: "user", co: "nile", sample: true },
 ];
@@ -184,6 +185,10 @@ const USERS = (() => { const v = LS.get("er-users-v1", null); return Array.isArr
 const saveUsers = () => LS.set("er-users-v1", USERS);
 const PERSONA = USERS.find((u) => u.id === localStorage.getItem("er-persona")) || USERS[0];
 const ROLE = PERSONA.role;
+const PERMS = [["settings", "building", "بيانات المركز والمواعيد والموقع"], ["services", "hand-holding-heart", "الخدمات"], ["works", "briefcase", "سابقة الأعمال"], ["gallery", "images", "معرض الأعمال"], ["users", "users", "إدارة المستخدمين"]];
+const TAB_PERM = { info: "settings", contact: "settings", hours: "settings", location: "settings", services: "services", works: "works", gallery: "gallery", users: "users" };
+const canPerm = (k) => ROLE === "super" || ROLE === "admin" || (ROLE === "staff" && Array.isArray(PERSONA.perms) && PERSONA.perms.includes(k));
+const canTab = (t) => canPerm(TAB_PERM[t]);
 const CO_ID = (() => { const w = ROLE === "super" ? localStorage.getItem("er-co") : PERSONA.co; return COMPANIES.some((c) => c.id === w) ? w : COMPANIES[0].id; })();
 const CO = COMPANIES.find((c) => c.id === CO_ID);
 const ck = (k) => (CO_ID === "er" ? k : k + ":" + CO_ID);
@@ -227,6 +232,7 @@ const THEMES = [
 ];
 const themeOf = (hex) => THEMES.find((t) => t.hex.toUpperCase() === String(hex || "").toUpperCase()) || null;
 const ADMIN_THEME = (() => { const id = localStorage.getItem("er-admin-theme"); return THEMES.find((t) => t.id === id) || THEMES[0]; })();
+const ADM_LAYOUT = localStorage.getItem("er-admin-layout") === "top" ? "top" : "side";
 const BRAND_VARS = ["--primary", "--focus", "--cta", "--cta-hover", "--accent-hover", "--green", "--lime", "--accent-soft"];
 function applyBrand(h) {
   const r = document.documentElement.style;

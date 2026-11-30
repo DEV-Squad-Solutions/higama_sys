@@ -2,7 +2,7 @@
 const ADMIN = (() => {
   let X; // السياق من app.js
   const T = { info: ["building", "بيانات المركز"], contact: ["phone", "التواصل"], hours: ["clock", "مواعيد العمل"], location: ["map-location-dot", "الموقع والفروع"], gallery: ["images", "معرض الأعمال"], services: ["hand-holding-heart", "الخدمات"], works: ["briefcase", "سابقة الأعمال"], users: ["users", "المستخدمون"] };
-  const TABS = () => Object.keys(T);
+  const TABS = () => Object.keys(T).filter((k) => canTab(k));
   const A = { tab: "info", draft: null, errors: {}, showErr: false, saved: null, edit: null, map: null, dirtyTick: 0 };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const dirty = () => JSON.stringify(A.draft) !== JSON.stringify(X.S.clinic);
@@ -103,9 +103,10 @@ const ADMIN = (() => {
 
   /* ───── الصفحة ───── */
   function render(r) {
-    if (ROLE === "user") return `<div class="wrap">${PLAT.gate()}</div>`;
+    if (ROLE === "user" || !PERSONA) return `<div class="wrap">${PLAT.gate()}</div>`;
     if (!A.draft) { A.draft = clone(X.S.clinic); A.errors = {}; }
-    A.tab = TABS().includes(r.parts[1]) ? r.parts[1] : "info";
+    if (!TABS().length) return `<div class="wrap">${X.stateBox("err", "lock", "مفيش صلاحيات متاحة ليك", "اطلب من صاحب المركز يديك صلاحيات.", `<a class="btn" href="#/profile">${ic("id-card")}ملفي</a>`)}</div>`;
+    A.tab = TABS().includes(r.parts[1]) ? r.parts[1] : TABS()[0];
     const st = r.params.get("state");
     A.errors = validate(A.draft);
     const isG = ["gallery", "services", "works", "users"].includes(A.tab);
@@ -113,7 +114,7 @@ const ADMIN = (() => {
     const d = dirty(), nerr = Object.keys(A.errors).length;
     const nav = [["overview", "chart-pie", "نظرة عامة"], ["bookings", "calendar-days", "الحجوزات"], ["consultations", "user-doctor", "الاستشارات"], ["users", "users", "العملاء"], ["schedule", "clock", "الجدول"], ["reports", "chart-line", "التقارير"]];
     return `<div class="adm"><aside class="adm-side">${ROLE === "super" ? `<a class="ni back-plat" href="#/platform">${ic("arrow-right")}<span>لوحة المنصة</span></a>` : ""}<div class="alogo">${X.logoMark(X.S.clinic, 40)}<div><b dir="ltr">${X.esc(X.S.clinic.nameEn)}</b><small>لوحة التحكم</small></div></div>
-      <nav>${nav.map(([k, i, l]) => `<span class="ni dis" title="موجودة في لوحة الأدمن الحالية">${ic(i)}<span>${l}</span></span>`).join("")}<a class="ni ${isG ? "" : "on"}" href="#/admin/info" ${isG ? "" : 'aria-current="page"'}>${ic("gear")}<span>إعدادات المركز</span></a><a class="ni ${A.tab === "services" ? "on" : ""}" href="#/admin/services" ${A.tab === "services" ? 'aria-current="page"' : ""}>${ic("hand-holding-heart")}<span>الخدمات</span></a><a class="ni ${A.tab === "works" ? "on" : ""}" href="#/admin/works" ${A.tab === "works" ? 'aria-current="page"' : ""}>${ic("briefcase")}<span>سابقة الأعمال</span></a><a class="ni ${A.tab === "gallery" ? "on" : ""}" href="#/admin/gallery" ${A.tab === "gallery" ? 'aria-current="page"' : ""}>${ic("images")}<span>معرض الأعمال</span></a><a class="ni ${A.tab === "users" ? "on" : ""}" href="#/admin/users" ${A.tab === "users" ? 'aria-current="page"' : ""}>${ic("users")}<span>المستخدمون</span></a>${ROLE === "super" ? `<a class="ni ${A.tab === "companies" ? "on" : ""}" href="#/admin/companies" ${A.tab === "companies" ? 'aria-current="page"' : ""}>${ic("city")}<span>الشركات</span></a>` : ""}</nav>
+      <nav>${nav.map(([k, i, l]) => `<span class="ni dis" title="موجودة في لوحة الأدمن الحالية">${ic(i)}<span>${l}</span></span>`).join("")}${canTab("info") ? `<a class="ni ${isG ? "" : "on"}" href="#/admin/info" ${isG ? "" : 'aria-current="page"'}>${ic("gear")}<span>إعدادات المركز</span></a>` : ""}${canTab("services") ? `<a class="ni ${A.tab === "services" ? "on" : ""}" href="#/admin/services" ${A.tab === "services" ? 'aria-current="page"' : ""}>${ic("hand-holding-heart")}<span>الخدمات</span></a>` : ""}${canTab("works") ? `<a class="ni ${A.tab === "works" ? "on" : ""}" href="#/admin/works" ${A.tab === "works" ? 'aria-current="page"' : ""}>${ic("briefcase")}<span>سابقة الأعمال</span></a>` : ""}${canTab("gallery") ? `<a class="ni ${A.tab === "gallery" ? "on" : ""}" href="#/admin/gallery" ${A.tab === "gallery" ? 'aria-current="page"' : ""}>${ic("images")}<span>معرض الأعمال</span></a>` : ""}${canTab("users") ? `<a class="ni ${A.tab === "users" ? "on" : ""}" href="#/admin/users" ${A.tab === "users" ? 'aria-current="page"' : ""}>${ic("users")}<span>المستخدمون</span></a>` : ""}${ROLE === "super" ? `<a class="ni ${A.tab === "companies" ? "on" : ""}" href="#/admin/companies" ${A.tab === "companies" ? 'aria-current="page"' : ""}>${ic("city")}<span>الشركات</span></a>` : ""}</nav>
       ${PLAT.personaBox()}
       <a class="ni" href="#/" style="margin-top:auto">${ic("arrow-up-right-from-square")}<span>عرض الموقع</span></a></aside>
     <div class="adm-main"><header class="adm-top"><div>${A.tab === "users" ? `<h1>مستخدمو المركز</h1><p class="muted">أدمن ومستخدمو هذا المركز بس.</p>` : A.tab === "works" ? `<h1>سابقة الأعمال</h1><p class="muted">ضيف مشاريعك وجهاتك وفعالياتك السابقة. بتظهر في الصفحة الرئيسية وصفحة «سابقة الأعمال».</p>` : A.tab === "services" ? `<h1>الخدمات</h1><p class="muted">ضيف أو عدّل أو احذف خدمة، واختار الأيقونة. التغيير بيظهر في الموقع وصفحة الحجز.</p>` : A.tab === "gallery" ? `<h1>معرض الأعمال</h1><p class="muted">البوستات اللي بتظهر في الموقع. لازم موافقة صاحب الصورة قبل النشر.</p>` : `<h1>إعدادات المركز</h1><p class="muted">كل اللي بتغيّره هنا بيظهر مباشرة في الموقع: الهيدر، الفوتر، قسم التواصل، الخريطة، و«من نحن».</p>`}</div><a class="btn sm ghost adm-view" href="#/">${ic("arrow-up-right-from-square")}الموقع</a></header>
