@@ -1,3 +1,4 @@
+import Icon from "../ui/Icon";
 import { useState, useEffect } from "react";
 import api, { extractError } from "../../api/axios";
 import { DAYS_AR } from "./adminTypes";
@@ -118,7 +119,7 @@ export default function ScheduleView({
 
       <div className="bg-white border border-line rounded-2xl p-4 sm:p-6">
         <h3 className="text-sm font-bold text-ink mb-4">
-          📆 أوقات العمل الأسبوعية
+          <Icon name="bookings" /> أوقات العمل الأسبوعية
         </h3>
         <div className="space-y-2.5">
           {schedule.map((day) => (
@@ -261,14 +262,14 @@ export default function ScheduleView({
               حفظ...
             </>
           ) : (
-            "💾 حفظ الجدول"
+            <><Icon name="save" /> حفظ الجدول</>
           )}
         </button>
       </div>
 
       <div className="bg-white border border-line rounded-2xl p-4 sm:p-6">
         <h3 className="text-sm font-bold text-ink mb-4">
-          👁️ معاينة مواعيد يوم
+          <Icon name="view" /> معاينة مواعيد يوم
         </h3>
         <div className="flex items-center gap-3 mb-4">
           <input
@@ -322,7 +323,7 @@ export default function ScheduleView({
 
       <div className="bg-white border border-line rounded-2xl p-4 sm:p-6">
         <h3 className="text-sm font-bold text-ink mb-4">
-          🚫 تعطيل وقت أو يوم
+          <Icon name="cancel" /> تعطيل وقت أو يوم
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
           {[
@@ -356,7 +357,7 @@ export default function ScheduleView({
           disabled={blocking || !blockDate}
           className="px-5 py-2.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 font-bold text-sm"
         >
-          🚫 تعطيل
+          <Icon name="cancel" /> تعطيل
         </button>
         {blocked.length > 0 && (
           <div className="space-y-2 mt-4">
@@ -366,7 +367,7 @@ export default function ScheduleView({
                 className="flex items-center justify-between bg-red-500/8 border border-red-500/15 rounded-xl px-3 py-2.5"
               >
                 <div className="text-xs text-gray-500">
-                  {b.date} {b.start_time && `⏰ ${b.start_time}`}
+                  {b.date} {b.start_time && ` ${b.start_time}`}
                   {b.reason && (
                     <span className="text-gray-600"> — {b.reason}</span>
                   )}

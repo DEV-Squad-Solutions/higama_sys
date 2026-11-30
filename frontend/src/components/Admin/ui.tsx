@@ -1,3 +1,4 @@
+import Icon from "../ui/Icon";
 import { useEffect, useRef, useState } from "react";
 import type { BookingStatus } from "../../types";
 import { STATUS_CFG } from "./adminTypes";
@@ -48,7 +49,7 @@ export function Toast({ msg, type }: { msg: string; type: "ok" | "err" }) {
       }
     `}
     >
-      {type === "ok" ? "✅ " : "⚠️ "}
+      {type === "ok" ? <><Icon name="confirmed" /> </> : <><Icon name="warning" /> </>}
       {msg}
     </div>
   );
@@ -66,7 +67,7 @@ export function ConfirmDialog({ title, body, onConfirm, onCancel }: ConfirmProps
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
       <div className="w-full max-w-sm bg-white border border-linestrong rounded-3xl p-6 shadow-2xl animate-[fadeDown_.25s_ease]">
         <div className="text-center mb-5">
-          <div className="text-4xl mb-3">⚠️</div>
+          <div className="text-4xl mb-3"><Icon name="warning" /></div>
           <h3 className="text-base font-black text-ink mb-1">{title}</h3>
           <p className="text-sm text-gray-400 leading-relaxed">{body}</p>
         </div>

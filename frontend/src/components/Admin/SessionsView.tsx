@@ -1,3 +1,4 @@
+import Icon from "../ui/Icon";
 import { useState } from "react";
 import type { TherapySession } from "../../types";
 import { Skeleton, ConfirmDialog } from "./ui";
@@ -278,7 +279,7 @@ export default function SessionsView({
                 : "bg-emerald-500/15 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/25"
             }`}
         >
-          {showAdd ? "✕ إغلاق" : "+ إضافة خدمة"}
+          {showAdd ? <><Icon name="close" /> إغلاق</> : "+ إضافة خدمة"}
         </button>
       </div>
 
@@ -289,7 +290,7 @@ export default function SessionsView({
         <div className="bg-white border border-emerald-500/20 rounded-2xl p-4 sm:p-6 animate-[fadeIn_.25s_ease] shadow-xl shadow-emerald-500/5">
           <div className="flex items-center gap-2 mb-5">
             <div className="w-7 h-7 rounded-lg bg-emerald-500/20 flex items-center justify-center text-sm">
-              ➕
+              <Icon name="plus" />
             </div>
             <h3 className="text-sm font-bold text-ink">خدمة جديدة</h3>
           </div>
@@ -328,7 +329,7 @@ export default function SessionsView({
                   جاري الحفظ...
                 </>
               ) : (
-                "💾 حفظ الخدمة"
+                <><Icon name="save" /> حفظ الخدمة</>
               )}
             </button>
           </div>
@@ -343,7 +344,7 @@ export default function SessionsView({
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-lg bg-blue-500/20 flex items-center justify-center text-sm">
-                ✏️
+                <Icon name="edit" />
               </div>
               <div>
                 <h3 className="text-sm font-bold text-ink">تعديل الخدمة</h3>
@@ -357,7 +358,7 @@ export default function SessionsView({
               }}
               className="w-7 h-7 rounded-lg bg-page border border-linestrong flex items-center justify-center text-gray-500 hover:text-ink hover:border-brand-200 transition-all text-xs"
             >
-              ✕
+              <Icon name="close" />
             </button>
           </div>
 
@@ -395,7 +396,7 @@ export default function SessionsView({
                   جاري الحفظ...
                 </>
               ) : (
-                "💾 حفظ التعديلات"
+                <><Icon name="save" /> حفظ التعديلات</>
               )}
             </button>
           </div>
@@ -415,7 +416,7 @@ export default function SessionsView({
         </div>
       ) : sessions.length === 0 ? (
         <div className="text-center py-16 bg-soft border border-line rounded-2xl">
-          <div className="text-4xl mb-3">🏥</div>
+          <div className="text-4xl mb-3"><Icon name="sessions" /></div>
           <p className="text-gray-400 text-sm font-semibold">
             لا توجد خدمات بعد
           </p>
@@ -497,7 +498,7 @@ export default function SessionsView({
                             : "bg-page border border-line text-gray-500 hover:text-blue-400 hover:border-blue-500/30"
                         }`}
                     >
-                      ✏️
+                      <Icon name="edit" />
                     </button>
 
                     {/* Delete */}
@@ -506,7 +507,7 @@ export default function SessionsView({
                       onClick={() => setConfirm(s.id)}
                       className="w-7 h-7 rounded-lg bg-page border border-line flex items-center justify-center text-sm text-gray-600 hover:text-red-400 hover:border-red-500/30 transition-all active:scale-90"
                     >
-                      🗑️
+                      <Icon name="trash" />
                     </button>
                   </div>
                 </div>
@@ -532,7 +533,7 @@ export default function SessionsView({
                         : "text-gray-500 bg-page border-linestrong"
                     }`}
                   >
-                    {s.is_active ? "✓ نشطة" : "معطلة"}
+                    {s.is_active ? <><Icon name="check" /> نشطة</> : "معطلة"}
                   </span>
                 </div>
               </div>

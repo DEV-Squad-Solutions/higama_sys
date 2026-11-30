@@ -1,3 +1,5 @@
+import Icon from "../ui/Icon";
+import type { IconName } from "../ui/Icon";
 import { useEffect, useRef, useState } from "react";
 import type { Booking } from "../../types";
 import { useCounter, Skeleton, Badge } from "./ui";
@@ -7,7 +9,7 @@ import type { AdminView, DashboardStats } from "./adminTypes";
 // 1. OVERVIEW
 // ──────────────────────────────────────────────────────────────
 export interface StatCardProps {
-  icon: string;
+  icon: IconName;
   label: string;
   target: number | string;
   color: string;
@@ -48,7 +50,7 @@ export function StatCard({
         className="w-10 h-10 rounded-xl flex items-center justify-center text-xl mb-3 transition-transform duration-300 group-hover:scale-110"
         style={{ background: `${color}18`, border: `1px solid ${color}30` }}
       >
-        {icon}
+        <Icon name={icon} />
       </div>
       <div
         className="text-2xl font-black mb-0.5 tabular-nums"
@@ -74,42 +76,42 @@ export default function OverviewView({
 }) {
   const cards = [
     {
-      icon: "📅",
+      icon: "bookings" as IconName,
       label: "إجمالي الحجوزات",
       target: stats.totalBookings,
       color: "#00C9A7",
       nav: "bookings" as AdminView,
     },
     {
-      icon: "⏳",
+      icon: "pending" as IconName,
       label: "قيد الانتظار",
       target: stats.pendingBookings,
       color: "#F5A623",
       nav: "bookings" as AdminView,
     },
     {
-      icon: "✅",
+      icon: "confirmed" as IconName,
       label: "مؤكدة",
       target: stats.confirmedBookings,
       color: "#3B82F6",
       nav: "bookings" as AdminView,
     },
     {
-      icon: "🏁",
+      icon: "done" as IconName,
       label: "مكتملة",
       target: stats.completedBookings,
       color: "#64748B",
       nav: "bookings" as AdminView,
     },
     {
-      icon: "👥",
+      icon: "users" as IconName,
       label: "العملاء",
       target: stats.totalUsers,
       color: "#A855F7",
       nav: "users" as AdminView,
     },
     {
-      icon: "💰",
+      icon: "revenue" as IconName,
       label: "الإيرادات",
       target: `${stats.totalRevenue.toLocaleString()}ج.م`,
       color: "#F5A623",

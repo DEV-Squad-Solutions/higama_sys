@@ -1,3 +1,4 @@
+import Icon from "../ui/Icon";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Booking, BookingStatus } from "../../types";
@@ -77,7 +78,7 @@ export default function BookingsView({
             onClick={handleBulk}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 font-bold text-xs hover:bg-red-500/25 transition-all active:scale-95 animate-[fadeIn_.2s_ease]"
           >
-            🗑️ حذف {selected.size} محدد
+            <Icon name="trash" /> حذف {selected.size} محدد
           </button>
         )}
       </div>
@@ -86,7 +87,7 @@ export default function BookingsView({
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="🔍 بحث بالاسم أو رقم الحجز..."
+          placeholder="بحث بالاسم أو رقم الحجز..."
           className="bg-white border border-linestrong rounded-xl px-4 py-2 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 w-full sm:w-56 transition-colors"
         />
         <div className="flex gap-2 flex-wrap">
@@ -220,7 +221,7 @@ export default function BookingsView({
                             onClick={() => setConfirm({ ids: [b.id] })}
                             className="text-xs text-gray-600 hover:text-red-400 transition-colors"
                           >
-                            🗑️
+                            <Icon name="trash" />
                           </button>
                         )}
                         |
@@ -229,7 +230,7 @@ export default function BookingsView({
                             to={`/admin/bookings/${b.id}`}
                             className="text-xs text-gray-600 hover:text-amber-400 transition-colors"
                           >
-                            👁️
+                            <Icon name="view" />
                           </Link>
                         }
                       </td>

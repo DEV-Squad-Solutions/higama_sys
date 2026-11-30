@@ -1,3 +1,4 @@
+import Icon from "../../components/ui/Icon";
 // src/pages/admin/BookingDetailsPage.tsx
 
 import { useEffect } from "react";
@@ -50,7 +51,7 @@ function formatMedicalList(value: any): string {
       const key = String(item).trim().toLowerCase();
       return medicalMap[key] || item;
     })
-    .map((text) => `✓ ${text}`)
+    .map((text) => ` ${text}`)
     .join("\n");
 }
 
@@ -127,7 +128,7 @@ export default function BookingDetailsPage() {
             {/* SESSION */}
             <div className="rounded-3xl bg-page border border-linestrong p-6">
               <h2 className="text-xl font-bold mb-5">
-                🏥 معلومات الجلسة
+                <Icon name="sessions" /> معلومات الجلسة
               </h2>
 
               <div className="grid md:grid-cols-2 gap-4">
@@ -149,7 +150,7 @@ export default function BookingDetailsPage() {
             {/* MEDICAL */}
             <div className="rounded-3xl bg-page border border-linestrong p-6">
   <h2 className="text-xl font-bold mb-5">
-    🩺 البيانات الطبية
+    <Icon name="consultations" /> البيانات الطبية
   </h2>
 
   <div className="grid md:grid-cols-2 gap-4 mb-6">
@@ -274,7 +275,7 @@ export default function BookingDetailsPage() {
 
             <div className="rounded-3xl bg-page border border-linestrong p-6">
               <h3 className="font-bold mb-4">
-                👤 بيانات العميل
+                <Icon name="user" /> بيانات العميل
               </h3>
 
               <div className="space-y-3">
