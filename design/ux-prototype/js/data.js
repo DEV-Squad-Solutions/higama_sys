@@ -121,7 +121,7 @@ const CLINIC_DEFAULT = {
   nameAr: "",
   tagline: "مركز الحجامة والاستشفاء المتكامل",
   taglineEn: "Integrated cupping and recovery center",
-  logo: "assets/logo-er-mark.webp",
+  logo: "assets/logo-er.webp",
   about: ABOUT_STATIC.about,
   aboutEn: "A specialist center offering integrated therapeutic services that combine modern methods with hands-on experience, from muscle and joint pain to sports injuries and athletic recovery programs.",
   footerTag: "حجامة تريّحك، وتعافٍ يرجّعك لحركتك",
