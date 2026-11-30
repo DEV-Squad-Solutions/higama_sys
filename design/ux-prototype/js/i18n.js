@@ -771,6 +771,10 @@ const I18N = {
 "اكتب رقم موبايل مصري صحيح (مثال: 01012345678)": "Enter a valid Egyptian mobile number (e.g. 01012345678)",
 "الرقم ده مسجل قبل كده. سجّل دخول.": "This number is already registered. Please sign in.",
 "الإيميل ده مسجل قبل كده. سجّل دخول.": "This email is already registered. Please sign in.",
+"القائمة": "Menu",
+"شكل التنقل": "Navigation style",
+"شريط أفقي": "Horizontal bar",
+"أقسام الإعدادات": "Settings sections",
 };
 (function () {
   if (typeof LANG === "undefined" || LANG !== "en") return;
