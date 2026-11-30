@@ -13,7 +13,10 @@ const GAL = (() => {
     { id: 7, type: "video", video: "assets/sample/demo.mp4", poster: "assets/sample/demo-poster.jpg", dur: 6, caption: "لقطة من جلسة الحجامة (فيديو نموذجي)", service: "cupping", desc: "فيديو تجريبي للتصميم فقط.", consent: true, pub: true },
     { id: 6, type: "one", img: sample(30, "نموذج"), caption: "حالة جديدة", service: "massage", desc: "", consent: false, pub: false },
   ];
-  const G = { items: seed(), up: [], lb: null, filter: "all", uid: 100, comp: null };
+  const KEY = "er-gallery-v1";
+  const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return Array.isArray(v) && v.length ? v : null; } catch (e) { return null; } };
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(G.items.filter((i) => !(i.video || "").startsWith("blob:")))); } catch (e) { /* quota */ } };
+  const G = { items: load() || seed(), up: [], lb: null, filter: "all", uid: 100, comp: null };
   const mmss = (n) => X.num(Math.floor(n / 60)) + ":" + X.num(String(Math.floor(n % 60)).padStart(2, "0"));
   const pubs = () => G.items.filter((i) => i.pub);
   const ic = (n) => X.ic(n), esc = (s) => X.esc(s);
@@ -30,10 +33,12 @@ const GAL = (() => {
   }
   const note = () => `<p class="gnote">${ic("shield-halved")}<span>الصور منشورة بموافقة أصحابها. النتائج بتختلف من شخص للتاني ومش ضمان لنتيجة معينة.</span></p>`;
   function teaser() {
+    persist();
     const l = pubs().slice(0, 4); if (!l.length) return "";
     return `<section class="sect" style="padding-top:8px"><div class="row" style="justify-content:space-between"><h2>من أعمالنا</h2><a class="btn sm ghost" href="#/gallery">كل الأعمال (${X.num(pubs().length)}) ${ic("chevron-left")}</a></div><div class="ggrid tz">${l.map(card).join("")}</div></section>`;
   }
   function publicPage(r) {
+    persist();
     const all = pubs(), st = r.params.get("state");
     const f = G.filter, list = f === "all" ? all : all.filter((i) => i.type === f);
     const cats = Object.keys(TYPES).filter((t) => all.some((i) => i.type === t));
@@ -79,6 +84,7 @@ const GAL = (() => {
       ${!ready ? `<p class="hint warn-t">${ic("circle-info")} ${c.type === "ba" ? "ارفع صورة «قبل» و«بعد» الأول." : c.type === "video" ? "ارفع الفيديو الأول." : "اختار الصورة الأول."}</p>` : !c.consent ? `<p class="hint warn-t">${ic("circle-info")} أكد الموافقة عشان تقدر تنشر. تقدر تحفظ كمسودة من غيرها.</p>` : ""}</div>`;
   }
   function adminView(r) {
+    persist();
     const st = r.params.get("state");
     let items = G.items, up = Q();
     if (st === "empty") { items = []; up = []; }
