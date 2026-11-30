@@ -823,3 +823,6 @@ a,button,summary,label,[role=button],[role=tab],[data-a],[data-car-prev],[data-c
 .co-row .linkcard{flex:1 1 100%;width:100%;box-sizing:border-box}
 .co-row .linkcard{grid-column:1/-1}
 @media(max-width:640px){.co-row{grid-template-columns:56px minmax(0,1fr);gap:12px}.co-mark{width:56px;display:flex;justify-content:center}.co-mark img,.co-mark svg{max-width:56px;height:auto}.co-id{min-width:0}.co-id b{overflow-wrap:anywhere}.co-id .meta{flex-wrap:wrap;gap:6px}}
+.nav-scrim{z-index:calc(var(--z-modal,900) - 1)}
+html.nav-open .adm-side{z-index:var(--z-modal,900)}
+.adm-side .alogo>div{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:start}.adm-side .alogo small{display:block}
