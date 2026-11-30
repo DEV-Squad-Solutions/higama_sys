@@ -773,3 +773,31 @@ a,button,summary,label,[role=button],[role=tab],[data-a],[data-car-prev],[data-c
 .pw-meter[data-n="4"] .bars i{background:#2f9e5b}
 .pw-meter small{display:block;margin-top:6px;color:var(--text-muted)}
 .cmap .btn.cmap-btn.sm.sm{white-space:nowrap;max-width:calc(100% - 24px);height:44px}
+.linkcard{display:grid;gap:8px;padding:12px 14px;margin:10px 0}
+.linkcard code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--surface-2);border-radius:var(--r-sm);padding:8px 10px;font-size:12px}
+@media(max-width:767px){
+  /* admin save bar: one line of status, two equal buttons, no squeezed text column */
+  .adm-save .in{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+  .adm-save .sum{grid-column:1/-1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .adm-save .sum *{white-space:nowrap}
+  .adm-save .btn{width:100%;justify-content:center;min-width:0}
+  .adm-main{padding-bottom:140px}
+}
+.stars{color:#E0A800;letter-spacing:2px;font-size:16px}
+.stars.pick{display:flex;gap:6px;margin:10px 0}.stars.pick .star{background:none;border:0;font-size:34px;line-height:1;color:var(--line,#ccc);cursor:pointer;padding:4px;touch-action:manipulation;min-width:44px;min-height:44px}.stars.pick .star.on{color:#E0A800}
+.fbview{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#fb-txt{width:100%;font-size:16px;margin:6px 0}
+.linkcard{min-width:0;max-width:100%;overflow:hidden}.linkcard .row{min-width:0;max-width:100%}.linkcard code{flex:1 1 0;width:0;direction:ltr;text-align:left}.linkcard .btn{flex:none}
+@media(max-width:767px){
+  /* settings tabs: wrap into a grid so every tab is visible, nothing clipped, no sticky bar eating the viewport */
+  .atabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:visible;position:static;padding:8px 0}
+  .atabs a{min-height:44px;padding:0 8px;gap:6px;justify-content:center;font-size:13px;min-width:0}
+  .atabs a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+}
+@media(max-width:767px){
+  .adm-save .sum{display:flex;align-items:center;gap:6px;line-height:1.3;max-height:22px}
+  .adm-save .sum b{display:inline;font-size:13px;flex:none}
+  .adm-save .sum>*:not(b){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;font-size:12px}
+  .adm-save .btn{min-height:42px;font-size:14px;padding:0 10px;white-space:nowrap}
+  .adm-main{padding-bottom:110px}
+}

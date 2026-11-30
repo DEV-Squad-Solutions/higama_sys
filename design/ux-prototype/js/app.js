@@ -9,7 +9,10 @@ const money = (n) => (LANG === "en" ? `EGP ${num(n)}` : `${num(n)} ج.م`);
 const logoMark = (c, sz) => c.logo ? `<img src="${esc(c.logo)}" alt="" width="${sz}" height="${sz}">` : `<span class="lmark" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .5)}px" aria-hidden="true">${esc((c.nameEn || "?").trim()[0] || "?")}</span>`;
 
 /* ───── الحالة ───── */
-const USER = { name: "أحمد طاهر", phone: "01143788004" };
+const PHONE_RE = /^(?:\+?20|0)?1[0125]\d{8}$/;
+const normPhone = (v) => String(v || "").replace(/[\s\-()]/g, "").replace(/^\+?20/, "0").replace(/^(?=1)/, "0");
+/* who is booking: the signed-in account, or a guest who gives a name and a phone */
+const who = () => SESSION ? { uid: SESSION.id, name: SESSION.name, phone: SESSION.phone || "", email: SESSION.email || "" } : { uid: null, name: (S.bk.f.gname || "").trim(), phone: normPhone(S.bk.f.gphone), email: "" };
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
 const seed = [
@@ -21,7 +24,9 @@ const seed = [
 const saved = JSON.parse(sessionStorage.getItem(ck("er-proto")) || "null");
 const S = saved || { bk: { sid: null, date: null, h: null, auto: false, f: {} }, list: CO_ID === "er" ? seed : [], last: null, taken: [], clinic: JSON.parse(JSON.stringify(companyClinic(CO_ID))) };
 if (!S.clinic) S.clinic = JSON.parse(JSON.stringify(companyClinic(CO_ID)));
-const save = () => sessionStorage.setItem(ck("er-proto"), JSON.stringify(S));
+/* bookings persist across visits (localStorage) so a signed-in customer keeps their history; the in-progress draft stays per-tab */
+{ const kept = LS.get(ck("er-bk-list"), null); if (Array.isArray(kept)) S.list = kept; }
+const save = () => { sessionStorage.setItem(ck("er-proto"), JSON.stringify(S)); LS.set(ck("er-bk-list"), S.list); };
 const UI = { dev: "ok", conflict: false, loaded: { svc: false, bk: false }, submitting: false, errors: null, tab: "up", filter: "all", page: 1, devOpen: false, notice: null };
 
 /* ───── التوافر (مولّد ثابت) ───── */
@@ -82,7 +87,7 @@ function shell(r, body) {
     <nav class="nav" aria-label="التنقل الرئيسي">
       <a href="#/" ${cur("home")}>الرئيسية</a><a href="#/services" ${cur("services") || cur("service")}>الخدمات</a><a href="#/gallery" ${cur("gallery")}>معرض الأعمال</a><a href="#/works" ${cur("works")}>سابقة الأعمال</a><a href="#/consult" ${cur("consult")}>استشارة</a><a href="#/bookings" ${cur("bookings")}>حجوزاتي</a>
     </nav>
-    <div class="acc"><a class="btn sm" href="#/book/1">${ic("calendar-check")}احجز جلستك الآن</a><button class="btn sm ghost lang" data-a="lang" aria-label="${LANG === 'en' ? 'العربية' : 'English'}">${ic("language")}${LANG === "en" ? "عربي" : "EN"}</button><a class="avatar" href="#/bookings" aria-label="حسابي">${esc((PERSONA.name || "أ")[0])}</a></div>
+    <div class="acc"><a class="btn sm" href="#/book/1">${ic("calendar-check")}احجز جلستك الآن</a><button class="btn sm ghost lang" data-a="lang" aria-label="${LANG === 'en' ? 'العربية' : 'English'}">${ic("language")}${LANG === "en" ? "عربي" : "EN"}</button>${SESSION ? `<a class="avatar" href="${SESSION.role === "super" ? "#/platform" : SESSION.role === "user" ? "#/bookings" : "#/admin"}" aria-label="حسابي">${esc((SESSION.name || "أ")[0])}</a><button class="btn sm ghost" data-auth="logout" aria-label="تسجيل الخروج">${ic("right-from-bracket")}</button>` : `<a class="btn sm sec" href="#/login">${ic("right-to-bracket")}دخول</a>`}</div>
   </div></header>
   <main id="app" class="page" tabindex="-1">${body}</main>
   ${flow ? "" : footer()}
@@ -265,7 +270,10 @@ function book3() {
   return `<div class="narrow">${stepHead(3, "بياناتك والتأكيد")}
   <div class="card"><div class="sumline"><span>الخدمة</span><b>${esc(sn(s))} <a class="muted" href="#/book/1" style="font-weight:400;font-size:13px">(تغيير)</a></b></div>
   <div class="sumline"><span>الموعد</span><b>${rel(S.bk.date)} · ${fmtTime(S.bk.h)} <a class="muted" href="#/book/2" style="font-weight:400;font-size:13px">(تغيير)</a></b></div>
-  <div class="sumline"><span>باسم</span><b>${USER.name} · <span dir="ltr">${USER.phone}</span></b></div></div>
+  ${SESSION ? `<div class="sumline"><span>باسم</span><b>${esc(SESSION.name)} · <span dir="ltr">${esc(SESSION.phone || SESSION.email)}</span></b></div></div>` : `</div>
+  <div class="card" style="margin-top:12px"><h3 style="margin:0 0 4px">بياناتك</h3><p class="muted" style="margin:0 0 12px;font-size:14px">اكتب اسمك ورقم موبايلك، أو <a href="#/login?next=/book/3">سجّل دخول</a> / <a href="#/signup?next=/book/3">أنشئ حساب بالإيميل</a>.</p>
+  <div class="fld ${E.gname ? "bad" : ""}" id="f-gname"><label for="gn">الاسم <span class="req">*</span></label><input id="gn" class="inp" autocomplete="name" data-a="inp" data-k="gname" maxlength="60" value="${esc(S.bk.f.gname || "")}"><div class="msg">${E.gname ? ic("circle-exclamation") + E.gname : ""}</div></div>
+  <div class="fld ${E.gphone ? "bad" : ""}" id="f-gphone"><label for="gp">رقم الموبايل <span class="req">*</span></label><input id="gp" class="inp" dir="ltr" inputmode="tel" autocomplete="tel" data-a="inp" data-k="gphone" maxlength="16" placeholder="01XXXXXXXXX" value="${esc(S.bk.f.gphone || "")}"><div class="msg">${E.gphone ? ic("circle-exclamation") + E.gphone : ""}</div></div></div>`}
   ${errList.length > 1 ? `<div class="notice err errsum" role="alert" tabindex="-1" id="errsum">${ic("circle-exclamation")}<span><b>محتاجين نكمل حاجتين:</b><br>${errList.join("<br>")}</span></div>` : ""}
   <div class="fld ${E.gender ? "bad" : ""}" id="f-gender"><span class="flbl">الجنس <span class="req">*</span></span>${seg("gender", [["m", "ذكر"], ["f", "أنثى"]])}<div class="msg">${ic("circle-exclamation")}${E.gender || ""}</div></div>
   ${rehab ? `<div class="fld ${E.timing ? "bad" : ""}" id="f-timing"><span class="flbl">التأهيل <span class="req">*</span></span>${seg("timing", [["before", "قبل العملية"], ["after", "بعد العملية"]])}${f.timing ? `<div class="muted" style="font-size:14px;margin-top:6px">${f.timing === "before" ? "يهدف لتقوية العضلات وتحسين الحركة قبل الجراحة." : "يهدف للتعافي السريع واستعادة الوظيفة بعد الجراحة."}</div>` : ""}<div class="msg">${ic("circle-exclamation")}${E.timing || ""}</div></div>` : ""}
@@ -302,7 +310,8 @@ function bookings(r) {
   if (st === "loading" || (st === "ok" && !UI.loaded.bk)) { body = `<div class="bk">${skCards(3)}</div>`; if (st === "ok") setTimeout(() => { UI.loaded.bk = true; render(); }, 600); }
   else if (st === "error") body = stateBox("err", "wifi", "تعذر تحميل حجوزاتك", "حجوزاتك آمنة. جرّب تحميلها تاني.", `<button class="btn" data-a="dev" data-v="ok">${ic("rotate-right")}إعادة المحاولة</button>`);
   else {
-    const all = st === "empty" ? [] : S.list;
+    const mine = (b) => (!b.uid && !b.gphone) || (SESSION ? b.uid === SESSION.id : !!S.guestPhone && b.gphone === S.guestPhone); /* sample bookings (no owner) show to everyone */
+    const all = st === "empty" ? [] : S.list.filter(mine);
     const list = all.filter((b) => (UI.tab === "up" ? ["pending", "confirmed"].includes(b.status) : UI.tab === "past" ? b.status === "done" : b.status === "canceled")).sort((a, b) => (a.date + a.h).localeCompare(b.date + b.h) * (UI.tab === "up" ? 1 : -1));
     body = list.length ? `<div class="bk">${list.map(bkCard).join("")}</div>` : stateBox("", "calendar-plus", UI.tab === "up" ? "مفيش حجوزات قادمة" : "مفيش حاجة هنا", UI.tab === "up" ? "احجز جلستك الأولى في أقل من دقيقة." : "الحجوزات هتظهر هنا.", UI.tab === "up" ? `<a class="btn" href="#/book/1">احجز الآن</a>` : "");
   }
@@ -314,8 +323,9 @@ function bkCard(b) {
   const act = ["pending", "confirmed"].includes(b.status);
   return `<article class="card bk"><div class="h"><h3>${esc(sn(s))}</h3>${tag}</div>
   <div class="meta"><span>${ic("calendar-days")}${fmtLong(b.date)}</span><span>${ic("clock")}${fmtTime(b.h)}</span><span dir="ltr">${ic("tag")}${b.ref}</span></div>
+  ${b.fb ? `<div class="notice fbview" style="padding:10px 14px"><span class="stars" aria-label="${b.fb.rating} من 5">${"★".repeat(b.fb.rating)}${"☆".repeat(5 - b.fb.rating)}</span>${b.fb.comment ? `<span>${esc(b.fb.comment)}</span>` : ""}</div>` : ""}
   ${act && !b.paid ? `<div class="notice" style="padding:10px 14px">${ic("wallet")}<span>بانتظار العربون عشان نأكد الموعد</span></div>` : ""}
-  <div class="act">${act ? `<button class="btn sm sec" data-a="resched" data-v="${b.ref}">${ic("pen")}تعديل الموعد</button><button class="btn sm ghost" data-a="cancel" data-v="${b.ref}">${ic("xmark")}إلغاء</button>` : b.status === "done" ? `<a class="btn sm sec" href="#/book/2?s=${b.sid}">${ic("rotate-right")}احجز تاني</a>` : ""}</div></article>`;
+  <div class="act">${act ? `<button class="btn sm sec" data-a="resched" data-v="${b.ref}">${ic("pen")}تعديل الموعد</button><button class="btn sm ghost" data-a="cancel" data-v="${b.ref}">${ic("xmark")}إلغاء</button>` : b.status === "done" ? `<button class="btn sm sec" data-a="fb" data-v="${b.ref}">${ic("star")}${b.fb ? "تعديل تقييمك" : "قيّم الجلسة"}</button><a class="btn sm sec" href="#/book/2?s=${b.sid}">${ic("rotate-right")}احجز تاني</a>` : ""}</div></article>`;
 }
 
 /* ───── Render ───── */
@@ -359,6 +369,10 @@ const closeSheet = () => ($("#overlay").innerHTML = "");
 
 function validate() {
   const s = svc(S.bk.sid), f = S.bk.f, e = {};
+  if (!SESSION) {
+    if ((f.gname || "").trim().length < 2) e.gname = "اكتب اسمك";
+    if (!PHONE_RE.test(normPhone(f.gphone))) e.gphone = "اكتب رقم موبايل مصري صحيح (مثال: 01012345678)";
+  }
   if (!f.gender) e.gender = "اختر الجنس (ذكر / أنثى)";
   if (false && !f.timing) e.timing = "حدد: قبل العملية أم بعدها";
   return e;
@@ -385,6 +399,9 @@ document.addEventListener("click", (ev) => {
     case "submit": submit(); break;
     case "cancel": { const b = S.list.find((x) => x.ref === v); sheet(`<h3>إلغاء الحجز؟</h3><p>${esc(sn(svc(b.sid)))} · ${fmtLong(b.date)} ${fmtTime(b.h)}</p><div class="row"><button class="btn danger" data-a="cancel-yes" data-v="${v}">نعم، إلغاء الحجز</button><button class="btn sec" data-a="closesheet">رجوع</button></div>`); break; }
     case "cancel-yes": S.list.find((x) => x.ref === v).status = "canceled"; save(); closeSheet(); keep(); render(); toast("تم إلغاء الحجز"); break;
+    case "fb": { const b = S.list.find((x) => x.ref === v); UI.fb = { ref: v, r: b.fb ? b.fb.rating : 0 }; sheet(`<h3>قيّم جلستك</h3><p>${esc(sn(svc(b.sid)))} · ${fmtLong(b.date)}</p><div class="stars pick" role="radiogroup" aria-label="التقييم">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star ${n <= UI.fb.r ? "on" : ""}" role="radio" aria-checked="${n === UI.fb.r}" aria-label="${n}" data-a="fb-star" data-v="${n}">★</button>`).join("")}</div><textarea id="fb-txt" rows="3" maxlength="500" placeholder="رأيك في الجلسة (اختياري)">${esc(b.fb ? b.fb.comment : "")}</textarea><p class="muted" id="fb-err" style="color:var(--danger)"></p><div class="row"><button class="btn" data-a="fb-save">${ic("check")}إرسال التقييم</button><button class="btn sec" data-a="closesheet">رجوع</button></div>`); break; }
+    case "fb-star": UI.fb.r = +v; document.querySelectorAll(".star.pick, .stars.pick .star").forEach((el) => { const n = +el.dataset.v; el.classList.toggle("on", n <= UI.fb.r); el.setAttribute("aria-checked", n === UI.fb.r); }); break;
+    case "fb-save": { if (!UI.fb || !UI.fb.r) { const e = $("#fb-err"); if (e) e.textContent = "اختار عدد النجوم الأول"; break; } const b = S.list.find((x) => x.ref === UI.fb.ref); b.fb = { rating: UI.fb.r, comment: ($("#fb-txt").value || "").trim().slice(0, 500), at: Date.now() }; save(); closeSheet(); render(); toast("شكراً على تقييمك"); break; }
     case "closesheet": closeSheet(); break;
     case "lang": localStorage.setItem("er-lang", LANG === "en" ? "ar" : "en"); location.reload(); break;
     case "resched": { const b = S.list.find((x) => x.ref === v); S.bk = { sid: b.sid, date: null, h: null, auto: false, f: S.bk.f }; save(); go("/book/2"); break; }
@@ -413,7 +430,7 @@ function submit() {
       UI.conflict = false; save(); go("/book/2"); render(); toast("الموعد اتحجز للتو", "err"); return;
     }
     const ref = "ER-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    const b = { ref, sid: S.bk.sid, date: S.bk.date, h: S.bk.h, status: "pending", paid: false };
+    const w = who(); const b = { ref, sid: S.bk.sid, date: S.bk.date, h: S.bk.h, status: "pending", paid: false, by: { name: w.name, phone: w.phone, email: w.email }, co: CO_ID, uid: w.uid, gphone: w.uid ? "" : w.phone }; if (!w.uid) S.guestPhone = w.phone;
     S.list.unshift(b); S.last = b; S.taken.push(b.date + "|" + b.h);
     S.bk = { sid: null, date: null, h: null, auto: false, f: {} }; save();
     go("/done"); toast("تم إنشاء حجزك بنجاح");
