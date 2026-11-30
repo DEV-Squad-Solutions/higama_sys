@@ -99,16 +99,21 @@ function dev() {
 function footer(c = C()) {
   const b = primary();
   const soc = { facebook: ["facebook-f", "فيسبوك"], tiktok: ["tiktok", "تيك توك"], instagram: ["instagram", "إنستجرام"], youtube: ["youtube", "يوتيوب"], x: ["x-twitter", "إكس"] };
-  return `<footer class="site-foot"><div class="wrap fgrid">
-    <div><div class="logo" style="margin-bottom:10px"><img src="${esc(c.logo)}" alt="" width="52" height="52"><span><b dir="ltr">${esc(c.nameEn)}</b></span></div><p class="muted" style="font-size:15px">${esc(c.footerAbout)}</p></div>
-    <div><h4>الخدمات</h4><ul>${SERVICES.map((s) => `<li><a href="#/service/${s.id}">${esc(s.name)}</a></li>`).join("")}</ul></div>
-    <div><h4>روابط مهمة</h4><ul><li><a href="#/about">من نحن</a></li><li><a href="https://higamaplatform.com/hijama_guide" target="_blank" rel="noopener">دليل الحجامة</a></li><li><a href="#/gallery">معرض الأعمال</a></li><li><a href="#/consult">استشارة</a></li></ul></div>
-    <div><h4>تواصل معنا</h4><ul>
-      ${c.phone ? `<li><a href="${telUrl(c.phone)}" dir="ltr">${ic("phone")} ${esc(c.phone)}</a></li>` : ""}
-      ${b ? `<li><a href="${esc(b.mapsUrl || `https://www.google.com/maps?q=${b.lat},${b.lng}`)}" target="_blank" rel="noopener">${ic("map-location-dot")} الموقع على الخريطة</a></li>` : ""}
-      ${b && b.address ? `<li class="muted">${esc(b.address)}</li>` : ""}
+  const tag = c.footerTag || "حجامة تريّحك، وتعافٍ يرجّعك لحركتك";
+  const cats = Object.entries(CAT).map(([k, l]) => [k, l, SERVICES.filter((s) => s.cat === k).length]).filter((x) => x[2]);
+  return `<footer class="site-foot"><div class="wrap">
+    <div class="fgrid">
+    <div class="fbrand"><a class="logo" href="#/"><img src="${esc(c.logo)}" alt="" width="52" height="52"><span><b dir="ltr">${esc(c.nameEn)}</b></span></a>
+      <p class="ftag">${esc(tag)}</p><p class="fabout">${esc(c.footerAbout)}</p>
+      <div class="row fcta"><a class="btn sm" href="#/book/1">${ic("calendar-check")}احجز جلستك</a>${c.whatsapp ? `<a class="btn sm sec" href="${waUrl(c.whatsapp)}" target="_blank" rel="noopener">${ic("comments")}كلمنا واتساب</a>` : ""}</div></div>
+    <nav class="fcol" aria-label="الخدمات"><h4>الخدمات</h4><ul>${cats.map(([k, l, n]) => `<li><a href="#/services?cat=${k}"><span>${l}</span><em>${num(n)}</em></a></li>`).join("")}<li><a href="#/services"><span>كل الخدمات</span><em>${num(SERVICES.length)}</em></a></li></ul></nav>
+    <nav class="fcol" aria-label="روابط مهمة"><h4>روابط مهمة</h4><ul><li><a href="#/about">من نحن</a></li><li><a href="#/gallery">معرض الأعمال</a></li><li><a href="#/consult">استشارة</a></li><li><a href="https://higamaplatform.com/hijama_guide" target="_blank" rel="noopener">دليل الحجامة</a></li></ul></nav>
+    <div class="fcol"><h4>تواصل معنا</h4><ul>
+      ${c.phone ? `<li><a href="${telUrl(c.phone)}"><i class="fa-solid fa-phone"></i><span dir="ltr">${esc(c.phone)}</span></a></li>` : ""}
+      ${b ? `<li><a href="${esc(b.mapsUrl || `https://www.google.com/maps?q=${b.lat},${b.lng}`)}" target="_blank" rel="noopener"><i class="fa-solid fa-map-location-dot"></i><span>الموقع على الخريطة</span></a></li>` : ""}
+      ${b && b.address ? `<li class="fadr"><i class="fa-solid fa-location-dot"></i><span>${esc(b.address)}</span></li>` : ""}
     </ul><div class="socials">${c.whatsapp ? `<a href="${waUrl(c.whatsapp)}" aria-label="واتساب" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i></a>` : ""}${c.social.map((x) => `<a href="${esc(x.url)}" aria-label="${(soc[x.k] || ["link", x.k])[1]}" target="_blank" rel="noopener"><i class="fa-brands fa-${(soc[x.k] || ["link"])[0]}"></i></a>`).join("")}</div></div>
-  </div><div class="wrap fcopy"><span>جميع الحقوق محفوظة © ٢٠٢٦</span><a href="#/admin">لوحة الإدارة</a></div></footer>`;
+  </div></div><div class="wrap fcopy"><span>جميع الحقوق محفوظة © ٢٠٢٦ · ${esc(c.nameEn)}</span><a href="#/admin">لوحة الإدارة</a></div></footer>`;
 }
 const fmtHM = (t) => { const [h, m] = t.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); };
 function hoursBlock(c = C()) {
@@ -173,6 +178,7 @@ function consult() {
 }
 
 function services(r) {
+  { const k = r.params.get("cat"); if (k && CAT[k]) UI.filter = k; }
   const st = stateOf(r);
   let body;
   if (st === "loading" || (st === "ok" && !UI.loaded.svc)) {

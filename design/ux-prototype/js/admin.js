@@ -47,6 +47,7 @@ const ADMIN = (() => {
       ${field("الوصف المختصر", "tagline", { hint: "بيظهر فوق عنوان الصفحة الرئيسية." })}</div>
     <div class="card" style="margin-top:14px"><h2 class="ah">النصوص</h2>
       ${field("من نحن", "about", { area: true, rows: 5, req: true, max: 600, hint: `<span id="cnt">${num(c.about.length)}</span> / ٦٠٠ · بيظهر في الصفحة الرئيسية وصفحة «من نحن».` })}
+      ${field("شعار الفوتر (جملة قصيرة)", "footerTag", { max: 60, hint: "بتظهر فوق نص الفوتر." })}
       ${field("نص الفوتر", "footerAbout", { area: true, rows: 3, max: 220, hint: "جملتين بحد أقصى، بتظهر أسفل كل الصفحات." })}</div>`;
   }
   const num = (n) => Number(n).toLocaleString("ar-EG");
