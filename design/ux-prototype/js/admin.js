@@ -1,7 +1,7 @@
 /* شاشات الأدمن: إدارة بيانات المركز والموقع. بتغيّر S.clinic وده اللي بيحرّك الموقع العام. */
 const ADMIN = (() => {
   let X; // السياق من app.js
-  const T = { info: ["building", "بيانات المركز"], contact: ["phone", "التواصل"], hours: ["clock", "مواعيد العمل"], location: ["map-location-dot", "الموقع والفروع"], gallery: ["images", "معرض الأعمال"] };
+  const T = { info: ["building", "بيانات المركز"], contact: ["phone", "التواصل"], hours: ["clock", "مواعيد العمل"], location: ["map-location-dot", "الموقع والفروع"], gallery: ["images", "معرض الأعمال"], services: ["hand-holding-heart", "الخدمات"] };
   const A = { tab: "info", draft: null, errors: {}, showErr: false, saved: null, edit: null, map: null, dirtyTick: 0 };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const dirty = () => JSON.stringify(A.draft) !== JSON.stringify(X.S.clinic);
@@ -103,17 +103,17 @@ const ADMIN = (() => {
   /* ───── الصفحة ───── */
   function render(r) {
     if (!A.draft) { A.draft = clone(X.S.clinic); A.errors = {}; }
-    A.tab = ["info", "contact", "hours", "location", "gallery"].includes(r.parts[1]) ? r.parts[1] : "info";
+    A.tab = ["info", "contact", "hours", "location", "gallery", "services"].includes(r.parts[1]) ? r.parts[1] : "info";
     const st = r.params.get("state");
     A.errors = validate(A.draft);
-    const isG = A.tab === "gallery";
-    const body = isG ? GAL.adminView(r) : { info: secInfo, contact: secContact, hours: secHours, location: secLocation }[A.tab]();
+    const isG = A.tab === "gallery" || A.tab === "services";
+    const body = A.tab === "gallery" ? GAL.adminView(r) : A.tab === "services" ? SVA.adminView(r) : { info: secInfo, contact: secContact, hours: secHours, location: secLocation }[A.tab]();
     const d = dirty(), nerr = Object.keys(A.errors).length;
-    const nav = [["overview", "chart-pie", "نظرة عامة"], ["bookings", "calendar-days", "الحجوزات"], ["consultations", "user-doctor", "الاستشارات"], ["users", "users", "العملاء"], ["sessions", "hospital", "الخدمات"], ["schedule", "clock", "الجدول"], ["reports", "chart-line", "التقارير"]];
+    const nav = [["overview", "chart-pie", "نظرة عامة"], ["bookings", "calendar-days", "الحجوزات"], ["consultations", "user-doctor", "الاستشارات"], ["users", "users", "العملاء"], ["schedule", "clock", "الجدول"], ["reports", "chart-line", "التقارير"]];
     return `<div class="adm"><aside class="adm-side"><div class="alogo"><img src="${X.esc(X.S.clinic.logo)}" alt="" width="40" height="40"><div><b dir="ltr">${X.esc(X.S.clinic.nameEn)}</b><small>لوحة التحكم</small></div></div>
-      <nav>${nav.map(([k, i, l]) => `<span class="ni dis" title="موجودة في لوحة الأدمن الحالية">${ic(i)}<span>${l}</span></span>`).join("")}<a class="ni ${A.tab === "gallery" ? "" : "on"}" href="#/admin/info" ${A.tab === "gallery" ? "" : 'aria-current="page"'}>${ic("gear")}<span>إعدادات المركز</span></a><a class="ni ${A.tab === "gallery" ? "on" : ""}" href="#/admin/gallery" ${A.tab === "gallery" ? 'aria-current="page"' : ""}>${ic("images")}<span>معرض الأعمال</span></a></nav>
+      <nav>${nav.map(([k, i, l]) => `<span class="ni dis" title="موجودة في لوحة الأدمن الحالية">${ic(i)}<span>${l}</span></span>`).join("")}<a class="ni ${isG ? "" : "on"}" href="#/admin/info" ${isG ? "" : 'aria-current="page"'}>${ic("gear")}<span>إعدادات المركز</span></a><a class="ni ${A.tab === "services" ? "on" : ""}" href="#/admin/services" ${A.tab === "services" ? 'aria-current="page"' : ""}>${ic("hand-holding-heart")}<span>الخدمات</span></a><a class="ni ${A.tab === "gallery" ? "on" : ""}" href="#/admin/gallery" ${A.tab === "gallery" ? 'aria-current="page"' : ""}>${ic("images")}<span>معرض الأعمال</span></a></nav>
       <a class="ni" href="#/" style="margin-top:auto">${ic("arrow-up-right-from-square")}<span>عرض الموقع</span></a></aside>
-    <div class="adm-main"><header class="adm-top"><div><h1>إعدادات المركز</h1><p class="muted">كل اللي بتغيّره هنا بيظهر مباشرة في الموقع: الهيدر، الفوتر، قسم التواصل، الخريطة، و«من نحن».</p></div><a class="btn sm ghost adm-view" href="#/">${ic("arrow-up-right-from-square")}الموقع</a></header>
+    <div class="adm-main"><header class="adm-top"><div>${A.tab === "services" ? `<h1>الخدمات</h1><p class="muted">ضيف أو عدّل أو احذف خدمة، واختار الأيقونة. التغيير بيظهر في الموقع وصفحة الحجز.</p>` : A.tab === "gallery" ? `<h1>معرض الأعمال</h1><p class="muted">البوستات اللي بتظهر في الموقع. لازم موافقة صاحب الصورة قبل النشر.</p>` : `<h1>إعدادات المركز</h1><p class="muted">كل اللي بتغيّره هنا بيظهر مباشرة في الموقع: الهيدر، الفوتر، قسم التواصل، الخريطة، و«من نحن».</p>`}</div><a class="btn sm ghost adm-view" href="#/">${ic("arrow-up-right-from-square")}الموقع</a></header>
       <div class="atabs" role="tablist">${Object.entries(T).map(([k, [i, l]]) => `<a role="tab" href="#/admin/${k}" aria-selected="${A.tab === k}">${ic(i)}<span>${l}</span>${errCount(k) ? `<em class="dot" aria-label="${errCount(k)} أخطاء">${errCount(k)}</em>` : ""}</a>`).join("")}</div>
       <div class="${isG ? "gal-wrap" : "adm-grid"}"><div class="adm-form">${st === "loading" && !isG ? `<div class="stack">${X.skCards(3)}</div>` : st === "error" ? X.stateBox("err", "wifi", "تعذر تحميل الإعدادات", "جرّب تاني، ومفيش حاجة اتغيرت.", `<a class="btn" href="#/admin/${A.tab}">${ic("rotate-right")}إعادة المحاولة</a>`) : body}
         ${A.showErr && nerr ? `<div class="notice err" role="alert" style="margin-top:14px">${ic("circle-exclamation")}<span>في ${num(nerr)} ${nerr > 2 ? "أخطاء" : "خطأ"} لازم تتصلح قبل الحفظ. التبويبات اللي فيها أخطاء عليها رقم أحمر.</span></div>` : ""}</div>

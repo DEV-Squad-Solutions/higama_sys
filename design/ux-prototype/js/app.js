@@ -20,7 +20,7 @@ const saved = JSON.parse(sessionStorage.getItem("er-proto") || "null");
 const S = saved || { bk: { sid: null, date: null, h: null, auto: false, f: {} }, list: seed, last: null, taken: [], clinic: JSON.parse(JSON.stringify(CLINIC_DEFAULT)) };
 if (!S.clinic) S.clinic = JSON.parse(JSON.stringify(CLINIC_DEFAULT));
 const save = () => sessionStorage.setItem("er-proto", JSON.stringify(S));
-const UI = { dev: "ok", conflict: false, loaded: { svc: false, bk: false }, submitting: false, errors: null, tab: "up", filter: "all", devOpen: false, notice: null };
+const UI = { dev: "ok", conflict: false, loaded: { svc: false, bk: false }, submitting: false, errors: null, tab: "up", filter: "all", page: 1, devOpen: false, notice: null };
 
 /* ───── التوافر (مولّد ثابت) ───── */
 const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
@@ -40,12 +40,13 @@ function nextAvail() { for (const day of DAYS) { const a = avail(day); if (a.fre
 const fmtTime = (h) => new Date(2000, 0, 1, h).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" });
 const fmtLong = (key) => new Date(key + "T12:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
 const rel = (key) => { const diff = Math.round((new Date(key + "T12:00") - addDays(0)) / 864e5); return diff === 0 ? "اليوم" : diff === 1 ? "غداً" : fmtLong(key); };
-const svc = (id) => SERVICES.find((s) => s.id === id);
+const GONE = { id: 0, name: "خدمة غير متاحة", cat: "other", dur: 0, price: 0, desc: "", img: "", icon: "circle-question" };
+const svc = (id) => SERVICES.find((s) => s.id === id) || GONE;
 const C = () => S.clinic;
 const waUrl = (n) => "https://wa.me/" + String(n).replace(/^0/, "20");
 const telUrl = (n) => "tel:+" + String(n).replace(/^0/, "20");
 const primary = () => C().branches.find((b) => b.primary) || C().branches[0];
-const svcImg = (s, sz = 56) => `<img class="simg" src="${s.img}" alt="" width="${sz}" height="${sz}" loading="lazy">`;
+const svcImg = (s, sz = 56) => s.icon ? `<span class="simg sicon" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .42)}px">${ic(s.icon)}</span>` : `<img class="simg" src="${s.img}" alt="" width="${sz}" height="${sz}" loading="lazy">`;
 const DAYN = ["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"];
 const per = (h) => (h < 12 ? "morning" : h < 17 ? "noon" : "evening");
 const PER = { morning: ["cloud-sun", "صباحاً"], noon: ["sun", "ظهراً"], evening: ["moon", "مساءً"] };
@@ -126,16 +127,17 @@ function mapEmbed(b, h = 260) {
   return `<iframe class="mapf" title="الموقع على الخريطة" style="height:${h}px" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${b.lng - d}%2C${b.lat - d}%2C${+b.lng + d}%2C${+b.lat + d}&layer=mapnik&marker=${b.lat}%2C${b.lng}"></iframe>`;
 }
 function contactBlock(c = C()) {
-  const b = primary();
-  return `<section class="sect" id="contact"><div class="sh"><div><h2>تواصل معنا</h2></div></div><div class="grid cgrid" style="margin-top:14px">
-    <div class="card stack">
-      <div class="row">${c.phone ? `<a class="btn" href="${telUrl(c.phone)}">${ic("phone")}اتصل الآن</a>` : ""}${c.whatsapp ? `<a class="btn sec" href="${waUrl(c.whatsapp)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> واتساب</a>` : ""}</div>
-      ${c.phone ? `<div class="muted" dir="ltr" style="text-align:start">${esc(c.phone)}</div>` : ""}
-      ${b && b.address ? `<div>${ic("location-dot")} ${esc(b.address)}</div>` : ""}
-      ${c.hours ? `<div><b>مواعيد العمل</b>${hoursBlock(c)}</div>` : ""}
-      ${c.branches.length > 1 ? `<div class="muted" style="font-size:14px">${ic("code-branch")} ${num(c.branches.length)} فروع: ${c.branches.map((x) => esc(x.name)).join("، ")}</div>` : ""}
-    </div>
-    <div class="card" style="padding:8px;overflow:hidden">${mapEmbed(b)}<a class="btn sm sec" style="margin:10px" href="${esc(b ? b.mapsUrl || `https://www.google.com/maps?q=${b.lat},${b.lng}` : "#")}" target="_blank" rel="noopener">${ic("map-location-dot")}افتح في خرائط جوجل</a></div></div></section>`;
+  const b = primary(), maps = b ? b.mapsUrl || `https://www.google.com/maps?q=${b.lat},${b.lng}` : "";
+  const tile = (icon, label, value, href, cls = "", ext = false) => `<a class="ct ${cls}" href="${href}"${ext ? ' target="_blank" rel="noopener"' : ""}><span class="cti">${icon}</span><span class="ctt"><small>${label}</small><b${/^[+\d\s]+$/.test(value) ? ' dir="ltr"' : ""}>${value}</b></span><span class="cta">${ic("chevron-left")}</span></a>`;
+  return `<section class="sect" id="contact"><div class="sh"><div><h2>تواصل معنا</h2><p class="muted">كلمنا أو ابعتلنا واتساب وهنرد عليك بسرعة</p></div></div><div class="cwrap">
+    <div class="card cinfo"><div class="ctl">
+      ${c.phone ? tile(ic("phone"), "اتصل بينا", esc(c.phone), telUrl(c.phone)) : ""}
+      ${c.whatsapp ? tile('<i class="fa-brands fa-whatsapp" aria-hidden="true"></i>', "واتساب", "ابعتلنا رسالة", waUrl(c.whatsapp), "wa", true) : ""}
+      ${tile(ic("calendar-check"), "احجز أونلاين", "اختار الخدمة والميعاد", "#/book/1", "bk")}
+      ${b && b.address ? `<div class="ct static"><span class="cti">${ic("location-dot")}</span><span class="ctt"><small>العنوان</small><b>${esc(b.address)}</b></span></div>` : ""}
+      ${c.hours ? `<div class="ct static hrs"><span class="cti">${ic("clock")}</span><span class="ctt"><small>مواعيد العمل</small>${hoursBlock(c)}</span></div>` : ""}
+      ${c.branches.length > 1 ? `<div class="ct static"><span class="cti">${ic("code-branch")}</span><span class="ctt"><small>${num(c.branches.length)} فروع</small><b>${c.branches.map((x) => esc(x.name)).join("، ")}</b></span></div>` : ""}</div></div>
+    <div class="card cmap">${mapEmbed(b, 320)}${b ? `<a class="btn sm cmap-btn" href="${esc(maps)}" target="_blank" rel="noopener">${ic("map-location-dot")}افتح في خرائط جوجل</a>` : ""}</div></div></section>`;
 }
 const skCards = (n = 3) => Array.from({ length: n }, () => `<div class="card"><div class="sk" style="height:22px;width:55%"></div><div class="sk" style="height:14px;width:35%;margin-top:12px"></div><div class="sk" style="height:42px;width:100%;margin-top:16px"></div></div>`).join("");
 const stateBox = (kind, icon, title, text, btn) => `<div class="state ${kind}" role="${kind === "err" ? "alert" : "status"}"><div class="big">${ic(icon)}</div><h3>${title}</h3><p>${text}</p>${btn || ""}</div>`;
@@ -157,7 +159,7 @@ function home() {
     <div class="row"><a class="btn" href="#/book/1">${ic("calendar-check")}احجز جلستك الآن</a>${c.phone ? `<a class="btn sec" href="${telUrl(c.phone)}">${ic("phone")}تواصل معنا</a>` : ""}</div>
   </div><div class="logo-hero" aria-hidden="true"><img src="${esc(c.logo)}" alt=""></div></section>
   <section class="sect" id="services"><div class="sh"><div><h2>خدماتنا</h2><p class="muted">اختر جلستك واحجز في دقيقة</p></div><a class="btn sm ghost" href="#/services">كل الخدمات (${num(SERVICES.length)}) ${ic("chevron-left")}</a></div>
-    ${GAL.carH([22, 23, 24, 27].map((i) => svcCard(svc(i))).join(""), 4, "", "margin-top:14px", "grid c2", "الخدمات")}</section>
+    ${GAL.carH(SERVICES.slice(0, 4).map(svcCard).join(""), Math.min(4, SERVICES.length), "", "margin-top:14px", "grid c2", "الخدمات")}</section>
   <section class="sect"><div class="card about-card"><div><h2>من نحن</h2><p class="muted" style="font-size:17px;margin:6px 0 14px">${esc(c.about)}</p><a class="btn sm sec" href="#/about">اعرف أكثر</a></div>
     <ul class="vals">${ABOUT_STATIC.values.map((v) => `<li>${ic("check")}${v}</li>`).join("")}</ul></div></section>
   ${GAL.teaser()}
@@ -186,15 +188,16 @@ function services(r) {
   } else if (st === "error") body = stateBox("err", "wifi", "تعذر تحميل الخدمات", "اتأكد من اتصالك بالإنترنت وجرّب تاني.", `<button class="btn" data-a="dev" data-v="ok">${ic("rotate-right")}إعادة المحاولة</button>`);
   else if (st === "empty") body = stateBox("", "box-open", "لا توجد خدمات متاحة حالياً", "بنجهز خدمات جديدة. تقدر تتواصل معانا مباشرة.", C().phone ? `<a class="btn sec" href="${telUrl(C().phone)}">${ic("phone")}تواصل معنا</a>` : "");
   else {
-    const list = SERVICES.filter((s) => UI.filter === "all" || s.cat === UI.filter);
+    const all = SERVICES.filter((s) => UI.filter === "all" || s.cat === UI.filter), pages = Math.max(1, Math.ceil(all.length / SVA.PAGE)); if (UI.page > pages) UI.page = pages;
+    const list = all.slice((UI.page - 1) * SVA.PAGE, UI.page * SVA.PAGE);
     body = `<div class="filters" role="group" aria-label="تصفية الخدمات">${[["all", "الكل"], ...Object.entries(CAT)].map(([v, l]) => `<button class="fbtn" data-a="filter" data-v="${v}" aria-pressed="${UI.filter === v}">${l}</button>`).join("")}</div>
-    ${GAL.carH(list.map(svcCard).join(""), list.length, "sgc all", "", "grid c2 sg", "الخدمات")}`;
+    ${GAL.carH(list.map(svcCard).join(""), list.length, "sgc all", "", "grid c2 sg", "الخدمات")}${SVA.pager(UI.page, all.length, "data-spg")}`;
   }
   return `<div class="wrap"><div class="page-h"><h1>خدماتنا</h1><p class="muted">اختر جلستك واحجز في دقيقة</p></div>${body}</div>`;
 }
 
 function detail(r) {
-  const s = svc(+r.parts[1]);
+  const s = SERVICES.find((x) => x.id === +r.parts[1]);
   if (!s) return `<div class="wrap">${stateBox("err", "circle-question", "الخدمة غير موجودة", "ممكن تكون اتشالت أو الرابط غلط.", `<a class="btn" href="#/services">كل الخدمات</a>`)}</div>`;
   return `<div class="narrow"><a class="back" href="#/services">${ic("arrow-right")} الخدمات</a>
   <div class="dhead">${svcImg(s, 120)}<div style="min-width:0"><h1 style="font-size:30px">${esc(s.name)}</h1><div class="row" style="gap:12px;margin-top:6px"><span class="muted">${ic("clock")} ${num(s.dur)} دقيقة</span><span class="tag mute">${CAT[s.cat]}</span></div></div></div>
@@ -312,7 +315,7 @@ function bkCard(b) {
 function render() {
   const r = route();
   const p = r.parts[0] || "home";
-  if (r.params.get("s")) { const id = +r.params.get("s"); if (svc(id) && S.bk.sid !== id) { S.bk = { sid: id, date: null, h: null, auto: false, f: S.bk.f }; save(); } }
+  if (r.params.get("s")) { const id = +r.params.get("s"); if (SERVICES.some((x) => x.id === id) && S.bk.sid !== id) { S.bk = { sid: id, date: null, h: null, auto: false, f: S.bk.f }; save(); } }
   let body;
   if (p === "home") body = home();
   else if (p === "services") body = services(r);
@@ -356,7 +359,7 @@ document.addEventListener("click", (ev) => {
     case "devtoggle": UI.devOpen = !UI.devOpen; render(); break;
     case "dev": UI.dev = v; UI.devOpen = false; if (location.hash.includes("state=")) location.hash = location.hash.replace(/[?&]state=[^&]*/, ""); render(); break;
     case "conflict": UI.conflict = !UI.conflict; keep(); render(); break;
-    case "filter": UI.filter = v; keep(); render(); break;
+    case "filter": UI.filter = v; UI.page = 1; keep(); render(); break;
     case "tab": UI.tab = v; keep(); render(); break;
     case "pick-svc": S.bk.sid = +v; S.bk.date = null; S.bk.h = null; save(); keep(); render(); break;
     case "to2": if (S.bk.sid) go("/book/2"); break;
@@ -403,6 +406,8 @@ function submit() {
   }, 1200);
 }
 ADMIN.init({ ic, esc, S, UI, save, toast, sheet, closeSheet, footer, contactBlock, skCards, stateBox, render, CLINIC_DEFAULT });
+SVA.init({ ic, esc, num, money, svcImg, svcCard, CAT, toast, sheet, closeSheet, stateBox, render });
+document.addEventListener("click", (e) => { const p = e.target.closest("[data-spg]"); if (!p || p.disabled) return; UI.page = +p.dataset.spg; render(); document.querySelector(".sg, .car")?.scrollIntoView({ block: "start" }); });
 GAL.init({ ic, esc, num, toast, sheet, closeSheet, stateBox, render, CAT });
 lastHash = location.hash;
 render();
