@@ -1,3 +1,5 @@
+import Icon from "./Icon";
+import type { IconName } from "./Icon";
 // ─────────────────────────────────────────────────────────────
 // src/components/ui/Toast.tsx
 // نظام توستر خفيف بدون مكتبات — success / error / warning / info
@@ -26,11 +28,11 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const ICONS: Record<ToastType, string> = {
-  success: "✅",
-  error: "⛔",
-  info: "ℹ️",
-  warning: "⚠️",
+const ICONS: Record<ToastType, IconName> = {
+  success: "confirmed",
+  error: "cancel",
+  info: "help",
+  warning: "warning",
 };
 
 const STYLES: Record<ToastType, string> = {
@@ -81,7 +83,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             className={`toast-pop pointer-events-auto w-full flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold shadow-2xl backdrop-blur-md ${STYLES[t.type]}`}
           >
-            <span className="text-base flex-shrink-0">{ICONS[t.type]}</span>
+            <span className="text-base flex-shrink-0"><Icon name={ICONS[t.type]} /></span>
             <span className="flex-1 leading-relaxed">{t.message}</span>
             <button
               type="button"

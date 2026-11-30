@@ -1,3 +1,4 @@
+import Icon from "./ui/Icon";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 
@@ -45,7 +46,7 @@ const TestimonialsSection = () => {
             >
               {/* STARS */}
               <div className="flex gap-1 text-yellow-400 text-sm mb-3">
-                {"★★★★★"}
+                {[0, 1, 2, 3, 4].map((n) => <Icon key={n} name="star" fixedWidth={false} />)}
               </div>
 
               {/* TEXT */}

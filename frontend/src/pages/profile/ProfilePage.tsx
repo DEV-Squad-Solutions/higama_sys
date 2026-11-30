@@ -1,3 +1,5 @@
+import Icon from "../../components/ui/Icon";
+import type { IconName } from "../../components/ui/Icon";
 // src/pages/ProfilePage.tsx
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -17,7 +19,7 @@ const STATUS_STYLE: Record<BookingStatus, { color: string; bg: string; border: s
   cancelled: { color: "#E24B63", bg: "#FF4D6D1A", border: "#FF4D6D40" },
 };
 
-const SESSION_ICONS: Record<number, string> = { 1:"🩸",2:"💆",3:"✨",4:"🏃",5:"🦾",6:"🧘" };
+const SESSION_ICONS: Record<number, IconName> = { 1:"blood",2:"spa",3:"star",4:"run",5:"rehab",6:"mind" };
 
 // ─── Edit Modal ───────────────────────────────────────────────
 interface EditModalProps {
@@ -121,7 +123,7 @@ function CancelDialog({ booking, onClose, onConfirm }: CancelDialogProps) {
         onClick={e => e.stopPropagation()}>
         <div className="text-center mb-6">
           <div className="w-16 h-16 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center text-3xl mx-auto mb-4">
-            🗑️
+            <Icon name="trash" />
           </div>
           <h3 className="text-lg font-black text-ink dark:text-inkinv mb-2">{t("profile.cancelDialog.title")}</h3>
           <p className="text-sm text-muted dark:text-mutedd leading-relaxed">
@@ -158,7 +160,7 @@ function BookingCard({ booking, onEdit, onCancel }: BookingCardProps) {
   const { t, i18n } = useTranslation();
   const isAr = isArabic(i18n.language);
   const status = STATUS_STYLE[booking.status];
-  const icon   = SESSION_ICONS[booking.therapy_session_id] ?? "🏥";
+  const icon   = SESSION_ICONS[booking.therapy_session_id] ?? "sessions";
   const canAct = booking.status === "pending" || booking.status === "confirmed";
 
   return (
@@ -166,7 +168,7 @@ function BookingCard({ booking, onEdit, onCancel }: BookingCardProps) {
       <div className="flex items-start gap-4">
         {/* Icon */}
         <div className="w-12 h-12 rounded-xl bg-soft dark:bg-softd border border-line dark:border-lined flex items-center justify-center text-2xl flex-shrink-0">
-          {icon}
+          <Icon name={icon} />
         </div>
 
         {/* Info */}
@@ -182,14 +184,14 @@ function BookingCard({ booking, onEdit, onCancel }: BookingCardProps) {
           </div>
 
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted dark:text-mutedd mb-3">
-            <span>📅 {booking?.appointment_date ? String(booking.appointment_date).slice(0,10) : "—"}</span>
-            <span>⏰ {booking?.appointment_start ? String(booking.appointment_start).slice(0,5) : "—"}</span>
-            <span>🔖 {booking.booking_ref}</span>
+            <span><Icon name="bookings" /> {booking?.appointment_date ? String(booking.appointment_date).slice(0,10) : "—"}</span>
+            <span><Icon name="schedule" /> {booking?.appointment_start ? String(booking.appointment_start).slice(0,5) : "—"}</span>
+            <span><Icon name="tag" /> {booking.booking_ref}</span>
           </div>
 
           {booking.notes && (
             <p className="text-xs text-muted dark:text-mutedd bg-soft dark:bg-softd rounded-xl px-3 py-2 mb-3 leading-relaxed line-clamp-2">
-              💬 {booking.notes}
+              <Icon name="chat" /> {booking.notes}
             </p>
           )}
 
@@ -273,7 +275,7 @@ const handleSave = async () => {
       </div>
 
       {error && (
-        <p className="text-xs text-red-400 mb-3">⚠️ {error}</p>
+        <p className="text-xs text-red-400 mb-3"><Icon name="warning" /> {error}</p>
       )}
 
       {/* Editable fields */}
@@ -470,14 +472,14 @@ export default function ProfilePage() {
         {/* Error */}
         {error && (
           <div className="bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 text-sm text-red-400 mb-4">
-            ⚠️ {error}
+            <Icon name="warning" /> {error}
           </div>
         )}
 
         {/* Booking list */}
         {filtered.length === 0 ? (
           <div className="text-center py-16 bg-soft dark:bg-softd border border-line dark:border-lined rounded-3xl">
-            <div className="text-4xl mb-3">📭</div>
+            <div className="text-4xl mb-3"><Icon name="empty" /></div>
             <p className="text-muted dark:text-mutedd text-sm">{t("profile.empty")}</p>
             <button onClick={() => navigate("/booking")}
               className="er-btn mt-4 px-6 py-2.5 rounded-xl text-sm">

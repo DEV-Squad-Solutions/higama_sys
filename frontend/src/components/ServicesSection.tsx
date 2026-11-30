@@ -1,3 +1,4 @@
+import Icon from "./ui/Icon";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
@@ -86,7 +87,7 @@ const ServicesSection = () => {
         {/* Error */}
         {!loading && error && (
           <div className="max-w-lg mx-auto rounded-2xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 p-6 text-center">
-            <div className="text-4xl mb-3">⚠️</div>
+            <div className="text-4xl mb-3"><Icon name="warning" /></div>
             <h3 className="font-bold text-red-700 dark:text-red-300">{t("services.errorTitle")}</h3>
             <p className="text-red-600 dark:text-red-400 mt-2">{error}</p>
 
@@ -102,7 +103,7 @@ const ServicesSection = () => {
         {/* Empty */}
         {!loading && !error && !hasServices && (
           <div className="py-20 text-center">
-            <div className="text-6xl mb-4">📭</div>
+            <div className="text-6xl mb-4"><Icon name="empty" /></div>
             <h3 className="text-xl font-bold text-ink dark:text-inkinv">
               {t("services.emptyTitle")}
             </h3>

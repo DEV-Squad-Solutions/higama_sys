@@ -1,3 +1,5 @@
+import Icon from "./ui/Icon";
+import type { IconName } from "./ui/Icon";
 // src/sections/ConsultationSection.tsx
 import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -27,7 +29,7 @@ interface FormState {
 }
 
 // ─── Constants ────────────────────────────────────────────────
-const TYPE_ICONS: Record<ConsultType, string> = { voice: "📞", chat: "💬", video: "🎥" };
+const TYPE_ICONS: Record<ConsultType, IconName> = { voice: "phone", chat: "chat", video: "video" };
 
 const STATUS_TW: Record<ConsultStatus, string> = {
   pending: "text-amber-600 dark:text-amber-400 bg-amber-500/15 border-amber-500/30",
@@ -61,7 +63,7 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
 
         {/* Icon */}
         <div className="w-10 h-10 rounded-xl bg-soft dark:bg-softd border border-line dark:border-lined flex items-center justify-center text-xl flex-shrink-0">
-          {TYPE_ICONS[c.type] ?? "💬"}
+          <Icon name={TYPE_ICONS[c.type] ?? "chat"} />
         </div>
 
         <div className="flex-1 min-w-0 text-start">
@@ -103,7 +105,7 @@ function ConsultCard({ c, onDelete }: { c: Consultation; onDelete: (id: number) 
             <div>
               <p className="text-[10px] text-brand-700 dark:text-brand-300 mb-1.5 font-semibold">{t("consult.specialistReply")}</p>
               <div className="bg-brand-500/10 border border-brand-500/25 rounded-xl px-3 py-2.5 text-sm text-ink dark:text-line leading-relaxed">
-                <span className="text-brand-700 dark:text-brand-300 ml-1">💬</span>
+                <span className="text-brand-700 dark:text-brand-300 ml-1"><Icon name="chat" /></span>
                 {c.doctor_reply}
               </div>
               <p className="text-[10px] text-faint dark:text-faintd mt-1.5">
@@ -240,7 +242,7 @@ export default function ConsultationSection() {
         {/* ── Not logged in ── */}
         {!isLoggedIn && (
           <div className="text-center er-card rounded-2xl p-8">
-            <div className="text-4xl mb-4">🔒</div>
+            <div className="text-4xl mb-4"><Icon name="lock" /></div>
             <p className="text-ink dark:text-inkinv mb-2 font-semibold">{t("consult.loginRequired")}</p>
             <p className="text-faint dark:text-faintd text-sm mb-6">{t("consult.loginHint")}</p>
             <button onClick={() => navigate("/login")}
@@ -293,7 +295,7 @@ export default function ConsultationSection() {
                   </div>
                   <button onClick={reset}
                     className="text-faint dark:text-faintd hover:text-ink dark:hover:text-inkinv transition-colors text-sm">
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </div>
 
@@ -309,7 +311,7 @@ export default function ConsultationSection() {
 
                 {error && (
                   <p className="text-red-500 dark:text-red-400 text-xs mt-3 flex items-center gap-1.5">
-                    <span>⚠️</span>{error}
+                    <span><Icon name="warning" /></span>{error}
                   </p>
                 )}
 
@@ -333,7 +335,7 @@ export default function ConsultationSection() {
             {step === "done" && (
               <div className="text-center er-card border-brand-500/25 rounded-2xl p-8">
                 <div className="w-16 h-16 rounded-full bg-brand-500/15 border-2 border-brand-500 flex items-center justify-center text-3xl mx-auto mb-4 animate-bounce">
-                  ✅
+                  <Icon name="confirmed" />
                 </div>
                 <h3 className="text-ink dark:text-inkinv font-black text-lg mb-2">{t("consult.doneTitle")}</h3>
                 <p className="text-muted dark:text-mutedd text-sm mb-6 leading-relaxed">
@@ -393,7 +395,7 @@ export default function ConsultationSection() {
                 </div>
                 <button onClick={() => setShowList(false)}
                   className="w-8 h-8 rounded-xl bg-soft dark:bg-softd border border-line dark:border-lined flex items-center justify-center text-faint dark:text-faintd hover:text-ink dark:hover:text-inkinv transition-colors text-sm">
-                  ✕
+                  <Icon name="close" />
                 </button>
               </div>
 
@@ -405,7 +407,7 @@ export default function ConsultationSection() {
                   ))
                 ) : consultations.length === 0 ? (
                   <div className="text-center py-12">
-                    <div className="text-4xl mb-3">📭</div>
+                    <div className="text-4xl mb-3"><Icon name="empty" /></div>
                     <p className="text-muted dark:text-mutedd text-sm">{t("consult.empty")}</p>
                   </div>
                 ) : (

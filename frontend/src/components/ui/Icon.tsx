@@ -7,7 +7,7 @@ import {
   faXmark, faCheck, faStar, faPlus, faFloppyDisk, faBan, faBell, faInbox, faUser,
   faCrown, faBars, faPalette, faMoon, faSun, faArrowLeft, faArrowRight, faMapLocationDot,
   faReceipt, faCreditCard, faMobileScreen, faBuildingColumns, faShieldHalved,
-  faCircleQuestion, faPaperPlane, faTrophy, faBolt, faBullseye,
+  faCircleQuestion, faPaperPlane, faCloudSun, faDroplet, faSpa, faPersonRunning, faHandHoldingMedical, faPersonWalkingWithCane, faBrain, faTag, faLocationDot, faTrophy, faBolt, faBullseye,
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 
@@ -23,7 +23,7 @@ const ICONS = {
   palette: faPalette, moon: faMoon, sun: faSun, back: faArrowLeft, next: faArrowRight,
   map: faMapLocationDot, receipt: faReceipt, card: faCreditCard, mobile: faMobileScreen,
   bank: faBuildingColumns, shield: faShieldHalved, help: faCircleQuestion, trophy: faTrophy,
-  send: faPaperPlane, bolt: faBolt, target: faBullseye,
+  send: faPaperPlane, morning: faCloudSun, blood: faDroplet, spa: faSpa, run: faPersonRunning, rehab: faHandHoldingMedical, cane: faPersonWalkingWithCane, mind: faBrain, tag: faTag, pinloc: faLocationDot, bolt: faBolt, target: faBullseye,
 } satisfies Record<string, IconDefinition>;
 
 export type IconName = keyof typeof ICONS;

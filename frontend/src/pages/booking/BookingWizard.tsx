@@ -1,3 +1,4 @@
+import Icon from "../../components/ui/Icon";
 // src/pages/BookingPage.tsx
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -79,7 +80,7 @@ function CheckChip({
             : "bg-soft dark:bg-softd border-line dark:border-lined text-muted dark:text-mutedd hover:border-brand-500/50"
         }`}
     >
-      {checked && "✓ "}
+      {checked && <Icon name="check" className="me-1" />}
       {label}
     </button>
   );
@@ -206,7 +207,7 @@ function MedicalFormStep({
             : "bg-brand-700/10 border-brand-700/25 text-brand-700 dark:text-brand-300"
         }`}
       >
-        <span>{isRehab ? "🦾" : "💆"}</span>
+        <Icon name={isRehab ? "rehab" : "spa"} />
         <span>
           {isRehab
             ? t("booking.medical.rehabBadge")
@@ -314,7 +315,7 @@ function MedicalFormStep({
       />
       {form.blood_thinner && (
         <div className="flex gap-3 bg-red-500/10 border border-red-500/25 rounded-xl px-4 py-3 text-xs text-red-400 leading-relaxed">
-          <span className="flex-shrink-0">⚠️</span>
+          <span className="flex-shrink-0"><Icon name="warning" /></span>
           <span>{t("booking.medical.bloodThinnerWarning")}</span>
         </div>
       )}
@@ -496,7 +497,7 @@ function BookingSummary({
       {/* تنبيه الدفع */}
       <div className="bg-amber-500/10 border-2 border-amber-500/40 rounded-2xl p-4 space-y-3">
         <div className="flex items-center gap-2">
-          <span className="text-xl">💳</span>
+          <span className="text-xl"><Icon name="card" /></span>
           <p className="text-sm font-black text-amber-600 dark:text-amber-400">
             {t("booking.summary.paymentTitle")}
           </p>
@@ -512,20 +513,20 @@ function BookingSummary({
         </div>
         <div className="space-y-1.5 text-xs text-muted dark:text-mutedd">
           <div className="flex items-center gap-2">
-            <span>📱</span>
+            <span><Icon name="mobile" /></span>
             <span>
               {t("booking.summary.walletNumber")}:{" "}
               <span className="text-ink dark:text-inkinv font-bold" dir="ltr">٠١٠٠٤٦٥٥٧٨٣</span>
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span>🏦</span>
+            <span><Icon name="bank" /></span>
             <span>
               {t("booking.summary.network")}: <span className="text-ink dark:text-inkinv font-bold">Vodafone Cash</span>
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span>📅</span>
+            <span><Icon name="bookings" /></span>
             <span>
               {t("booking.summary.deadline")}:{" "}
               <span className="text-amber-600 dark:text-amber-400 font-bold">{deadlineStr}</span>
@@ -533,7 +534,7 @@ function BookingSummary({
           </div>
         </div>
         <div className="flex gap-2 bg-red-500/10 border border-red-500/20 rounded-xl p-2.5 text-xs text-red-400">
-          <span>⚠️</span>
+          <span><Icon name="warning" /></span>
           <span>{t("booking.summary.cancelWarning")}</span>
         </div>
       </div>
@@ -714,7 +715,7 @@ export default function BookingPage() {
                   onClick={handleBack}
                   className="w-8 h-8 rounded-xl bg-soft dark:bg-softd border border-line dark:border-lined flex items-center justify-center text-faint dark:text-faintd hover:text-ink dark:hover:text-inkinv hover:border-brand-500/50 transition-all text-sm"
                 >
-                  →
+                  <Icon name="next" />
                 </button>
               )}
               <div>
@@ -739,7 +740,7 @@ export default function BookingPage() {
           <div className="px-6 pb-6 max-h-[60vh] overflow-y-auto">
             {sessionsErr && (
               <div className="flex items-center justify-between gap-3 bg-red-500/10 border border-red-500/30 rounded-xl px-4 py-3 text-sm text-red-400 mb-4">
-                <span className="leading-relaxed">⚠️ {sessionsErr}</span>
+                <span className="leading-relaxed"><Icon name="warning" /> {sessionsErr}</span>
                 <button
                   type="button"
                   onClick={fetchSessions}
@@ -841,7 +842,7 @@ export default function BookingPage() {
         {step > 0 && selectedSession && (
           <div className="mt-3 flex items-center gap-3 bg-soft dark:bg-softd border border-line dark:border-lined rounded-2xl px-4 py-3 text-xs text-muted dark:text-mutedd">
             <span className="text-base">
-              {sessionCategory === "rehab" ? "🦾" : "💆"}
+              <Icon name={sessionCategory === "rehab" ? "rehab" : "spa"} />
             </span>
             <span className="font-semibold text-ink dark:text-inkinv">
               {(isAr ? selectedSession.name_ar : selectedSession.name) || selectedSession.name_ar}

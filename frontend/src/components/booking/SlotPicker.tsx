@@ -1,3 +1,5 @@
+import Icon from "../ui/Icon";
+import type { IconName } from "../ui/Icon";
 // src/components/booking/SlotPicker.tsx
 import { useState, useMemo, useEffect } from "react";
 import api, { extractError } from "../../api/axios";
@@ -7,10 +9,10 @@ import type { GeneratedSlot } from "../../types";
 // ─── Language-aware date helpers ──────────────────────────────
 type PeriodKey = "morning" | "noon" | "evening";
 
-const PERIOD_ICONS: Record<PeriodKey, string> = {
-  morning: "🌅",
-  noon: "☀️",
-  evening: "🌙",
+const PERIOD_ICONS: Record<PeriodKey, IconName> = {
+  morning: "morning",
+  noon: "sun",
+  evening: "moon",
 };
 
 const PERIOD_ORDER: PeriodKey[] = ["morning", "noon", "evening"];
@@ -198,7 +200,7 @@ function SlotBtn({
       {/* ✓ badge */}
       {selected && (
         <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-white text-brand-700 rounded-full flex items-center justify-center text-[9px] font-black shadow">
-          ✓
+          <Icon name="check" />
         </span>
       )}
     </button>
@@ -224,7 +226,7 @@ function PeriodGroup({
     <div>
       {/* Period label */}
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-base">{PERIOD_ICONS[period]}</span>
+        <span className="text-base"><Icon name={PERIOD_ICONS[period]} /></span>
         <span className="text-xs font-bold text-muted dark:text-mutedd">{t(`booking.slots.${period}`)}</span>
         <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
           availableCount > 0
@@ -301,7 +303,7 @@ function EmptySlots({ date }: { date: string }) {
   const locale = i18n.language === "ar" ? "ar-EG" : "en-US";
   return (
     <div className="text-center py-12 bg-soft dark:bg-softd border border-line dark:border-lined rounded-2xl">
-      <div className="text-4xl mb-3">📭</div>
+      <div className="text-4xl mb-3"><Icon name="empty" /></div>
       <p className="text-ink dark:text-inkinv text-sm font-bold mb-1">
         {dayName(date, locale)} — {t("booking.slots.noSlots")}
       </p>
@@ -318,7 +320,7 @@ function SelectedSummary({ slot }: { slot: GeneratedSlot }) {
   return (
     <div className="flex items-center gap-3 bg-brand-500/10 border border-brand-500/30 rounded-2xl px-4 py-3">
       <div className="w-9 h-9 rounded-xl bg-brand-500/20 border border-brand-500/40 flex items-center justify-center text-lg flex-shrink-0">
-        ✅
+        <Icon name="confirmed" />
       </div>
       <div>
         <p className="text-xs text-brand-700 dark:text-brand-300">{t("booking.slots.selectedTitle")}</p>
@@ -419,7 +421,7 @@ export function SlotPicker({
           {/* Error */}
           {!loadingSlots && slotsError && (
             <div className="flex items-center gap-3 bg-red-500/10 border border-red-500/25 rounded-2xl px-4 py-3 text-sm text-red-400">
-              <span>⚠️</span>
+              <span><Icon name="warning" /></span>
               <span>{slotsError}</span>
               <button
                 onClick={() => onDateChange(date)}

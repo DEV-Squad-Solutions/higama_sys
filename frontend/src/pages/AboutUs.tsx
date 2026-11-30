@@ -1,3 +1,4 @@
+import Icon from "../components/ui/Icon";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 
@@ -32,7 +33,7 @@ export default function AboutUs() {
           onClick={() => navigate(-1)}
           className="absolute top-4 left-4 bg-brand-700 text-white px-4 py-2 rounded-full text-sm font-bold shadow hover:scale-105 transition"
         >
-          ← رجوع
+          <Icon name="back" /> رجوع
         </button>
       </motion.div>
 

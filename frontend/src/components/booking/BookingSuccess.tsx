@@ -1,3 +1,4 @@
+import Icon from "../ui/Icon";
 import { useTranslation } from "react-i18next";
 import { isArabic } from "../../i18n";
 import type { Booking } from "../../types";
@@ -23,7 +24,7 @@ export function BookingSuccess({ booking, onNewBooking, onViewBookings }: Bookin
   return (
     <div className="flex flex-col items-center text-center py-10 px-4 space-y-6">
       <div className="w-24 h-24 rounded-full bg-brand-500/15 border-2 border-brand-500 flex items-center justify-center text-5xl animate-bounce">
-        ✅
+        <Icon name="confirmed" />
       </div>
       <div>
         <h2 className="text-2xl font-black text-ink dark:text-inkinv mb-2">{t("booking.success.title")}</h2>

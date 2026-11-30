@@ -1,3 +1,4 @@
+import Icon from "../ui/Icon";
 // ─────────────────────────────────────────────────────────────
 // src/components/booking/StepIndicator.tsx
 // ─────────────────────────────────────────────────────────────
@@ -22,7 +23,7 @@ export function StepIndicator({ steps, current }: StepIndicatorProps) {
                 }
                 ${i === current ? "ring-4 ring-brand-500/25" : ""}`}
             >
-              {i < current ? "✓" : i + 1}
+              {i < current ? <Icon name="check" fixedWidth={false} /> : i + 1}
             </div>
             <span
               className={`text-[10px] whitespace-nowrap hidden sm:block

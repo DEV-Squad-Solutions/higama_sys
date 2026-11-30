@@ -1,3 +1,4 @@
+import Icon from "./ui/Icon";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 
@@ -39,7 +40,7 @@ const CTASection = () => {
             href="tel:+201031830595"
             className="px-8 py-4 rounded-xl border border-white/40 text-white hover:bg-white/10 hover:border-white/70 transition font-medium"
           >
-            📞 {t("home.ctaCall")}
+            <Icon name="phone" /> {t("home.ctaCall")}
           </a>
 
         </div>
