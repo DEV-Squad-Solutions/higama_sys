@@ -130,7 +130,7 @@ function detail(r) {
   const s = svc(+r.parts[1]);
   if (!s) return `<div class="wrap">${stateBox("err", "circle-question", "الخدمة غير موجودة", "ممكن تكون اتشالت أو الرابط غلط.", `<a class="btn" href="#/services">كل الخدمات</a>`)}</div>`;
   return `<div class="narrow"><a class="back" href="#/services">${ic("arrow-right")} الخدمات</a>
-  <div class="row" style="margin:6px 0 10px;flex-wrap:nowrap"><div class="svc"><div class="ic" style="width:60px;height:60px;font-size:24px">${ic(s.icon)}</div></div><div><h1 style="font-size:32px">${s.name}</h1><div class="meta row" style="gap:14px"><span class="muted">${ic("clock")} ${num(s.dur)} دقيقة</span><span class="tag mute">${s.cat === "rehab" ? "تأهيل" : "علاجية"}</span></div></div></div>
+  <div class="row" style="margin:6px 0 10px;flex-wrap:nowrap"><div class="ic" style="flex:none;width:60px;height:60px;border-radius:50%;background:var(--surface-2);color:var(--accent);display:grid;place-items:center;font-size:24px">${ic(s.icon)}</div><div style="min-width:0"><h1 style="font-size:32px">${s.name}</h1><div class="meta row" style="gap:14px"><span class="muted">${ic("clock")} ${num(s.dur)} دقيقة</span><span class="tag mute">${s.cat === "rehab" ? "تأهيل" : "علاجية"}</span></div></div></div>
   <p style="font-size:18px" class="muted">${s.desc}</p>
   <div class="card stack" style="margin-top:18px"><h3>إيه اللي هتاخده</h3><ul class="list-i">${s.inc.map((x) => `<li>${ic("check")}<span>${x}</span></li>`).join("")}</ul><div class="muted">${ic("user-check")} ${s.who}</div></div>
   <div class="notice" style="margin-top:14px">${ic("triangle-exclamation")}<span>لو بتاخد دواء سيولة للدم، هتسأل عنه في الحجز عشان نظبط الجلسة بأمان.</span></div>
