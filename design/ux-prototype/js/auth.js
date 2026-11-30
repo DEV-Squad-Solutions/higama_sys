@@ -181,17 +181,20 @@ const AUTH = (() => {
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-back]"); if (!b) return; e.preventDefault(); if (history.length > 1 && document.referrer !== "" || history.length > 2) history.back(); else location.hash = b.dataset.back; });
   /* section navigation: sidebar drawer on mobile, plus a switch between the organised horizontal bar and the sidebar */
   const NAVK = "er-nav-mode"; const navPref = () => (localStorage.getItem(NAVK) === "side" ? "side" : "bar");
-  const applyNav = () => { document.documentElement.classList.toggle("nav-side", navPref() === "side"); };
+  const PINK = "er-nav-pin"; const pinned = () => localStorage.getItem(PINK) === "1";
+  const applyNav = () => { const h = document.documentElement.classList; h.toggle("nav-side", navPref() === "side"); h.toggle("nav-pin", pinned()); };
   applyNav();
-  const navTools = () => `<div class="navtools">${backBtn("#/")}<button class="btn sm sec menu-btn" type="button" data-nav="open" aria-label="القائمة">${I("bars")}القائمة</button></div>`;
-  const navMode = () => `<div class="nav-mode"><small>شكل التنقل</small><div class="seg" role="group"><button type="button" data-nav="bar" aria-pressed="${navPref() === "bar"}">${I("grip")}شريط أفقي</button><button type="button" data-nav="side" aria-pressed="${navPref() === "side"}">${I("table-columns")}قائمة جانبية</button></div></div>`;
+  const navTools = () => `<div class="navtools">${backBtn("#/")}<button class="btn sm sec menu-btn"  type="button" data-nav="open" aria-label="القائمة">${I("bars")}القائمة</button></div>`;
+  const navMode = (withPin) => `<div class="nav-mode"><small>شكل التنقل</small>${withPin ? `<button type="button" class="pin-row" data-nav="pin" aria-pressed="${pinned()}">${I("thumbtack")}<span>${pinned() ? "إلغاء تثبيت القائمة" : "تثبيت القائمة (تفضل ظاهرة)"}</span></button>` : ""}<div class="seg" role="group"><button type="button" data-nav="bar" aria-pressed="${navPref() === "bar"}">${I("grip")}شريط أفقي</button><button type="button" data-nav="side" aria-pressed="${navPref() === "side"}">${I("table-columns")}قائمة جانبية</button></div></div>`;
   const closeNav = () => { document.documentElement.classList.remove("nav-open"); document.querySelector(".nav-scrim")?.remove(); };
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-nav]"), s = e.target.closest(".nav-scrim");
     if (s) { closeNav(); return; }
     if (b) {
       const v = b.dataset.nav;
-      if (v === "open") { document.documentElement.classList.add("nav-open"); if (!document.querySelector(".nav-scrim")) (document.querySelector(".adm") || document.body).insertAdjacentHTML("afterbegin", '<div class="nav-scrim"></div>'); }
+      if (v === "close") { closeNav(); return; }
+      if (v === "pin") { localStorage.setItem(PINK, pinned() ? "0" : "1"); applyNav(); closeNav(); location.reload(); return; }
+      if (v === "open") { const sd = document.querySelector(".adm-side"); if (sd && sd.closest(".plat") && !sd.querySelector(".nav-close")) sd.insertAdjacentHTML("afterbegin", `<button class="nav-close" type="button" data-nav="close" aria-label="إغلاق">${I("xmark")}</button>`); document.documentElement.classList.add("nav-open"); if (!document.querySelector(".nav-scrim")) (document.querySelector(".adm") || document.body).insertAdjacentHTML("afterbegin", '<div class="nav-scrim"></div>'); }
       else { localStorage.setItem(NAVK, v); applyNav(); closeNav(); location.reload(); }
       return;
     }
