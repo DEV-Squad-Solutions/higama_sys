@@ -137,5 +137,7 @@ const AUTH = (() => {
   let lastH = location.hash;
   window.addEventListener("hashchange", () => { if (location.hash !== lastH) { errs = {}; lastH = location.hash; } });
 
-  return { gate, after, loginCard };
+  /* used by the users/centers forms: the plain password is hashed here and never stored */
+  async function setPassword(id, pw) { const salt = newSalt(); AUTH_STATE.creds[id] = { salt, hash: await hash(pw, salt) }; saveAuth(); }
+  return { gate, after, loginCard, setPassword, strong: (pw) => strength(pw).ok };
 })();

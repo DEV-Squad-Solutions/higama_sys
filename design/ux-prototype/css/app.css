@@ -772,3 +772,4 @@ a,button,summary,label,[role=button],[role=tab],[data-a],[data-car-prev],[data-c
 .pw-meter[data-n="3"] .bars i:nth-child(-n+3){background:#7aa32f}
 .pw-meter[data-n="4"] .bars i{background:#2f9e5b}
 .pw-meter small{display:block;margin-top:6px;color:var(--text-muted)}
+.cmap .btn.cmap-btn.sm.sm{white-space:nowrap;max-width:calc(100% - 24px);height:44px}

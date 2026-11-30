@@ -746,6 +746,8 @@ const I18N = {
 "جيدة":"Good",
 "قوية":"Strong",
 "إظهار أو إخفاء الباسورد":"Show or hide password",
+"الباسورد (اتركه فاضي لو مش هتغيره)":"Password (leave empty to keep it)",
+"٨ حروف على الأقل مع حروف كبيرة وصغيرة وأرقام أو رموز":"At least 8 characters with upper and lower case letters and numbers or symbols",
 };
 (function () {
   if (typeof LANG === "undefined" || LANG !== "en") return;
