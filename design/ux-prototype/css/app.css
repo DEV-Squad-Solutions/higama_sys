@@ -747,3 +747,28 @@ html[dir="ltr"] .nav,html[dir="ltr"] body{direction:ltr}
 html{touch-action:manipulation}
 a,button,summary,label,[role=button],[role=tab],[data-a],[data-car-prev],[data-car-next]{touch-action:manipulation}
 @media(max-width:899px){input,select,textarea,.inp{font-size:16px!important}}
+
+/* ───── First-run setup and sign-in ───── */
+.auth-page{min-height:100vh;display:grid;place-items:center;padding:24px 0}
+.auth-wrap{width:100%;max-width:440px;margin:auto;padding:0 16px}
+.auth-card{padding:26px 22px}
+.auth-head{text-align:center;margin-bottom:14px}
+.auth-head h1{font-size:22px;margin:8px 0 4px}
+.auth-head p{font-size:14px;line-height:1.7}
+.auth-ic{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:22px}
+.auth-btn{width:100%;margin-top:6px;justify-content:center}
+.auth-btn[disabled]{opacity:.6;cursor:not-allowed}
+.auth-note{margin-top:14px;font-size:13px;color:var(--text-muted);text-align:center;line-height:1.7}
+.auth-err{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:12px;font-weight:700;font-size:14px}
+.pw-box{position:relative}
+.pw-box .inp{padding-inline:16px 52px}
+.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--text-muted);border-radius:50%;cursor:pointer}
+.pw-eye:hover{color:var(--accent);background:var(--accent-soft)}
+.pw-meter{margin-top:8px}
+.pw-meter .bars{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.pw-meter .bars i{height:6px;border-radius:3px;background:var(--line);transition:background .2s}
+.pw-meter[data-n="1"] .bars i:nth-child(-n+1){background:var(--danger)}
+.pw-meter[data-n="2"] .bars i:nth-child(-n+2){background:#d98a1b}
+.pw-meter[data-n="3"] .bars i:nth-child(-n+3){background:#7aa32f}
+.pw-meter[data-n="4"] .bars i{background:#2f9e5b}
+.pw-meter small{display:block;margin-top:6px;color:var(--text-muted)}

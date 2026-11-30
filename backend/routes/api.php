@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\ConsultationController;
 use App\Http\Controllers\Api\WorkScheduleController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\SetupController;
 
 
 Route::get('/user', function (Request $request) {
@@ -25,6 +26,8 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 // Public
+Route::get('/setup/status', [SetupController::class, 'status'])->middleware('throttle:30,1');
+Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:5,1');
 Route::get('/sessions',      [TherapySessionController::class, 'index']);
 Route::get('/slots',         [SlotController::class, 'index']);
 Route::post('/slots/batch',  [SlotController::class, 'batch'])->middleware('throttle:30,1');

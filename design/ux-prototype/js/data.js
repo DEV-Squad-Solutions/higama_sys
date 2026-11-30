@@ -183,7 +183,14 @@ const USERS_DEFAULT = [
 ];
 const USERS = (() => { const v = LS.get("er-users-v1", null); return Array.isArray(v) && v.length ? v : USERS_DEFAULT.map((u) => ({ ...u })); })();
 const saveUsers = () => LS.set("er-users-v1", USERS);
-const PERSONA = USERS.find((u) => u.id === localStorage.getItem("er-persona")) || USERS[0];
+/* Sign-in state (prototype simulation, kept in this browser only). The first super admin is created on the first-run setup screen (js/auth.js). */
+const AUTH_STATE = (() => { const v = LS.get("er-auth-v1", null); return v && typeof v === "object" ? { setup: !!v.setup, creds: v.creds || {}, session: v.session || null } : { setup: false, creds: {}, session: null }; })();
+const saveAuth = () => LS.set("er-auth-v1", AUTH_STATE);
+const SESSION = AUTH_STATE.session ? USERS.find((u) => u.id === AUTH_STATE.session) || null : null;
+const GUEST = !SESSION;
+/* "view as" is a super-admin-only demo tool */
+const VIEW_AS = SESSION && SESSION.role === "super" ? USERS.find((u) => u.id === localStorage.getItem("er-persona")) || null : null;
+const PERSONA = VIEW_AS || SESSION || { id: "guest", name: "زائر", email: "", role: "user", co: COMPANIES[0].id };
 const ROLE = PERSONA.role;
 const PERMS = [["settings", "building", "بيانات المركز والمواعيد والموقع"], ["services", "hand-holding-heart", "الخدمات"], ["works", "briefcase", "سابقة الأعمال"], ["gallery", "images", "معرض الأعمال"], ["users", "users", "إدارة المستخدمين"]];
 const TAB_PERM = { info: "settings", contact: "settings", hours: "settings", location: "settings", services: "services", works: "works", gallery: "gallery", users: "users" };
