@@ -1,3 +1,4 @@
+import Icon from "../ui/Icon";
 import { useState } from "react";
 import type { Consultation, ConsultationStatus } from "./adminTypes";
 import { ConfirmDialog } from "./ui";
@@ -6,9 +7,9 @@ import { ConfirmDialog } from "./ui";
 // 5. CONSULTATIONS
 // ─────────────────────────────────────────────────────────────
 const CONSULT_TYPE_LABEL: Record<string, string> = {
-  voice: "📞 مكالمة صوتية",
-  chat: "💬 محادثة نصية",
-  video: "🎥 مكالمة مرئية",
+  voice: "مكالمة صوتية",
+  chat: "محادثة نصية",
+  video: "مكالمة مرئية",
 };
 
 const CONSULT_STATUS_CFG: Record<string, { label: string; tw: string }> = {
@@ -82,7 +83,7 @@ export default function ConsultationsView({
         </div>
         {pending > 0 && (
           <span className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold animate-pulse">
-            🔔 {pending} بانتظار الرد
+            <Icon name="bell" /> {pending} بانتظار الرد
           </span>
         )}
       </div>
@@ -134,7 +135,7 @@ export default function ConsultationsView({
         </div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-14 bg-soft border border-line rounded-2xl">
-          <div className="text-4xl mb-3">📭</div>
+          <div className="text-4xl mb-3"><Icon name="empty" /></div>
           <p className="text-gray-400 text-sm font-semibold">
             لا توجد استشارات
           </p>
@@ -176,7 +177,7 @@ export default function ConsultationsView({
                     </div>
                     <div className="flex flex-wrap gap-3 text-[11px] text-gray-500">
                       <span>{CONSULT_TYPE_LABEL[c.type] ?? c.type}</span>
-                      <span>🕒 {c.created_at?.slice(0, 10)}</span>
+                      <span><Icon name="schedule" /> {c.created_at?.slice(0, 10)}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
@@ -190,7 +191,7 @@ export default function ConsultationsView({
                       onClick={() => setConfirm(c.id)}
                       className="w-8 h-8 rounded-xl bg-page border border-linestrong flex items-center justify-center text-gray-600 hover:text-red-400 hover:border-red-500/30 transition-all text-sm"
                     >
-                      🗑️
+                      <Icon name="trash" />
                     </button>
                   </div>
                 </div>
@@ -213,7 +214,7 @@ export default function ConsultationsView({
                           رد الطبيب
                         </p>
                         <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-3 py-2.5 text-sm text-emerald-300 leading-relaxed">
-                          💬 {c.doctor_reply}
+                          <Icon name="chat" /> {c.doctor_reply}
                         </div>
                       </div>
                     )}
@@ -249,7 +250,7 @@ export default function ConsultationsView({
                             {sending === c.id ? (
                               <span className="w-3.5 h-3.5 border-2 border-black/30 border-t-black rounded-full animate-spin" />
                             ) : (
-                              "إرسال ✈️"
+                              <>إرسال <Icon name="send" /></>
                             )}
                           </button>
                         </div>

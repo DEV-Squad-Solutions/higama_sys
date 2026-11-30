@@ -1,3 +1,4 @@
+import Icon from "../ui/Icon";
 import { useState } from "react";
 import type { Booking, User } from "../../types";
 import { Skeleton } from "./ui";
@@ -82,7 +83,7 @@ export default function UsersView({
       <input
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="🔍 بحث بالاسم أو البريد..."
+        placeholder="بحث بالاسم أو البريد..."
         className="bg-white border border-linestrong rounded-xl px-4 py-2 text-sm text-ink placeholder-gray-600 focus:outline-none focus:border-emerald-500/60 w-full sm:w-64 transition-colors"
       />
 
@@ -125,7 +126,7 @@ export default function UsersView({
                           : "text-blue-400  bg-blue-500/15  border-blue-500/30"
                       }`}
                     >
-                      {u.role === "admin" ? "👑 أدمن" : "👤 عميل"}
+                      {u.role === "admin" ? <><Icon name="crown" /> أدمن</> : <><Icon name="user" /> عميل</>}
                     </span>
                     <span className="text-[10px] text-gray-600">
                       {bookingCount(u.id)} حجز

@@ -13,11 +13,12 @@ import UsersView from "../../components/Admin/UsersView";
 import SessionsView from "../../components/Admin/SessionsView";
 import ConsultationsView from "../../components/Admin/ConsultationsView";
 import ScheduleView from "../../components/Admin/ScheduleView";
-import { Sidebar, BottomNav, TopBar } from "../../components/Admin/AdminNav";
+import { Sidebar, BottomNav, TopBar, useSidebarPin } from "../../components/Admin/AdminNav";
 
 // ─── MAIN ─────────────────────────────────────────────────────
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const [pinned, togglePin] = useSidebarPin();
   const [view, setView] = useState<AdminView>("overview");
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [consultations, setConsultations] = useState<any[]>([]);
@@ -213,7 +214,7 @@ export default function AdminDashboard() {
 
       {toast && <Toast msg={toast.msg} type={toast.type} />}
 
-      <Sidebar view={view} onSelect={setView} onLogout={handleLogout} />
+      <Sidebar view={view} onSelect={setView} onLogout={handleLogout} pinned={pinned} onTogglePin={togglePin} />
 
       <div className="flex-1 flex flex-col min-w-0">
         <TopBar view={view} onLogout={handleLogout} />

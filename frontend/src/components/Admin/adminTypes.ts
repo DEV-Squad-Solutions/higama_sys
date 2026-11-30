@@ -1,3 +1,4 @@
+import type { IconName } from "../ui/Icon";
 import type { BookingStatus } from "../../types";
 
 // ─── Types ────────────────────────────────────────────────────
@@ -75,13 +76,13 @@ export const DAYS_AR = [
   "الجمعة",
   "السبت",
 ];
-export const NAV: { id: AdminView; label: string; icon: string }[] = [
-  { id: "overview", label: "عام", icon: "📊" },
-  { id: "bookings", label: "حجوزات", icon: "📅" },
-  { id: "consultations", label: "استشارات", icon: "👨‍⚕️" },
-  { id: "users", label: "عملاء", icon: "👥" },
-  { id: "sessions", label: "خدمات", icon: "🏥" },
-  { id: "schedule", label: "جدول", icon: "🗓" },
-  { id: "reports", label: "تقارير", icon: "📈" },
+export const NAV: { id: AdminView; label: string; icon: IconName }[] = [
+  { id: "overview", label: "عام", icon: "overview" },
+  { id: "bookings", label: "حجوزات", icon: "bookings" },
+  { id: "consultations", label: "استشارات", icon: "consultations" },
+  { id: "users", label: "عملاء", icon: "users" },
+  { id: "sessions", label: "خدمات", icon: "sessions" },
+  { id: "schedule", label: "جدول", icon: "schedule" },
+  { id: "reports", label: "تقارير", icon: "reports" },
 ];
 
