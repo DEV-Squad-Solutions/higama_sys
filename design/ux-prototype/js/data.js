@@ -120,7 +120,7 @@ const CLINIC_DEFAULT = {
   nameEn: "ELSHARAWY RECOVERY",
   nameAr: "",
   tagline: "مركز الحجامة والاستشفاء المتكامل",
-  logo: "assets/logo.webp",
+  logo: "assets/logo-er-mark.webp",
   about: ABOUT_STATIC.about,
   footerTag: "حجامة تريّحك، وتعافٍ يرجّعك لحركتك",
   footerAbout: "جمعنا الحجامة والمساج العلاجي وجلسات الاستشفاء في مكان واحد، بفريق محترف ونظافة ومعايير مهنية. جلسة على قدّ احتياجك، وحجز في دقيقة.",

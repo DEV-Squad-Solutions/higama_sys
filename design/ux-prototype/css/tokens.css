@@ -4,36 +4,36 @@
    أو عدّل القيم هنا. باقي الـ CSS مفيهوش أي لون مكتوب.
    ────────────────────────────────────────────────────────────── */
 :root, [data-skin="wellness"] {
-  /* brand: sampled from assets/logo.webp (wLogo) */
-  --navy: #062352;          /* logo navy: headings, depth */
-  --primary: #094A82;       /* logo blue: links, selected states, nav */
-  --green: #44A05C;         /* logo green: decoration, rings */
-  --lime: #69B939;          /* logo green highlight: decoration only, never text */
-  --cta: #2B7A3E;           /* green darkened for AA with white text: main actions */
-  --cta-hover: #236534;
+  /* brand: sampled from the ER logo: slate #2A343F + teal #109BA5 (darkened for AA text) */
+  --navy: #1F2A36;          /* logo slate: headings, depth */
+  --primary: #0B7A83;       /* logo teal, AA-darkened: links, selected, nav */
+  --green: #13A3AE;         /* logo teal bright: decoration, rings */
+  --lime: #41C4CC;          /* teal highlight: decoration only, never text */
+  --cta: #0A7C86;           /* teal AA with white text: main actions */
+  --cta-hover: #08666E;
   /* color */
-  --bg: #F5F2EA;           /* warm paper */
+  --bg: #F3F6F6;           /* warm paper */
   --surface: #FFFEFB;
-  --surface-2: #E9EEF2;
-  --line: #DDD8CA;
-  --text: #0F2440;
-  --text-muted: #4A5A6E;
+  --surface-2: #E7EEF0;
+  --line: #D5DFE1;
+  --text: #1B2630;
+  --text-muted: #4A5866;
   --accent: var(--primary);
-  --accent-hover: #0B5A9C;
+  --accent-hover: #0E8C96;
   --on-accent: #FFFFFF;
-  --accent-soft: #E3EEF8;
+  --accent-soft: #DDF1F2;
   --ok: #1F6B34;   --ok-soft: #E2F2E5;
   --warn: #8A5A00; --warn-soft: #FBEBC8;
   --danger: #B3261E; --danger-soft: #FADAD7;
-  --focus: #0B6BCB;
+  --focus: #0B7A83;
   /* type: Cairo (geometric, matches the logo lettering) for display, Tajawal for body */
   --font-body: 'Tajawal', system-ui, sans-serif;
   --font-display: 'Cairo', 'Tajawal', sans-serif;
   --fw-display: 800;
   /* shape + space + motion */
   --r-sm: 12px; --r-md: 18px; --r-lg: 28px; --r-pill: 999px;
-  --shadow: 0 10px 30px rgba(6, 35, 82, .10);
-  --shadow-sm: 0 2px 8px rgba(6, 35, 82, .08);
+  --shadow: 0 10px 30px rgba(31, 42, 54, .10);
+  --shadow-sm: 0 2px 8px rgba(31, 42, 54, .08);
   --ease: cubic-bezier(.2, .7, .2, 1);
   --t: .22s;
   --tap: 48px;
