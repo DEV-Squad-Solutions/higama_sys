@@ -740,3 +740,10 @@ html[dir="ltr"] .nav,html[dir="ltr"] body{direction:ltr}
   .tabbar a.cta span.pill span{font-size:12px;display:inline}
   @media(prefers-reduced-motion:reduce){.tabbar a i{transition:none}.tabbar a[aria-current] i{transform:none}}
 }
+
+/* ───── Stop iOS from zooming the page by itself ─────
+   Double-tap zoom is disabled (pinch zoom stays for accessibility), and form
+   fields are at least 16px so Safari does not zoom in on focus. */
+html{touch-action:manipulation}
+a,button,summary,label,[role=button],[role=tab],[data-a],[data-car-prev],[data-car-next]{touch-action:manipulation}
+@media(max-width:899px){input,select,textarea,.inp{font-size:16px!important}}
