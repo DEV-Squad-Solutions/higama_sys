@@ -11,13 +11,14 @@ const USER = { name: "أحمد طاهر", phone: "01143788004" };
 const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
 const seed = [
-  { ref: "ER-9F3K2A", sid: 1, date: dayKey(addDays(2)), h: 17, status: "pending", paid: false },
-  { ref: "ER-4TQ7LM", sid: 5, date: dayKey(addDays(6)), h: 12, status: "confirmed", paid: true },
-  { ref: "ER-2X8P4L", sid: 2, date: dayKey(addDays(-9)), h: 18, status: "done", paid: true },
-  { ref: "ER-7B1C9D", sid: 4, date: dayKey(addDays(-20)), h: 11, status: "canceled", paid: false },
+  { ref: "ER-9F3K2A", sid: 22, date: dayKey(addDays(2)), h: 17, status: "pending", paid: false },
+  { ref: "ER-4TQ7LM", sid: 24, date: dayKey(addDays(6)), h: 12, status: "confirmed", paid: true },
+  { ref: "ER-2X8P4L", sid: 27, date: dayKey(addDays(-9)), h: 18, status: "done", paid: true },
+  { ref: "ER-7B1C9D", sid: 28, date: dayKey(addDays(-20)), h: 11, status: "canceled", paid: false },
 ];
 const saved = JSON.parse(sessionStorage.getItem("er-proto") || "null");
-const S = saved || { bk: { sid: null, date: null, h: null, auto: false, f: {} }, list: seed, last: null, taken: [] };
+const S = saved || { bk: { sid: null, date: null, h: null, auto: false, f: {} }, list: seed, last: null, taken: [], clinic: JSON.parse(JSON.stringify(CLINIC_DEFAULT)) };
+if (!S.clinic) S.clinic = JSON.parse(JSON.stringify(CLINIC_DEFAULT));
 const save = () => sessionStorage.setItem("er-proto", JSON.stringify(S));
 const UI = { dev: "ok", conflict: false, loaded: { svc: false, bk: false }, submitting: false, errors: null, tab: "up", filter: "all", devOpen: false, notice: null };
 
@@ -40,6 +41,12 @@ const fmtTime = (h) => new Date(2000, 0, 1, h).toLocaleTimeString("ar-EG", { hou
 const fmtLong = (key) => new Date(key + "T12:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
 const rel = (key) => { const diff = Math.round((new Date(key + "T12:00") - addDays(0)) / 864e5); return diff === 0 ? "اليوم" : diff === 1 ? "غداً" : fmtLong(key); };
 const svc = (id) => SERVICES.find((s) => s.id === id);
+const C = () => S.clinic;
+const waUrl = (n) => "https://wa.me/" + String(n).replace(/^0/, "20");
+const telUrl = (n) => "tel:+" + String(n).replace(/^0/, "20");
+const primary = () => C().branches.find((b) => b.primary) || C().branches[0];
+const svcImg = (s, sz = 56) => `<img class="simg" src="${s.img}" alt="" width="${sz}" height="${sz}" loading="lazy">`;
+const DAYN = ["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة"];
 const per = (h) => (h < 12 ? "morning" : h < 17 ? "noon" : "evening");
 const PER = { morning: ["cloud-sun", "صباحاً"], noon: ["sun", "ظهراً"], evening: ["moon", "مساءً"] };
 
@@ -58,17 +65,21 @@ function shell(r, body) {
   const p = r.parts[0] || "home";
   const cur = (k) => (p === k ? 'aria-current="page"' : "");
   const flow = p === "book";
+  const admin = p === "admin";
   document.documentElement.classList.toggle("flow", flow);
+  document.documentElement.classList.toggle("is-admin", admin);
+  if (admin) return `<main id="app" class="page" tabindex="-1">${body}</main>${dev()}`;
+  const c = C();
   return `
   <header class="hdr"><div class="wrap in">
-    <a class="logo" href="#/">${ic("leaf")}الشراوي ريكفري</a>
+    <a class="logo" href="#/"><img src="${esc(c.logo)}" alt="" width="44" height="44"><span><b dir="ltr">${esc(c.nameEn)}</b>${c.nameAr ? `<small>${esc(c.nameAr)}</small>` : ""}</span></a>
     <nav class="nav" aria-label="التنقل الرئيسي">
-      <a href="#/" ${cur("home")}>الرئيسية</a><a href="#/services" ${cur("services") || cur("service")}>الخدمات</a><a href="#/bookings" ${cur("bookings")}>حجوزاتي</a>
+      <a href="#/" ${cur("home")}>الرئيسية</a><a href="#/services" ${cur("services") || cur("service")}>الخدمات</a><a href="#/consult" ${cur("consult")}>استشارة</a><a href="#/bookings" ${cur("bookings")}>حجوزاتي</a>
     </nav>
-    <div class="acc"><a class="btn sm" href="#/book/1">${ic("calendar-check")}احجز الآن</a><a class="avatar" href="#/bookings" aria-label="حسابي">أ</a></div>
+    <div class="acc"><a class="btn sm" href="#/book/1">${ic("calendar-check")}احجز جلستك الآن</a><a class="avatar" href="#/bookings" aria-label="حسابي">أ</a></div>
   </div></header>
   <main id="app" class="page" tabindex="-1">${body}</main>
-  ${flow ? "" : `<footer class="wrap foot">© الشراوي ريكفري · مركز الحجامة والاستشفاء المتكامل</footer>`}
+  ${flow ? "" : footer()}
   <nav class="tabbar" aria-label="التنقل">
     <a href="#/" ${cur("home")}>${ic("house")}<span>الرئيسية</span></a>
     <a href="#/services" ${cur("services") || cur("service")}>${ic("list")}<span>الخدمات</span></a>
@@ -85,29 +96,79 @@ function dev() {
 }
 
 /* ───── مكوّنات ───── */
+function footer(c = C()) {
+  const b = primary();
+  const soc = { facebook: ["facebook-f", "فيسبوك"], tiktok: ["tiktok", "تيك توك"], instagram: ["instagram", "إنستجرام"], youtube: ["youtube", "يوتيوب"], x: ["x-twitter", "إكس"] };
+  return `<footer class="site-foot"><div class="wrap fgrid">
+    <div><div class="logo" style="margin-bottom:10px"><img src="${esc(c.logo)}" alt="" width="52" height="52"><span><b dir="ltr">${esc(c.nameEn)}</b></span></div><p class="muted" style="font-size:15px">${esc(c.footerAbout)}</p></div>
+    <div><h4>الخدمات</h4><ul>${SERVICES.map((s) => `<li><a href="#/service/${s.id}">${esc(s.name)}</a></li>`).join("")}</ul></div>
+    <div><h4>روابط مهمة</h4><ul><li><a href="#/about">من نحن</a></li><li><a href="https://higamaplatform.com/hijama_guide" target="_blank" rel="noopener">دليل الحجامة</a></li><li><a href="#/consult">استشارة</a></li></ul></div>
+    <div><h4>تواصل معنا</h4><ul>
+      ${c.phone ? `<li><a href="${telUrl(c.phone)}" dir="ltr">${ic("phone")} ${esc(c.phone)}</a></li>` : ""}
+      ${b ? `<li><a href="${esc(b.mapsUrl || `https://www.google.com/maps?q=${b.lat},${b.lng}`)}" target="_blank" rel="noopener">${ic("map-location-dot")} الموقع على الخريطة</a></li>` : ""}
+      ${b && b.address ? `<li class="muted">${esc(b.address)}</li>` : ""}
+    </ul><div class="socials">${c.whatsapp ? `<a href="${waUrl(c.whatsapp)}" aria-label="واتساب" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i></a>` : ""}${c.social.map((x) => `<a href="${esc(x.url)}" aria-label="${(soc[x.k] || ["link", x.k])[1]}" target="_blank" rel="noopener"><i class="fa-brands fa-${(soc[x.k] || ["link"])[0]}"></i></a>`).join("")}</div></div>
+  </div><div class="wrap fcopy"><span>جميع الحقوق محفوظة © ٢٠٢٦</span><a href="#/admin">لوحة الإدارة</a></div></footer>`;
+}
+const fmtHM = (t) => { const [h, m] = t.split(":").map(Number); return new Date(2000, 0, 1, h, m).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }); };
+function hoursBlock(c = C()) {
+  if (!c.hours) return "";
+  return `<ul class="hours">${DAYN.map((d, i) => { const h = c.hours[i]; return `<li><span>${d}</span><b>${h && h.open ? `${fmtHM(h.from)} - ${fmtHM(h.to)}` : '<span class="muted">إجازة</span>'}</b></li>`; }).join("")}</ul>`;
+}
+function mapEmbed(b, h = 260) {
+  if (!b) return "";
+  const d = 0.006;
+  return `<iframe class="mapf" title="الموقع على الخريطة" style="height:${h}px" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${b.lng - d}%2C${b.lat - d}%2C${+b.lng + d}%2C${+b.lat + d}&layer=mapnik&marker=${b.lat}%2C${b.lng}"></iframe>`;
+}
+function contactBlock(c = C()) {
+  const b = primary();
+  return `<section class="sect" id="contact"><h2>تواصل معنا</h2><div class="grid cgrid" style="margin-top:14px">
+    <div class="card stack">
+      <div class="row">${c.phone ? `<a class="btn" href="${telUrl(c.phone)}">${ic("phone")}اتصل الآن</a>` : ""}${c.whatsapp ? `<a class="btn sec" href="${waUrl(c.whatsapp)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> واتساب</a>` : ""}</div>
+      ${c.phone ? `<div class="muted" dir="ltr" style="text-align:start">${esc(c.phone)}</div>` : ""}
+      ${b && b.address ? `<div>${ic("location-dot")} ${esc(b.address)}</div>` : ""}
+      ${c.hours ? `<div><b>مواعيد العمل</b>${hoursBlock(c)}</div>` : ""}
+      ${c.branches.length > 1 ? `<div class="muted" style="font-size:14px">${ic("code-branch")} ${num(c.branches.length)} فروع: ${c.branches.map((x) => esc(x.name)).join("، ")}</div>` : ""}
+    </div>
+    <div class="card" style="padding:8px;overflow:hidden">${mapEmbed(b)}<a class="btn sm sec" style="margin:10px" href="${esc(b ? b.mapsUrl || `https://www.google.com/maps?q=${b.lat},${b.lng}` : "#")}" target="_blank" rel="noopener">${ic("map-location-dot")}افتح في خرائط جوجل</a></div></div></section>`;
+}
 const skCards = (n = 3) => Array.from({ length: n }, () => `<div class="card"><div class="sk" style="height:22px;width:55%"></div><div class="sk" style="height:14px;width:35%;margin-top:12px"></div><div class="sk" style="height:42px;width:100%;margin-top:16px"></div></div>`).join("");
 const stateBox = (kind, icon, title, text, btn) => `<div class="state ${kind}" role="${kind === "err" ? "alert" : "status"}"><div class="big">${ic(icon)}</div><h3>${title}</h3><p>${text}</p>${btn || ""}</div>`;
-const svcCard = (s) => `<article class="card svc"><div class="ic">${ic(s.icon)}</div><div style="flex:1;min-width:0">
-  <h3><a href="#/service/${s.id}">${s.name}</a></h3>
-  <div class="meta"><span>${ic("clock")} ${num(s.dur)} دقيقة</span><span class="price">${money(s.price)}</span><span class="tag mute">${s.cat === "rehab" ? "تأهيل" : "علاجية"}</span></div>
-  <p class="muted" style="font-size:15px;margin:6px 0 12px">${s.desc}</p>
-  <div class="row"><a class="btn sm" href="#/book/2?s=${s.id}">احجز</a><a class="btn sm ghost" href="#/service/${s.id}">التفاصيل</a></div></div></article>`;
+function svcCard(s) {
+  return `<article class="card svc"><div class="simgw">${svcImg(s, 64)}</div><div style="flex:1;min-width:0">
+  <h3><a href="#/service/${s.id}">${esc(s.name)}</a></h3>
+  <div class="meta"><span>${ic("clock")} ${num(s.dur)} دقيقة</span><span class="price">${money(s.price)}</span><span class="tag mute">${CAT[s.cat]}</span></div>
+  <p class="muted clamp" style="font-size:15px;margin:6px 0 12px">${esc(s.desc.split("\n")[0])}</p>
+  <div class="row"><a class="btn sm" href="#/book/2?s=${s.id}">احجز الآن</a><a class="btn sm ghost" href="#/service/${s.id}">التفاصيل</a></div></div></article>`;
+}
 
 /* ───── الصفحات ───── */
 function home() {
-  const n = nextAvail();
+  const n = nextAvail(), c = C();
   return `<div class="wrap"><section class="hero"><div>
-    <div class="eyebrow">مركز الحجامة والاستشفاء المتكامل</div>
-    <h1>راحة جسدك تبدأ بجلسة هادئة</h1>
-    <p class="lead">جلسات حجامة احترافية بأيدي خبراء معتمدين. احجز في أقل من دقيقة.</p>
+    <div class="eyebrow">${esc(c.tagline)}</div>
+    <h1>جلسات حجامة احترافية بأيدي خبراء معتمدين</h1>
+    <p class="lead">احجز جلستك في دقيقة واحدة.</p>
     ${n ? `<a class="next-slot" href="#/book/1"><span class="ic">${ic("bolt")}</span><span><small>أقرب موعد متاح</small><b>${rel(n.key)} · ${fmtTime(n.h)}</b></span><span style="margin-inline-start:auto" class="muted">${ic("chevron-left")}</span></a>` : ""}
-    <div class="row"><a class="btn" href="#/book/1">${ic("calendar-check")}احجز جلستك الآن</a><a class="btn sec" href="#/services">شوف الخدمات</a></div>
-    <div class="trust" style="margin-top:22px"><div><b>+١٠</b>سنوات خبرة</div><div><b>١٠٠٪</b>تعقيم كامل</div><div><b>٣ خطوات</b>لإتمام الحجز</div></div>
-  </div><div class="arch" aria-hidden="true">${ic("spa")}</div></section>
-  <section class="sect"><div class="row" style="justify-content:space-between"><h2>الأكثر حجزاً</h2><a class="btn sm ghost" href="#/services">كل الخدمات ${ic("chevron-left")}</a></div>
-    <div class="grid c2" style="margin-top:14px">${SERVICES.slice(0, 4).map(svcCard).join("")}</div></section>
-  <section class="sect" style="padding-top:8px"><h2>ليه الشراوي؟</h2><div class="grid why3" style="margin-top:14px">${WHY.map((w) => `<div class="card row" style="flex-wrap:nowrap"><span class="chip" style="min-width:44px;justify-content:center">${ic(w.i)}</span><div><b>${w.t}</b><div class="muted" style="font-size:14px;line-height:1.6">${w.d}</div></div></div>`).join("")}</div></section>
-  <section class="sect"><div class="card" style="background:var(--accent);color:var(--on-accent);text-align:center;padding:36px 20px"><h2 style="margin-bottom:6px">جاهز تبدأ؟</h2><p style="opacity:.9;margin-bottom:18px">اختر الخدمة والموعد وخلصنا.</p><a class="btn" style="background:var(--surface);color:var(--accent)" href="#/book/1">احجز الآن</a></div></section></div>`;
+    <div class="row"><a class="btn" href="#/book/1">${ic("calendar-check")}احجز جلستك الآن</a>${c.phone ? `<a class="btn sec" href="${telUrl(c.phone)}">${ic("phone")}تواصل معنا</a>` : ""}</div>
+  </div><div class="logo-hero" aria-hidden="true"><img src="${esc(c.logo)}" alt=""></div></section>
+  <section class="sect" id="services"><div class="row" style="justify-content:space-between"><h2>خدماتنا</h2><a class="btn sm ghost" href="#/services">كل الخدمات (${num(SERVICES.length)}) ${ic("chevron-left")}</a></div><p class="muted">اختر جلستك واحجز في دقيقة</p>
+    <div class="grid c2" style="margin-top:14px">${[22, 23, 24, 27].map((i) => svcCard(svc(i))).join("")}</div></section>
+  <section class="sect" style="padding-top:8px"><div class="card about-card"><div><h2>من نحن</h2><p class="muted" style="font-size:17px;margin:6px 0 14px">${esc(c.about)}</p><a class="btn sm sec" href="#/about">اعرف أكثر</a></div>
+    <ul class="vals">${ABOUT_STATIC.values.map((v) => `<li>${ic("check")}${v}</li>`).join("")}</ul></div></section>
+  <section class="sect" style="padding-top:8px"><div class="card consult"><div><span class="tag ok">متاح الآن</span><h3 style="font-size:26px;margin:8px 0 4px">استشارة متخصصة</h3><p class="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p></div><a class="btn" href="#/consult">${ic("comments")}ابدأ استشارة</a></div></section>
+  ${contactBlock(c)}
+  <section class="sect"><div class="card" style="background:var(--accent);color:var(--on-accent);text-align:center;padding:36px 20px"><h2 style="margin-bottom:6px">جاهز تبدأ رحلة الاستشفاء؟</h2><p style="opacity:.9;margin-bottom:18px">احجز جلستك الأولى اليوم وفريقنا جاهز لاستقبالك.</p><div class="row" style="justify-content:center"><a class="btn" style="background:var(--surface);color:var(--accent)" href="#/book/1">احجز الآن</a>${c.phone ? `<a class="btn ghost" style="color:var(--on-accent);border:1.5px solid currentColor" href="${telUrl(c.phone)}">${ic("phone")}تواصل معنا</a>` : ""}</div></div></section></div>`;
+}
+function about() {
+  const c = C();
+  const card = (t, body) => `<div class="card" style="border-inline-start:5px solid var(--accent)"><h2 style="font-size:24px;margin-bottom:6px">${t}</h2>${body}</div>`;
+  return `<div class="narrow"><div class="page-h"><h1>مرحباً بكم في <span dir="ltr" style="color:var(--accent)">${esc(c.nameEn)}</span></h1><p class="muted" style="font-size:18px">${ABOUT_STATIC.intro}</p></div><div class="stack">
+  ${card("من نحن", `<p class="muted">${esc(c.about)}</p>`)}${card("رسالتنا", `<p class="muted">${ABOUT_STATIC.mission}</p>`)}${card("قيمنا", `<ul class="list-i">${ABOUT_STATIC.values.map((v) => `<li>${ic("check")}<span>${v}</span></li>`).join("")}</ul>`)}</div></div>`;
+}
+function consult() {
+  return `<div class="narrow"><div class="page-h"><span class="tag ok">متاح الآن</span><h1>استشارة متخصصة</h1><p class="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p></div>
+  ${stateBox("", "comments", "نموذج الاستشارة", "شاشة الاستشارة (صوت، نص، فيديو) خارج نطاق هذا النموذج وهتتصمم في مرحلة لاحقة.", `<a class="btn" href="#/">رجوع للرئيسية</a>`)}</div>`;
 }
 
 function services(r) {
@@ -117,10 +178,10 @@ function services(r) {
     body = `<div class="grid c2">${skCards(4)}</div>`;
     if (st === "ok") setTimeout(() => { UI.loaded.svc = true; render(); }, 600);
   } else if (st === "error") body = stateBox("err", "wifi", "تعذر تحميل الخدمات", "اتأكد من اتصالك بالإنترنت وجرّب تاني.", `<button class="btn" data-a="dev" data-v="ok">${ic("rotate-right")}إعادة المحاولة</button>`);
-  else if (st === "empty") body = stateBox("", "box-open", "لا توجد خدمات متاحة حالياً", "بنجهز خدمات جديدة. تقدر تتواصل معانا مباشرة.", `<a class="btn sec" href="tel:+201143788004">${ic("phone")}تواصل معنا</a>`);
+  else if (st === "empty") body = stateBox("", "box-open", "لا توجد خدمات متاحة حالياً", "بنجهز خدمات جديدة. تقدر تتواصل معانا مباشرة.", C().phone ? `<a class="btn sec" href="${telUrl(C().phone)}">${ic("phone")}تواصل معنا</a>` : "");
   else {
     const list = SERVICES.filter((s) => UI.filter === "all" || s.cat === UI.filter);
-    body = `<div class="filters" role="group" aria-label="تصفية الخدمات">${[["all", "الكل"], ["general", "علاجية واسترخاء"], ["rehab", "تأهيل وإصابات"]].map(([v, l]) => `<button class="fbtn" data-a="filter" data-v="${v}" aria-pressed="${UI.filter === v}">${l}</button>`).join("")}</div>
+    body = `<div class="filters" role="group" aria-label="تصفية الخدمات">${[["all", "الكل"], ...Object.entries(CAT)].map(([v, l]) => `<button class="fbtn" data-a="filter" data-v="${v}" aria-pressed="${UI.filter === v}">${l}</button>`).join("")}</div>
     <div class="grid c2">${list.map(svcCard).join("")}</div>`;
   }
   return `<div class="wrap"><div class="page-h"><h1>خدماتنا</h1><p class="muted">اختر جلستك واحجز في دقيقة</p></div>${body}</div>`;
@@ -130,9 +191,8 @@ function detail(r) {
   const s = svc(+r.parts[1]);
   if (!s) return `<div class="wrap">${stateBox("err", "circle-question", "الخدمة غير موجودة", "ممكن تكون اتشالت أو الرابط غلط.", `<a class="btn" href="#/services">كل الخدمات</a>`)}</div>`;
   return `<div class="narrow"><a class="back" href="#/services">${ic("arrow-right")} الخدمات</a>
-  <div class="row" style="margin:6px 0 10px;flex-wrap:nowrap"><div class="ic" style="flex:none;width:60px;height:60px;border-radius:50%;background:var(--surface-2);color:var(--accent);display:grid;place-items:center;font-size:24px">${ic(s.icon)}</div><div style="min-width:0"><h1 style="font-size:32px">${s.name}</h1><div class="meta row" style="gap:14px"><span class="muted">${ic("clock")} ${num(s.dur)} دقيقة</span><span class="tag mute">${s.cat === "rehab" ? "تأهيل" : "علاجية"}</span></div></div></div>
-  <p style="font-size:18px" class="muted">${s.desc}</p>
-  <div class="card stack" style="margin-top:18px"><h3>إيه اللي هتاخده</h3><ul class="list-i">${s.inc.map((x) => `<li>${ic("check")}<span>${x}</span></li>`).join("")}</ul><div class="muted">${ic("user-check")} ${s.who}</div></div>
+  <div class="dhead">${svcImg(s, 120)}<div style="min-width:0"><h1 style="font-size:30px">${esc(s.name)}</h1><div class="row" style="gap:12px;margin-top:6px"><span class="muted">${ic("clock")} ${num(s.dur)} دقيقة</span><span class="tag mute">${CAT[s.cat]}</span></div></div></div>
+  <div class="card" style="margin-top:16px"><p style="font-size:17px;white-space:pre-line">${esc(s.desc)}</p></div>
   <div class="notice" style="margin-top:14px">${ic("triangle-exclamation")}<span>لو بتاخد دواء سيولة للدم، هتسأل عنه في الحجز عشان نظبط الجلسة بأمان.</span></div>
   <div style="height:90px"></div></div>
   <div class="sticky-act"><div class="in"><div class="sum"><span class="muted">السعر</span><b>${money(s.price)}</b></div><a class="btn" href="#/book/2?s=${s.id}">احجز هذه الجلسة ${ic("arrow-left")}</a></div></div>`;
@@ -143,10 +203,10 @@ const stepHead = (n, title) => `<div class="steps"><div class="top"><a class="ba
 const sticky = (sum, label, a, disabled = false, extra = "") => `<div class="sticky-act"><div class="in"><div class="sum">${sum}</div><button class="btn" data-a="${a}" ${disabled ? 'aria-disabled="true"' : ""}>${label}</button></div></div>`;
 
 function book1() {
-  const opts = (cat, label) => `<h3 style="font-size:17px;font-family:var(--font-body);color:var(--text-muted);margin:18px 0 8px">${label}</h3><div class="stack" role="radiogroup" aria-label="${label}">${SERVICES.filter((s) => s.cat === cat).map((s) => `<button class="opt" role="radio" aria-checked="${S.bk.sid === s.id}" data-a="pick-svc" data-v="${s.id}"><span class="rd">${ic("check")}</span><span class="t"><b>${s.name}</b><small>${num(s.dur)} دقيقة · ${money(s.price)}</small></span></button>`).join("")}</div>`;
+  const opts = (cat) => `<h3 style="font-size:17px;font-family:var(--font-body);color:var(--text-muted);margin:18px 0 8px">${CAT[cat]}</h3><div class="stack" role="radiogroup" aria-label="${CAT[cat]}">${SERVICES.filter((s) => s.cat === cat).map((s) => `<button class="opt" role="radio" aria-checked="${S.bk.sid === s.id}" data-a="pick-svc" data-v="${s.id}"><span class="rd">${ic("check")}</span>${svcImg(s, 44)}<span class="t"><b>${esc(s.name)}</b><small>${num(s.dur)} دقيقة · ${money(s.price)}</small></span></button>`).join("")}</div>`;
   const s = svc(S.bk.sid);
-  return `<div class="narrow">${stepHead(1, "اختر الخدمة")}${opts("general", "علاجية واسترخاء")}${opts("rehab", "تأهيل وإصابات")}<div style="height:100px"></div></div>
-  ${sticky(s ? `<b>${s.name}</b><span class="muted">${money(s.price)}</span>` : `<span class="muted">اختر خدمة للمتابعة</span>`, `التالي ${ic("arrow-left")}`, "to2", !s)}`;
+  return `<div class="narrow">${stepHead(1, "اختر الخدمة")}${Object.keys(CAT).map(opts).join("")}<div style="height:100px"></div></div>
+  ${sticky(s ? `<b>${esc(s.name)}</b><span class="muted">${money(s.price)}</span>` : `<span class="muted">اختر خدمة للمتابعة</span>`, `التالي ${ic("arrow-left")}`, "to2", !s)}`;
 }
 
 function book2(r) {
@@ -170,11 +230,11 @@ function book2(r) {
   const ok = st === "ok" && S.bk.h != null && a.free.some((x) => x.h === S.bk.h);
   const note = UI.notice ? `<div class="notice err" role="alert" style="margin-top:12px">${ic("circle-exclamation")}<span>${UI.notice}</span></div>` : S.bk.auto && ok ? `<div class="notice ok" style="margin-top:12px">${ic("wand-magic-sparkles")}<span>اخترنا لك أقرب موعد متاح. تقدر تغيّره.</span></div>` : "";
   return `<div class="narrow">${stepHead(2, "حدد الموعد")}
-  <div class="card row" style="padding:12px 16px;flex-wrap:nowrap"><span class="chip">${ic(s.icon)}</span><div style="flex:1;min-width:0"><b>${s.name}</b><div class="muted" style="font-size:14px">${num(s.dur)} دقيقة · ${money(s.price)}</div></div><a class="btn sm ghost" href="#/book/1">تغيير</a></div>
+  <div class="card row" style="padding:12px 16px;flex-wrap:nowrap">${svcImg(s, 44)}<div style="flex:1;min-width:0"><b>${esc(s.name)}</b><div class="muted" style="font-size:14px">${num(s.dur)} دقيقة · ${money(s.price)}</div></div><a class="btn sm ghost" href="#/book/1">تغيير</a></div>
   ${note}
   <div class="days" style="margin-top:14px" role="group" aria-label="اختر اليوم">${dayBtns}</div>
   ${slots}<div style="height:100px"></div></div>
-  ${sticky(ok ? `<b>${rel(S.bk.date)} · ${fmtTime(S.bk.h)}</b><span class="muted">${s.name}</span>` : `<span class="muted">اختر وقتاً متاحاً للمتابعة</span>`, `التالي ${ic("arrow-left")}`, "to3", !ok)}`;
+  ${sticky(ok ? `<b>${rel(S.bk.date)} · ${fmtTime(S.bk.h)}</b><span class="muted">${esc(s.name)}</span>` : `<span class="muted">اختر وقتاً متاحاً للمتابعة</span>`, `التالي ${ic("arrow-left")}`, "to3", !ok)}`;
 }
 
 function book3() {
@@ -182,12 +242,12 @@ function book3() {
   if (!s) { go("/book/1"); return ""; }
   if (S.bk.h == null) { go("/book/2"); return ""; }
   const f = S.bk.f, E = UI.errors || {};
-  const rehab = s.cat === "rehab";
+  const rehab = false; /* الموقع الحالي بيحدد "تأهيل" بكلمات في اسم الخدمة، ولا واحدة من الخدمات الحقيقية بتطابقها */
   const chips = (key, arr, exclusive) => `<div class="chips">${arr.map((x) => `<button type="button" class="cb" data-a="chip" data-k="${key}" data-v="${x}" aria-pressed="${(f[key] || []).includes(x)}">${x}</button>`).join("")}</div>`;
   const seg = (key, arr) => `<div class="seg" role="radiogroup">${arr.map(([v, l]) => `<button type="button" role="radio" aria-checked="${f[key] === v}" data-a="seg" data-k="${key}" data-v="${v}">${l}</button>`).join("")}</div>`;
   const errList = Object.values(E);
   return `<div class="narrow">${stepHead(3, "بياناتك والتأكيد")}
-  <div class="card"><div class="sumline"><span>الخدمة</span><b>${s.name} <a class="muted" href="#/book/1" style="font-weight:400;font-size:13px">(تغيير)</a></b></div>
+  <div class="card"><div class="sumline"><span>الخدمة</span><b>${esc(s.name)} <a class="muted" href="#/book/1" style="font-weight:400;font-size:13px">(تغيير)</a></b></div>
   <div class="sumline"><span>الموعد</span><b>${rel(S.bk.date)} · ${fmtTime(S.bk.h)} <a class="muted" href="#/book/2" style="font-weight:400;font-size:13px">(تغيير)</a></b></div>
   <div class="sumline"><span>باسم</span><b>${USER.name} · <span dir="ltr">${USER.phone}</span></b></div></div>
   ${errList.length > 1 ? `<div class="notice err errsum" role="alert" tabindex="-1" id="errsum">${ic("circle-exclamation")}<span><b>محتاجين نكمل حاجتين:</b><br>${errList.join("<br>")}</span></div>` : ""}
@@ -214,8 +274,8 @@ function done() {
   const wa = encodeURIComponent(`حجزت جلسة ${s.name} يوم ${fmtLong(b.date)} الساعة ${fmtTime(b.h)}. رقم الحجز ${b.ref}`);
   return `<div class="narrow" style="text-align:center;padding-top:20px"><div class="okmark">${ic("check")}</div><h1 style="font-size:34px">تم الحجز بنجاح</h1><p class="muted">هيتواصل معاك فريقنا لتأكيد الموعد.</p>
   <div style="margin:16px 0"><span class="muted" style="display:block;font-size:14px">رقم الحجز</span><span class="ref">${b.ref}</span></div>
-  <div class="card" style="text-align:start"><div class="sumline"><span>الخدمة</span><b>${s.name}</b></div><div class="sumline"><span>التاريخ</span><b>${fmtLong(b.date)}</b></div><div class="sumline"><span>الوقت</span><b>${fmtTime(b.h)}</b></div><div class="sumline"><span>الحالة</span><b><span class="tag warn">${ic("hourglass-half")} قيد المراجعة</span></b></div></div>
-  <div class="notice" style="margin-top:14px;text-align:start">${ic("wallet")}<span><b>الخطوة الجاية: العربون ${money(dep)}</b><br>حوّل على رقم المحفظة <span dir="ltr">0100 000 0000</span> خلال ٢٤ ساعة، وإلا هيتلغى الحجز تلقائياً.</span></div>
+  <div class="card" style="text-align:start"><div class="sumline"><span>الخدمة</span><b>${esc(s.name)}</b></div><div class="sumline"><span>التاريخ</span><b>${fmtLong(b.date)}</b></div><div class="sumline"><span>الوقت</span><b>${fmtTime(b.h)}</b></div><div class="sumline"><span>الحالة</span><b><span class="tag warn">${ic("hourglass-half")} قيد المراجعة</span></b></div></div>
+  <div class="notice" style="margin-top:14px;text-align:start">${ic("wallet")}<span><b>الخطوة الجاية: العربون ${money(dep)}</b><br>حوّل على رقم المحفظة <span dir="ltr">${esc(C().whatsapp || "رقم المحفظة")}</span> خلال ٢٤ ساعة، وإلا هيتلغى الحجز تلقائياً.</span></div>
   <div class="stack" style="margin-top:22px"><a class="btn block" href="#/bookings">${ic("clipboard-list")}حجوزاتي</a><div class="row" style="justify-content:center"><a class="btn sec" href="https://wa.me/?text=${wa}" target="_blank" rel="noopener">${ic("share-nodes")}شارك</a><a class="btn ghost" href="#/book/1" data-a="reset">حجز جديد</a></div></div></div>`;
 }
 
@@ -236,7 +296,7 @@ function bkCard(b) {
   const s = svc(b.sid);
   const tag = b.status === "canceled" ? `<span class="tag danger">${ic("ban")} ملغي</span>` : b.status === "done" ? `<span class="tag mute">${ic("flag-checkered")} مكتملة</span>` : b.status === "confirmed" ? `<span class="tag ok">${ic("circle-check")} مؤكد</span>` : `<span class="tag warn">${ic("hourglass-half")} قيد المراجعة</span>`;
   const act = ["pending", "confirmed"].includes(b.status);
-  return `<article class="card bk"><div class="h"><h3>${s.name}</h3>${tag}</div>
+  return `<article class="card bk"><div class="h"><h3>${esc(s.name)}</h3>${tag}</div>
   <div class="meta"><span>${ic("calendar-days")}${fmtLong(b.date)}</span><span>${ic("clock")}${fmtTime(b.h)}</span><span dir="ltr">${ic("tag")}${b.ref}</span></div>
   ${act && !b.paid ? `<div class="notice" style="padding:10px 14px">${ic("wallet")}<span>بانتظار العربون عشان نأكد الموعد</span></div>` : ""}
   <div class="act">${act ? `<button class="btn sm sec" data-a="resched" data-v="${b.ref}">${ic("pen")}تعديل الموعد</button><button class="btn sm ghost" data-a="cancel" data-v="${b.ref}">${ic("xmark")}إلغاء</button>` : b.status === "done" ? `<a class="btn sm sec" href="#/book/2?s=${b.sid}">${ic("rotate-right")}احجز تاني</a>` : ""}</div></article>`;
@@ -253,11 +313,15 @@ function render() {
   else if (p === "service") body = detail(r);
   else if (p === "book") { const n = r.parts[1] || "1"; if (n !== "3") UI.errors = null; if (n === "1" && r.params.get("s")) { go("/book/2"); return; } body = n === "2" ? book2(r) : n === "3" ? book3() : book1(); if (n === "2" && r.params.get("s") && false) {} }
   else if (p === "done") body = done();
+  else if (p === "about") body = about();
+  else if (p === "consult") body = consult();
+  else if (p === "admin") body = ADMIN.render(r);
   else if (p === "bookings") body = bookings(r);
   else body = `<div class="wrap">${stateBox("err", "circle-question", "الصفحة غير موجودة", "", `<a class="btn" href="#/">الرئيسية</a>`)}</div>`;
   const y = window.scrollY, active = document.activeElement?.dataset?.a;
   $("#shell").innerHTML = shell(r, body);
   if (UI.keep) { window.scrollTo(0, y); UI.keep = false; }
+  if (p === "admin") ADMIN.after();
 }
 let lastHash = null;
 window.addEventListener("hashchange", () => { UI.notice = UI.notice && route().parts[1] === "2" ? UI.notice : null; render(); if (lastHash !== location.hash) window.scrollTo(0, 0); lastHash = location.hash; });
@@ -273,7 +337,7 @@ const closeSheet = () => ($("#overlay").innerHTML = "");
 function validate() {
   const s = svc(S.bk.sid), f = S.bk.f, e = {};
   if (!f.gender) e.gender = "اختر الجنس (ذكر / أنثى)";
-  if (s.cat === "rehab" && !f.timing) e.timing = "حدد: قبل العملية أم بعدها";
+  if (false && !f.timing) e.timing = "حدد: قبل العملية أم بعدها";
   return e;
 }
 document.addEventListener("click", (ev) => {
@@ -296,7 +360,7 @@ document.addEventListener("click", (ev) => {
     case "chip": { const k = el.dataset.k, arr = f[k] || []; f[k] = v === "لا يوجد" ? (arr.includes(v) ? [] : [v]) : arr.includes(v) ? arr.filter((x) => x !== v) : [...arr.filter((x) => x !== "لا يوجد"), v]; save(); keep(); render(); break; }
     case "thinner": f.thinner = !f.thinner; save(); keep(); render(); break;
     case "submit": submit(); break;
-    case "cancel": { const b = S.list.find((x) => x.ref === v); sheet(`<h3>إلغاء الحجز؟</h3><p>${svc(b.sid).name} · ${fmtLong(b.date)} ${fmtTime(b.h)}</p><div class="row"><button class="btn danger" data-a="cancel-yes" data-v="${v}">نعم، إلغاء الحجز</button><button class="btn sec" data-a="closesheet">رجوع</button></div>`); break; }
+    case "cancel": { const b = S.list.find((x) => x.ref === v); sheet(`<h3>إلغاء الحجز؟</h3><p>${esc(svc(b.sid).name)} · ${fmtLong(b.date)} ${fmtTime(b.h)}</p><div class="row"><button class="btn danger" data-a="cancel-yes" data-v="${v}">نعم، إلغاء الحجز</button><button class="btn sec" data-a="closesheet">رجوع</button></div>`); break; }
     case "cancel-yes": S.list.find((x) => x.ref === v).status = "canceled"; save(); closeSheet(); keep(); render(); toast("تم إلغاء الحجز"); break;
     case "closesheet": closeSheet(); break;
     case "resched": { const b = S.list.find((x) => x.ref === v); S.bk = { sid: b.sid, date: null, h: null, auto: false, f: S.bk.f }; save(); go("/book/2"); break; }
@@ -331,6 +395,7 @@ function submit() {
     go("/done"); toast("تم إنشاء حجزك بنجاح");
   }, 1200);
 }
+ADMIN.init({ ic, esc, S, UI, save, toast, sheet, closeSheet, footer, contactBlock, skCards, stateBox, render, CLINIC_DEFAULT });
 lastHash = location.hash;
 render();
 window.__proto = { S, UI, render, go };
