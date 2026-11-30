@@ -1,0 +1,44 @@
+/* ──────────────────────────────────────────────────────────────
+   DESIGN TOKENS — الطبقة الوحيدة اللي بتحدد الشكل.
+   لتغيير الهوية: بدّل data-skin على <html> (wellness | dark | bold)
+   أو عدّل القيم هنا. باقي الـ CSS مفيهوش أي لون مكتوب.
+   ────────────────────────────────────────────────────────────── */
+:root, [data-skin="wellness"] {
+  /* color */
+  --bg: #F7F2E9;
+  --surface: #FFFCF6;
+  --surface-2: #EDE3D1;
+  --line: #E2D7C3;
+  --text: #23332D;
+  --text-muted: #5E6B64;
+  --accent: #1E5B4B;
+  --accent-hover: #2F7A66;
+  --on-accent: #FFFFFF;
+  --accent-soft: #DDEBE4;
+  --ok: #1E7A4F;   --ok-soft: #DCF0E4;
+  --warn: #9A6200; --warn-soft: #FBEBC8;
+  --danger: #B3261E; --danger-soft: #FADAD7;
+  --focus: #0B6BCB;
+  /* type */
+  --font-body: 'Tajawal', system-ui, sans-serif;
+  --font-display: 'Amiri', 'Tajawal', serif;
+  --fw-display: 700;
+  /* shape + space + motion */
+  --r-sm: 12px; --r-md: 18px; --r-lg: 28px; --r-pill: 999px;
+  --shadow: 0 10px 30px rgba(60, 50, 30, .10);
+  --shadow-sm: 0 2px 8px rgba(60, 50, 30, .08);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --t: .22s;
+  --tap: 48px; /* أصغر هدف لمس */
+}
+[data-skin="dark"] {
+  --bg:#0A0B0E; --surface:#14161B; --surface-2:#1B1E25; --line:rgba(255,255,255,.10);
+  --text:#F2F3F5; --text-muted:#A0A7B3; --accent:#B8FF5C; --accent-hover:#CFFF8A; --on-accent:#0A0B0E; --accent-soft:rgba(184,255,92,.12);
+  --ok:#6EE7A0; --ok-soft:rgba(110,231,160,.12); --warn:#FFC857; --warn-soft:rgba(255,200,87,.12); --danger:#FF7A70; --danger-soft:rgba(255,122,112,.12);
+  --font-display:'Cairo',sans-serif; --fw-display:900; --shadow:0 10px 40px rgba(0,0,0,.5); --shadow-sm:none;
+}
+[data-skin="bold"] {
+  --bg:#FFEBD5; --surface:#FFF7EC; --surface-2:#FFC21A; --line:#1A0A10; --text:#1A0A10; --text-muted:#5A3A40;
+  --accent:#8B1236; --accent-hover:#6A0C28; --on-accent:#FFEBD5; --accent-soft:#F5D0D8;
+  --font-display:'Lalezar','Cairo',sans-serif; --fw-display:400; --r-md:22px; --r-lg:34px; --shadow:6px 6px 0 #1A0A10; --shadow-sm:3px 3px 0 #1A0A10;
+}
