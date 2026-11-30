@@ -325,7 +325,7 @@ function bkCard(b) {
   <div class="meta"><span>${ic("calendar-days")}${fmtLong(b.date)}</span><span>${ic("clock")}${fmtTime(b.h)}</span><span dir="ltr">${ic("tag")}${b.ref}</span></div>
   ${b.fb ? `<div class="notice fbview" style="padding:10px 14px"><span class="stars" aria-label="${b.fb.rating} من 5">${"★".repeat(b.fb.rating)}${"☆".repeat(5 - b.fb.rating)}</span>${b.fb.comment ? `<span>${esc(b.fb.comment)}</span>` : ""}</div>` : ""}
   ${act && !b.paid ? `<div class="notice" style="padding:10px 14px">${ic("wallet")}<span>بانتظار العربون عشان نأكد الموعد</span></div>` : ""}
-  <div class="act">${act ? `<button class="btn sm sec" data-a="resched" data-v="${b.ref}">${ic("pen")}تعديل الموعد</button><button class="btn sm ghost" data-a="cancel" data-v="${b.ref}">${ic("xmark")}إلغاء</button>` : b.status === "done" ? `<button class="btn sm sec" data-a="fb" data-v="${b.ref}">${ic("star")}${b.fb ? "تعديل تقييمك" : "قيّم الجلسة"}</button><a class="btn sm sec" href="#/book/2?s=${b.sid}">${ic("rotate-right")}احجز تاني</a>` : ""}</div></article>`;
+  <div class="act">${act ? `<button class="btn sm sec" data-a="resched" data-v="${b.ref}">${ic("pen")}تعديل الموعد</button><button class="btn sm ghost" data-a="cancel" data-v="${b.ref}">${ic("xmark")}إلغاء</button>` : b.status === "done" ? `<button class="btn sm sec" data-a="fb" data-v="${b.ref}">${ic("star")}${b.fb ? "تعديل تقييمك" : "قيّم الجلسة"}</button>${s === GONE ? "" : `<a class="btn sm sec" href="#/book/2?s=${b.sid}">${ic("rotate-right")}احجز تاني</a>`}` : ""}</div></article>`;
 }
 
 /* ───── Render ───── */
