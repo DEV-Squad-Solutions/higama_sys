@@ -20,16 +20,17 @@ const PLAT = (() => {
   }
 
   /* ───── الشركات ───── */
-  const blankCo = () => ({ nameEn: "", color: "#5B54C4", logo: "", ownerName: "", ownerEmail: "" });
+  const blankCo = () => ({ nameEn: "", color: THEMES[1].hex, logo: "", ownerName: "", ownerEmail: "" });
   function companiesView() {
     const f = P.form, e = P.errs;
     const list = COMPANIES.map((c) => { const o = owner(c.id); const cur = c.id === CO_ID; return `<article class="card co-row ${cur ? "cur" : ""}"><div class="co-mark">${mark(c, 52)}</div>
       <div class="co-id"><b dir="ltr">${esc(c.nameEn)}</b><div class="meta"><span class="co-sw" style="background:${esc(c.color || "#0B7A83")}" aria-label="لون الشركة"></span>${c.sample ? `<span class="tag mute">نموذج</span>` : ""}${cur ? `<span class="tag ok">${ic("eye")} معروضة دلوقتي</span>` : ""}</div>
       <div class="meta"><span>${ic("hand-holding-heart")} ${X.num(countOf(c.id, "er-services-v1"))} خدمة</span><span>${ic("user-gear")} ${o ? esc(o.name) : "مفيش أدمن"}</span></div></div>
+      <div class="co-theme"><span class="muted">الثيم</span><select data-plat-co-theme="${c.id}" aria-label="الثيم">${THEMES.map((t) => `<option value="${t.hex}" ${String(c.color).toUpperCase() === t.hex.toUpperCase() ? "selected" : ""}>${LANG === "en" ? t.en : t.ar}</option>`).join("")}</select></div>
       <div class="row co-act"><button class="btn sm sec" data-plat="addadmin" data-v="${c.id}">${ic("user-plus")}إضافة أدمن</button><button class="btn sm sec" data-plat="open" data-v="${c.id}">${ic("arrow-up-right-from-square")}الموقع</button><button class="btn sm" data-plat="manage" data-v="${c.id}">${ic("gear")}إدارة</button></div></article>`; }).join("");
     const form = f ? `<div class="card comp co-form"><div class="row" style="justify-content:space-between"><h3>مركز جديد</h3><button class="btn sm ghost" data-plat="cancel">${ic("xmark")}إلغاء</button></div>
       ${fld("co-n", "اسم المركز (English)", `<input id="co-n" class="inp" dir="ltr" data-plat-f="nameEn" value="${esc(f.nameEn)}" maxlength="40" placeholder="e.g. CAIRO PHYSIO">`, e.nameEn)}
-      <div class="cgrid2">${fld("co-c", "لون الهوية", `<input id="co-c" type="color" class="inp" data-plat-f="color" value="${esc(f.color)}" style="padding:4px;height:48px">`, e.color, "بيتحول لباقي ألوان الموقع تلقائي.")}
+      <div class="cgrid2"><div class="fld"><span class="lbl-i">الثيم (لون الهوية)</span><div class="thm" role="group" aria-label="الثيم">${THEMES.map((t) => `<button type="button" data-plat="pickthemef" data-v="${t.hex}" aria-pressed="${f.color === t.hex}"><i style="background:${t.hex}"></i>${LANG === "en" ? t.en : t.ar}</button>`).join("")}</div><small class="muted">بيتحول لباقي ألوان الموقع تلقائي.</small></div>
       <div class="fld"><span class="lbl-i">الشعار <span class="opt-l">(اختياري)</span></span><div class="row">${f.logo ? mark({ nameEn: f.nameEn || "?", logo: f.logo }, 48) : mark({ nameEn: f.nameEn || "?" }, 48)}<label class="btn sm sec" for="co-logo" tabindex="0">${ic("upload")}رفع شعار</label><input type="file" id="co-logo" class="sr" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-plat-file></div><small class="muted">لو مفيش شعار بيظهر حرف أول الاسم بلون المركز.${e.logo ? " " + esc(e.logo) : ""}</small></div></div>
       <h4 style="margin:6px 0">صاحب المركز (أدمن)</h4>
       <div class="cgrid2">${fld("co-on", "الاسم", `<input id="co-on" class="inp" data-plat-f="ownerName" value="${esc(f.ownerName)}" maxlength="50">`, e.ownerName)}${fld("co-oe", "الإيميل", `<input id="co-oe" class="inp" dir="ltr" inputmode="email" data-plat-f="ownerEmail" value="${esc(f.ownerEmail)}">`, e.ownerEmail)}</div>
@@ -66,7 +67,7 @@ const PLAT = (() => {
     const recent = COMPANIES.slice().reverse().slice(0, 4).map((c) => { const o = owner(c.id); return `<article class="card co-row"><div class="co-mark">${mark(c, 44)}</div><div class="co-id"><b dir="ltr">${esc(c.nameEn)}</b><div class="meta"><span class="co-sw" style="background:${esc(c.color || "#0B7A83")}"></span><span>${ic("user-gear")} ${o ? esc(o.name) : "مفيش أدمن"}</span></div></div><div class="row co-act"><button class="btn sm" data-plat="manage" data-v="${c.id}">${ic("gear")}إدارة</button></div></article>`; }).join("");
     const body = sec === "dashboard"
       ? `<div class="pgrid">${stat("city", COMPANIES.length, "مركز على المنصة")}${stat("user-gear", admins, "أدمن مراكز")}${stat("users", USERS.length, "كل المستخدمين")}${stat("hand-holding-heart", svcs, "خدمة")}</div>
-         <div class="card gtop" style="margin-top:14px"><div class="row" style="justify-content:space-between;width:100%"><div><h3>أحدث المراكز</h3><p class="muted">أضف مركز جديد أو ادخل لأي مركز لإدارته.</p></div><button class="btn" data-plat="conew">${ic("plus")}إضافة مركز</button></div></div><div class="sva-list" style="margin-top:12px">${recent}</div>`
+         <div class="card gtop" style="margin-top:14px"><div class="row" style="justify-content:space-between;width:100%"><div><h3>أحدث المراكز</h3><p class="muted">أضف مركز جديد أو ادخل لأي مركز لإدارته.</p></div><button class="btn" data-plat="conew">${ic("plus")}إضافة مركز</button></div></div><div class="sva-list" style="margin-top:12px">${recent}</div><div class="card" style="margin-top:14px"><h3>مظهر لوحات الإدارة</h3><p class="muted" style="margin-bottom:10px">الثيم ده بيتطبق على لوحة المنصة ولوحات كل المراكز. كل مركز له ثيم موقعه من تبويب المراكز.</p><div class="thm" role="group" aria-label="ثيم الإدارة">${THEMES.map((t) => `<button type="button" data-plat="admintheme" data-v="${t.hex}" aria-pressed="${ADMIN_THEME.hex === t.hex}"><i style="background:${t.hex}"></i>${LANG === "en" ? t.en : t.ar}</button>`).join("")}</div></div>`
       : sec === "centers" ? companiesView() : usersView("platform");
     const T = { dashboard: ["لوحة المنصة", "نظرة سريعة على المراكز والمستخدمين."], centers: ["المراكز", "أضف مركز جديد بلونه وشعاره وصاحبه، وادخل أي مركز تديره."], users: ["المستخدمون والأدوار", "سوبر أدمن فوق، وأدمن لكل مركز، ومستخدمين."] }[sec];
     return `<div class="adm plat"><aside class="adm-side"><div class="alogo"><span class="lmark plat-mark">${ic("crown")}</span><div><b>منصة المراكز</b><small>سوبر أدمن</small></div></div>
@@ -98,6 +99,8 @@ const PLAT = (() => {
         USERS.push({ id: "u" + Date.now().toString(36), name: f.ownerName.trim(), email: f.ownerEmail.trim(), role: "admin", co: id }); saveUsers();
         P.form = null; X.render(); X.toast("اتضاف المركز وصاحبه. صاحب المركز يقدر يكمل بياناته"); break; }
       case "addadmin": P.scope = "platform"; P.uform = Object.assign(blankU(), { role: "admin", co: v }); P.uerrs = {}; location.hash = "#/platform/users"; X.render(); break;
+      case "pickthemef": P.form.color = v; X.render(); break;
+      case "admintheme": localStorage.setItem("er-admin-theme", (themeOf(v) || THEMES[0]).id); location.reload(); break;
       case "unew": P.uform = blankU(); P.uerrs = {}; X.render(); break;
       case "ucancel": P.uform = null; X.render(); break;
       case "usave": {
@@ -118,6 +121,7 @@ const PLAT = (() => {
       const u = ev.target.closest("[data-plat-uf]"); if (u && P.uform) { P.uform[u.dataset.platUf] = u.value; delete P.uerrs[u.dataset.platUf]; if (u.tagName === "SELECT") X.render(); }
     });
     document.addEventListener("change", (ev) => {
+      const ct = ev.target.closest("select[data-plat-co-theme]"); if (ct) { const c = COMPANIES.find((x) => x.id === ct.dataset.platCoTheme); if (c) { c.color = ct.value; saveCompanies(); X.toast("اتحفظ الثيم"); X.render(); } return; }
       const p = ev.target.closest('select[data-plat="persona"]'); if (p) { localStorage.setItem("er-persona", p.value); location.hash = "#/admin"; location.reload(); return; }
       const fl = ev.target.closest("[data-plat-file]"); if (!fl || !fl.files[0] || !P.form) return; const file = fl.files[0];
       if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type) || file.size > 2 * 1048576) { P.errs.logo = "الشعار PNG/JPG/WebP/SVG وأقل من ٢ ميجا."; X.render(); return; }

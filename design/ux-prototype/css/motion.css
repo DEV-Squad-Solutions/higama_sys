@@ -1,0 +1,39 @@
+/* Motion layer: one interaction language for the whole project. Uses tokens only; no z-index here. */
+:root{--mo-fast:.16s;--mo-med:.32s;--mo-slow:.55s}
+@keyframes mo-page{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes mo-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes mo-slide-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes mo-toast{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes mo-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--primary) 35%,transparent)}50%{box-shadow:0 0 0 8px transparent}}
+#shell>*:not(.tabbar):not(.bar){animation:mo-page var(--mo-med) var(--ease) both}
+.mo .rv{opacity:0;transform:translateY(16px);transition:opacity var(--mo-slow) var(--ease),transform var(--mo-slow) var(--ease);transition-delay:calc(var(--i,0)*45ms)}
+.mo .rv.in{opacity:1;transform:none}
+/* hover lift */
+.card,.svc,.co-row,.pstat,article{transition:transform var(--mo-med) var(--ease),box-shadow var(--mo-med) var(--ease),border-color var(--mo-med) var(--ease),background-color var(--mo-med) var(--ease)}
+@media (hover:hover){
+ .card:hover,.svc:hover,.co-row:hover,.pstat:hover{transform:translateY(-3px);box-shadow:var(--shadow-md,0 12px 28px rgba(20,30,40,.12));border-color:color-mix(in srgb,var(--primary) 40%,var(--line))}
+ .btn:hover{transform:translateY(-1px)}
+ a:not(.btn):hover{text-underline-offset:4px}
+ img.zoomable:hover,.gal img:hover,.work img:hover{transform:scale(1.03)}
+}
+.btn,button,.chip,.tab,.nav a,.tb a,a{transition:transform var(--mo-fast) var(--ease),background-color var(--mo-med) var(--ease),color var(--mo-med) var(--ease),border-color var(--mo-med) var(--ease),box-shadow var(--mo-med) var(--ease),opacity var(--mo-med) var(--ease)}
+.btn:active,button:active,.chip:active{transform:scale(.97)}
+.btn.pri,.btn:not(.sec):not(.ghost){position:relative;overflow:hidden}
+.btn:not(.sec):not(.ghost)::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--ease);pointer-events:none}
+@media (hover:hover){.btn:not(.sec):not(.ghost):hover::after{transform:translateX(120%)}}
+.btn i,.btn svg{transition:transform var(--mo-med) var(--ease)}
+@media (hover:hover){.btn:hover i,.btn:hover svg{transform:translateX(-2px)}}
+.thm button i{transition:transform var(--mo-med) var(--ease)}.thm button:hover i{transform:scale(1.2)}
+input,select,textarea,.inp{transition:border-color var(--mo-med) var(--ease),box-shadow var(--mo-med) var(--ease),background-color var(--mo-med) var(--ease)}
+/* overlays */
+.sheet{animation:mo-slide-up var(--mo-med) var(--ease) both}
+.modal,.dlg{animation:mo-pop var(--mo-med) var(--ease) both}
+.toast{animation:mo-toast var(--mo-med) var(--ease) both}
+.okmark{animation:mo-pop .5s var(--ease) both,mo-pulse 2s .5s ease-out 2}
+/* step bars / progress */
+.bar>i,.prog>i,.step.on{transition:width var(--mo-slow) var(--ease),background-color var(--mo-med)}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+ .mo .rv{opacity:1;transform:none}
+}

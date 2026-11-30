@@ -72,6 +72,7 @@ function shell(r, body) {
   const admin = p === "admin" || p === "platform";
   document.documentElement.classList.toggle("flow", flow);
   document.documentElement.classList.toggle("is-admin", admin);
+  applyBrand(admin ? ADMIN_THEME.hex : CO.color);
   if (admin) return `<main id="app" class="page" tabindex="-1">${body}</main>${dev()}`;
   const c = C();
   return `

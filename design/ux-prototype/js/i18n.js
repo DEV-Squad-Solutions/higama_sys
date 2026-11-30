@@ -1,6 +1,12 @@
 /* i18n: English UI layer. Arabic is the source text; in EN mode every rendered
    Arabic string is replaced from this dictionary (exact match first, then phrases). */
 const I18N = {
+"ثيم الإدارة":"Admin theme",
+"اتحفظ الثيم":"Theme saved",
+"الثيم ده بيتطبق على لوحة المنصة ولوحات كل المراكز. كل مركز له ثيم موقعه من تبويب المراكز.":"This theme applies to the platform dashboard and every center's admin panel. Each center's site theme is set in the Centers tab.",
+"مظهر لوحات الإدارة":"Admin appearance",
+"الثيم (لون الهوية)":"Theme (brand color)",
+"الثيم":"Theme",
 "لوحة المنصة للسوبر أدمن بس.":"The platform dashboard is for the super admin only.",
 "كل المستخدمين":"All users",
 "أدمن ومستخدمو هذا المركز بس.":"Admins and users of this center only.",

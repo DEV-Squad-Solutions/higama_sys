@@ -163,7 +163,7 @@ const NILE_CLINIC = {
 };
 const COMPANIES_DEFAULT = [
   { id: "er", sample: false, color: "#0B7A83", clinic: CLINIC_DEFAULT },
-  { id: "nile", sample: true, color: "#5B54C4", clinic: NILE_CLINIC },
+  { id: "nile", sample: true, color: "#4B45B0", clinic: NILE_CLINIC },
 ];
 
 /* ───── المستأجرين (الشركات) والأدوار واللغة ───── */
@@ -212,9 +212,26 @@ const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mixHex = (h, o, t) => "#" + hexRgb(h).map((v, i) => Math.round(v + (hexRgb(o)[i] - v) * t).toString(16).padStart(2, "0")).join("");
 const lum = (h) => { const [r, g, b] = hexRgb(h).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 const whiteContrast = (h) => 1.05 / (lum(h) + .05);
+/* ───── Themes: one identity (type, shape, spacing, motion, slate headings); only the accent color changes. ───── */
+const THEMES = [
+  { id: "teal", ar: "تيل (الشراوي)", en: "Teal", hex: "#0B7A83" },
+  { id: "indigo", ar: "نيلي", en: "Indigo", hex: "#4B45B0" },
+  { id: "emerald", ar: "زمردي", en: "Emerald", hex: "#1B7A4B" },
+  { id: "ocean", ar: "أزرق محيط", en: "Ocean", hex: "#2F5D8C" },
+  { id: "plum", ar: "برقوقي", en: "Plum", hex: "#7A3E8E" },
+  { id: "rose", ar: "وردي", en: "Rose", hex: "#B5365F" },
+  { id: "burgundy", ar: "عنابي", en: "Burgundy", hex: "#9B2C4A" },
+  { id: "copper", ar: "نحاسي", en: "Copper", hex: "#B04A1E" },
+  { id: "gold", ar: "ذهبي", en: "Gold", hex: "#8A5A00" },
+  { id: "charcoal", ar: "فحمي", en: "Charcoal", hex: "#2A343F" },
+];
+const themeOf = (hex) => THEMES.find((t) => t.hex.toUpperCase() === String(hex || "").toUpperCase()) || null;
+const ADMIN_THEME = (() => { const id = localStorage.getItem("er-admin-theme"); return THEMES.find((t) => t.id === id) || THEMES[0]; })();
+const BRAND_VARS = ["--primary", "--focus", "--cta", "--cta-hover", "--accent-hover", "--green", "--lime", "--accent-soft"];
 function applyBrand(h) {
-  if (!/^#[0-9a-fA-F]{6}$/.test(h || "") || h.toUpperCase() === "#0B7A83") return;
   const r = document.documentElement.style;
+  BRAND_VARS.forEach((k) => r.removeProperty(k));
+  if (!/^#[0-9a-fA-F]{6}$/.test(h || "") || h.toUpperCase() === "#0B7A83") return;
   r.setProperty("--primary", h); r.setProperty("--focus", h); r.setProperty("--cta", mixHex(h, "#000000", .06)); r.setProperty("--cta-hover", mixHex(h, "#000000", .25));
   r.setProperty("--accent-hover", mixHex(h, "#FFFFFF", .15)); r.setProperty("--green", mixHex(h, "#FFFFFF", .18)); r.setProperty("--lime", mixHex(h, "#FFFFFF", .45)); r.setProperty("--accent-soft", mixHex(h, "#FFFFFF", .88));
 }
