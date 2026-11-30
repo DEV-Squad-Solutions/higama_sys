@@ -158,7 +158,7 @@ function home() {
     <div class="row"><a class="btn" href="#/book/1">${ic("calendar-check")}احجز جلستك الآن</a>${c.phone ? `<a class="btn sec" href="${telUrl(c.phone)}">${ic("phone")}تواصل معنا</a>` : ""}</div>
   </div><div class="logo-hero" aria-hidden="true"><img src="${esc(c.logo)}" alt=""></div></section>
   <section class="sect" id="services"><div class="row" style="justify-content:space-between"><h2>خدماتنا</h2><a class="btn sm ghost" href="#/services">كل الخدمات (${num(SERVICES.length)}) ${ic("chevron-left")}</a></div><p class="muted">اختر جلستك واحجز في دقيقة</p>
-    <div class="grid c2" style="margin-top:14px">${[22, 23, 24, 27].map((i) => svcCard(svc(i))).join("")}</div></section>
+    ${GAL.carH([22, 23, 24, 27].map((i) => svcCard(svc(i))).join(""), 4, "", "margin-top:14px", "grid c2", "الخدمات")}</section>
   <section class="sect" style="padding-top:8px"><div class="card about-card"><div><h2>من نحن</h2><p class="muted" style="font-size:17px;margin:6px 0 14px">${esc(c.about)}</p><a class="btn sm sec" href="#/about">اعرف أكثر</a></div>
     <ul class="vals">${ABOUT_STATIC.values.map((v) => `<li>${ic("check")}${v}</li>`).join("")}</ul></div></section>
   ${GAL.teaser()}
@@ -189,7 +189,7 @@ function services(r) {
   else {
     const list = SERVICES.filter((s) => UI.filter === "all" || s.cat === UI.filter);
     body = `<div class="filters" role="group" aria-label="تصفية الخدمات">${[["all", "الكل"], ...Object.entries(CAT)].map(([v, l]) => `<button class="fbtn" data-a="filter" data-v="${v}" aria-pressed="${UI.filter === v}">${l}</button>`).join("")}</div>
-    <div class="grid c2 sg">${list.map(svcCard).join("")}</div>`;
+    ${GAL.carH(list.map(svcCard).join(""), list.length, "sgc", "", "grid c2 sg", "الخدمات")}`;
   }
   return `<div class="wrap"><div class="page-h"><h1>خدماتنا</h1><p class="muted">اختر جلستك واحجز في دقيقة</p></div>${body}</div>`;
 }

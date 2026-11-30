@@ -31,11 +31,13 @@ const GAL = (() => {
   function card(i) {
     return `<button class="gcard" data-gal="open" data-v="${i.id}" aria-label="افتح: ${esc(i.caption || "صورة")}">${thumb(i)}<span class="gcap"><b>${esc(i.caption || "بدون عنوان")}</b><small>${esc(svcName(i.service))}${i.type === "ba" ? " · قبل وبعد" : i.type === "video" ? " · فيديو" : ""}</small></span></button>`;
   }
+  const carH = (cards, n, cls = "", style = "", trackCls = "ggrid", label = "المنشورات") => `<div class="car ${cls}"${style ? ` style="${style}"` : ""} data-car><div class="${trackCls} ${cls}" tabindex="0" role="region" aria-label="${label}، اسحب أو استخدم الأسهم" data-car-track>${cards}</div>${n > 1 ? `<div class="car-bar"><button class="car-btn" data-gal="car" data-v="prev" aria-label="السابق">${ic("chevron-right")}</button><span class="car-n muted" aria-live="polite" data-car-n>${X.num(1)} / ${X.num(n)}</span><button class="car-btn" data-gal="car" data-v="next" aria-label="التالي">${ic("chevron-left")}</button></div><button class="btn sm ghost car-all" data-gal="carall" aria-expanded="false"><span class="t-open">عرض الكل (${X.num(n)})</span><span class="t-close">رجوع للتصفح</span></button>` : ""}</div>`;
+  const car = (list, cls = "", style = "") => carH(list.map(card).join(""), list.length, cls, style);
   const note = () => `<p class="gnote">${ic("shield-halved")}<span>الصور منشورة بموافقة أصحابها. النتائج بتختلف من شخص للتاني ومش ضمان لنتيجة معينة.</span></p>`;
   function teaser() {
     persist();
     const l = pubs().slice(0, 4); if (!l.length) return "";
-    return `<section class="sect" style="padding-top:8px"><div class="row" style="justify-content:space-between"><h2>من أعمالنا</h2><a class="btn sm ghost" href="#/gallery">كل الأعمال (${X.num(pubs().length)}) ${ic("chevron-left")}</a></div><div class="ggrid tz">${l.map(card).join("")}</div></section>`;
+    return `<section class="sect" style="padding-top:8px"><div class="row" style="justify-content:space-between"><h2>من أعمالنا</h2><a class="btn sm ghost" href="#/gallery">كل الأعمال (${X.num(pubs().length)}) ${ic("chevron-left")}</a></div>${car(l, "tz")}</section>`;
   }
   function publicPage(r) {
     persist();
@@ -45,7 +47,7 @@ const GAL = (() => {
     let body;
     if (st === "loading") body = `<div class="ggrid">${Array.from({ length: 6 }, () => `<div class="gcard sk"></div>`).join("")}</div>`;
     else if (!all.length || st === "empty") body = X.stateBox("", "images", "المعرض قيد التجهيز", "هنضيف قريباً صور من أعمالنا. تقدر تحجز جلستك وتشوف الخدمات في الأثناء.", `<a class="btn" href="#/services">شوف الخدمات</a>`);
-    else body = `<div class="chips" role="group" aria-label="تصفية">${[["all", "الكل"], ...cats.map((c) => [c, c === "one" ? "صور" : c === "video" ? "فيديو" : "قبل وبعد"])].map(([k, l]) => `<button class="fbtn" data-gal="filter" data-v="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div><div class="ggrid" style="margin-top:18px">${list.map(card).join("")}</div>${note()}`;
+    else body = `<div class="chips" role="group" aria-label="تصفية">${[["all", "الكل"], ...cats.map((c) => [c, c === "one" ? "صور" : c === "video" ? "فيديو" : "قبل وبعد"])].map(([k, l]) => `<button class="fbtn" data-gal="filter" data-v="${k}" aria-pressed="${f === k}">${l}</button>`).join("")}</div>${car(list, "", "margin-top:18px")}${note()}`;
     return `<div class="wrap"><div class="gh"><h1>معرض الأعمال</h1><p class="muted">حالات حقيقية من جلساتنا، بموافقة أصحابها.</p></div>${body}</div>`;
   }
   function lightbox(id) {
@@ -55,7 +57,7 @@ const GAL = (() => {
     return `<div class="lb" role="dialog" aria-modal="true" aria-label="${esc(i.caption)}" data-gal="close"><div class="lbin" data-stop>
       <button class="lbx" data-gal="close" aria-label="إغلاق">${ic("xmark")}</button>${media}
       <div class="lbt"><div><h3>${esc(i.caption)}</h3><span class="tag mute">${esc(svcName(i.service))}</span>${i.desc ? `<p class="muted">${esc(i.desc)}</p>` : ""}</div>
-      <div class="lbn"><button class="btn sm sec" data-gal="nav" data-v="${list[(idx + 1) % list.length].id}" ${list.length < 2 ? "disabled" : ""} aria-label="التالي">${ic("chevron-right")}</button><span class="muted">${X.num(idx + 1)} / ${X.num(list.length)}</span><button class="btn sm sec" data-gal="nav" data-v="${list[(idx - 1 + list.length) % list.length].id}" ${list.length < 2 ? "disabled" : ""} aria-label="السابق">${ic("chevron-left")}</button></div></div>${note()}</div></div>`;
+      <div class="lbn"><button class="btn sm sec" data-gal="nav" data-v="${list[(idx - 1 + list.length) % list.length].id}" ${list.length < 2 ? "disabled" : ""} aria-label="السابق">${ic("chevron-right")}</button><span class="muted">${X.num(idx + 1)} / ${X.num(list.length)}</span><button class="btn sm sec" data-gal="nav" data-v="${list[(idx + 1) % list.length].id}" ${list.length < 2 ? "disabled" : ""} aria-label="التالي">${ic("chevron-left")}</button></div></div>${note()}</div></div>`;
   }
 
   /* ───── الأدمن ───── */
@@ -170,6 +172,10 @@ const GAL = (() => {
   function init(ctx) {
     X = ctx;
     document.addEventListener("click", (e) => { const el = e.target.closest("[data-gal]"); if (!el) return; if (el.dataset.gal === "close" && e.target.closest("[data-stop]") && !e.target.closest(".lbx")) return; if (el.getAttribute("aria-disabled") === "true") { X.toast(el.dataset.gal === "csave" ? (G.comp && (G.comp.type === "ba" ? !(G.comp.before && G.comp.after) : !(G.comp.img || G.comp.video)) ? "ناقص ملف" : "أكد الموافقة الأول") : "أكد الموافقة الأول", "err"); return; } act(el.dataset.gal, el.dataset.v); });
+    document.addEventListener("click", (e) => { const b = e.target.closest('[data-gal="carall"]'); if (!b) return; const c = b.closest("[data-car]"), on = c.classList.toggle("all"); b.setAttribute("aria-expanded", on); if (!on) c.scrollIntoView({ block: "nearest" }); });
+    const carOf = (el) => el.closest("[data-car]");
+    document.addEventListener("click", (e) => { const b = e.target.closest('[data-gal="car"]'); if (!b) return; const t = carOf(b).querySelector("[data-car-track]"), rtl = getComputedStyle(t).direction === "rtl", step = (t.firstElementChild ? t.firstElementChild.getBoundingClientRect().width + 12 : t.clientWidth) * (b.dataset.v === "next" ? 1 : -1) * (rtl ? -1 : 1); t.scrollBy({ left: step, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+    document.addEventListener("scroll", (e) => { const t = e.target; if (!t.matches?.("[data-car-track]")) return; const k = t.children, c = t.getBoundingClientRect(); let best = 0, d = 1e9; const mid = c.left + c.width / 2; for (let i = 0; i < k.length; i++) { const r = k[i].getBoundingClientRect(), x = Math.abs(r.left + r.width / 2 - mid); if (x < d) { d = x; best = i; } } const n = carOf(t).querySelector("[data-car-n]"); if (n) n.textContent = X.num(best + 1) + " / " + X.num(k.length); }, true);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && G.lb) act("close"); });
     document.addEventListener("change", (e) => {
       const cf = e.target.closest("[data-gal-cf-file]"); if (cf && cf.files[0]) { const k = cf.dataset.galCfFile, f = cf.files[0]; if (k === "video") readVideo(f); else readImg(f, (d) => { G.comp[k] = d; }); return; }
@@ -186,5 +192,5 @@ const GAL = (() => {
     document.addEventListener("dragleave", (e) => e.target.closest?.(".drop")?.classList.remove("over"));
     document.addEventListener("drop", (e) => { const d = e.target.closest?.(".drop"); if (d && G.comp?.type === "video") { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) readVideo(f); } });
   }
-  return { init, teaser, publicPage, adminView, _G: G };
+  return { init, carH, teaser, publicPage, adminView, _G: G };
 })();
