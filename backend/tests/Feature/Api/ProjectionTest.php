@@ -53,7 +53,7 @@ class ProjectionTest extends ApiTestCase
         $u = $this->makeUser();
         $b = $this->booking($u);
         Sanctum::actingAs($this->admin());
-        $allowed = ['id', 'name', 'phone', 'email'];
+        $allowed = ['id', 'name', 'phone', 'email', 'age', 'weight'];
         $row = $this->getJson('/api/bookings')->assertOk()->json('data.0');
         $this->assertOnlyKeys($row['user'], $allowed, 'GET /bookings user');
         $this->assertOnlyKeys($this->getJson('/api/admin/bookings/' . $b->id)->assertOk()->json('user'), $allowed, 'GET /admin/bookings/{id} user');

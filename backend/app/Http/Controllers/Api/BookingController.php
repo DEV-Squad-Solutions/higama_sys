@@ -22,7 +22,7 @@ class BookingController extends Controller
         $user = $request->user();
 
         $bookings = $user->isAdmin()
-            ? Booking::with(['user:id,name,phone,email', 'therapySession'])
+            ? Booking::with(['user:id,name,phone,email,age,weight', 'therapySession'])
                      ->latest()->paginate(20)
             : Booking::with(['therapySession'])
                      ->where('user_id', $user->id)
@@ -154,7 +154,7 @@ $request->merge([
     public function show(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize($request->user(), $booking);
-        return response()->json($booking->load(['user:id,name,phone,email', 'therapySession']));
+        return response()->json($booking->load(['user:id,name,phone,email,age,weight', 'therapySession']));
     }
 
     // ── PUT /api/bookings/{id} ────────────────────────────
