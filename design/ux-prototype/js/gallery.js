@@ -13,10 +13,10 @@ const GAL = (() => {
     { id: 7, type: "video", video: "assets/sample/demo.mp4", poster: "assets/sample/demo-poster.jpg", dur: 6, caption: "لقطة من جلسة الحجامة (فيديو نموذجي)", service: "cupping", desc: "فيديو تجريبي للتصميم فقط.", consent: true, pub: true },
     { id: 6, type: "one", img: sample(30, "نموذج"), caption: "حالة جديدة", service: "massage", desc: "", consent: false, pub: false },
   ];
-  const KEY = "er-gallery-v1";
+  const KEY = ck("er-gallery-v1");
   const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return Array.isArray(v) && v.length ? v : null; } catch (e) { return null; } };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(G.items.filter((i) => !(i.video || "").startsWith("blob:")))); } catch (e) { /* quota */ } };
-  const G = { items: load() || seed(), up: [], lb: null, filter: "all", uid: 100, comp: null };
+  const G = { items: load() || (CO_ID === "er" ? seed() : []), up: [], lb: null, filter: "all", uid: 100, comp: null };
   const mmss = (n) => X.num(Math.floor(n / 60)) + ":" + X.num(String(Math.floor(n % 60)).padStart(2, "0"));
   const pubs = () => G.items.filter((i) => i.pub);
   const ic = (n) => X.ic(n), esc = (s) => X.esc(s);

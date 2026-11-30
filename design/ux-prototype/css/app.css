@@ -646,3 +646,19 @@ a.ct:hover{border-color:var(--primary);background:var(--accent-soft);transform:t
 .ct.wa .cti{background:#e3f6e8;color:#1f9d4d}
 .hdr .acc .btn,.nav a{white-space:nowrap}
 @media(min-width:860px) and (max-width:1180px){.nav a{padding:8px 10px;font-size:14.5px}.hdr .acc .btn{padding:0 16px}.hdr .logo b{display:none}}
+
+/* ───── multi-company + platform ───── */
+.lmark{display:inline-grid;place-items:center;border-radius:28%;background:var(--primary);color:var(--on-accent);font-family:var(--font-display);font-weight:800;line-height:1;flex:none}
+.hp-brand{display:grid;place-items:center;align-content:center;gap:14px;min-height:260px;padding:28px;color:#fff;text-align:center}
+.hp-brand .lmark{background:#fff;color:var(--primary)}
+.hp-brand b{font-family:var(--font-display);font-size:22px;letter-spacing:.04em}
+.lang{white-space:nowrap}
+.persona{margin:14px 12px 0;padding:10px;border:1px dashed var(--line);border-radius:var(--r-sm);display:grid;gap:6px}
+.persona small{color:var(--text-muted)}
+.persona select{width:100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:0 8px;font:inherit}
+.co-row{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 16px}
+.co-row.cur{border-color:var(--primary);box-shadow:0 0 0 2px var(--accent-soft)}
+.co-sw{width:18px;height:18px;border-radius:50%;display:inline-block;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
+.co-act{flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){.co-row{grid-template-columns:auto 1fr}.co-act{grid-column:1/-1;justify-content:stretch}.co-act .btn{flex:1}}
+html[dir="ltr"] .nav,html[dir="ltr"] body{direction:ltr}

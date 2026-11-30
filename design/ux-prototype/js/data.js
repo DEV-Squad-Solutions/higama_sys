@@ -120,9 +120,13 @@ const CLINIC_DEFAULT = {
   nameEn: "ELSHARAWY RECOVERY",
   nameAr: "",
   tagline: "مركز الحجامة والاستشفاء المتكامل",
+  taglineEn: "Integrated cupping and recovery center",
   logo: "assets/logo-er-mark.webp",
   about: ABOUT_STATIC.about,
+  aboutEn: "A specialist center offering integrated therapeutic services that combine modern methods with hands-on experience, from muscle and joint pain to sports injuries and athletic recovery programs.",
   footerTag: "حجامة تريّحك، وتعافٍ يرجّعك لحركتك",
+  footerTagEn: "Cupping that relaxes you, recovery that gets you moving",
+  footerAboutEn: "Cupping, therapeutic massage and recovery sessions in one place, with a professional team and high standards. A session that fits your need, booked in a minute.",
   footerAbout: "جمعنا الحجامة والمساج العلاجي وجلسات الاستشفاء في مكان واحد، بفريق محترف ونظافة ومعايير مهنية. جلسة على قدّ احتياجك، وحجز في دقيقة.",
   phone: "01031830595",
   whatsapp: "01031830595",
@@ -135,3 +139,86 @@ const CLINIC_DEFAULT = {
     { id: 1, name: "الفرع الرئيسي", address: "", lat: 30.358355, lng: 31.1994639, mapsUrl: "https://maps.app.goo.gl/AkL9yxzJNQ4DTodT6", primary: true },
   ],
 };
+
+/* ───── تعدد الشركات (نموذج): كل شركة ليها ملف هوية ولون ───── */
+const NILE_CLINIC = {
+  nameEn: "NILE PHYSIO",
+  nameAr: "نموذج: مركز النيل",
+  tagline: "نموذج: مركز علاج طبيعي وتأهيل حركي",
+  logo: "", /* فاضي = شعار حرفي تلقائي بلون الشركة */
+  taglineEn: "Sample: physiotherapy and rehab center",
+  aboutEn: "Sample: a center for physiotherapy, movement rehab and sports injuries, with a certified team and a plan for each case.",
+  footerTagEn: "Sample: rehab that brings you back stronger",
+  footerAboutEn: "Sample: physiotherapy and rehab sessions to professional standards, booked in a minute.",
+  about: "نموذج: مركز متخصص في العلاج الطبيعي والتأهيل الحركي وإصابات الملاعب، بفريق معتمد وخطة علاج مخصصة لكل حالة.",
+  footerTag: "نموذج: تأهيل يرجّعك أقوى",
+  footerAbout: "نموذج: جلسات علاج طبيعي وتأهيل بمعايير مهنية، وحجز في دقيقة.",
+  phone: "",
+  whatsapp: "",
+  social: [],
+  hours: null,
+  branches: [
+    { id: 1, name: "الفرع الرئيسي", address: "", lat: 30.0444, lng: 31.2357, mapsUrl: "", primary: true },
+  ],
+};
+const COMPANIES_DEFAULT = [
+  { id: "er", sample: false, color: "#0B7A83", clinic: CLINIC_DEFAULT },
+  { id: "nile", sample: true, color: "#5B54C4", clinic: NILE_CLINIC },
+];
+
+/* ───── المستأجرين (الشركات) والأدوار واللغة ───── */
+const LS = {
+  get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* quota */ } },
+};
+const COMPANIES = (() => { const v = LS.get("er-companies-v1", null); return Array.isArray(v) && v.length ? v : COMPANIES_DEFAULT.map((c) => ({ id: c.id, nameEn: c.clinic.nameEn, color: c.color, logo: c.clinic.logo, sample: c.sample })); })();
+const saveCompanies = () => LS.set("er-companies-v1", COMPANIES);
+const USERS_DEFAULT = [
+  { id: "u1", name: "أحمد طاهر", email: "ahmed@example.com", role: "super", co: "*", sample: true },
+  { id: "u2", name: "مدير الشراوي", email: "admin.er@example.com", role: "admin", co: "er", sample: true },
+  { id: "u3", name: "مدير النيل", email: "admin.nile@example.com", role: "admin", co: "nile", sample: true },
+  { id: "u4", name: "عميل الشراوي", email: "client.er@example.com", role: "user", co: "er", sample: true },
+  { id: "u5", name: "عميل النيل", email: "client.nile@example.com", role: "user", co: "nile", sample: true },
+];
+const USERS = (() => { const v = LS.get("er-users-v1", null); return Array.isArray(v) && v.length ? v : USERS_DEFAULT.map((u) => ({ ...u })); })();
+const saveUsers = () => LS.set("er-users-v1", USERS);
+const PERSONA = USERS.find((u) => u.id === localStorage.getItem("er-persona")) || USERS[0];
+const ROLE = PERSONA.role;
+const CO_ID = (() => { const w = ROLE === "super" ? localStorage.getItem("er-co") : PERSONA.co; return COMPANIES.some((c) => c.id === w) ? w : COMPANIES[0].id; })();
+const CO = COMPANIES.find((c) => c.id === CO_ID);
+const ck = (k) => (CO_ID === "er" ? k : k + ":" + CO_ID);
+const LANG = localStorage.getItem("er-lang") === "en" ? "en" : "ar";
+function companyClinic(id) {
+  if (id === "er") return CLINIC_DEFAULT;
+  if (id === "nile") return NILE_CLINIC;
+  const c = COMPANIES.find((x) => x.id === id) || { nameEn: "NEW CENTER", logo: "" };
+  return { ...NILE_CLINIC, nameEn: c.nameEn, nameAr: "", logo: c.logo || "", tagline: "نموذج: مركز جديد", about: "نموذج: عرّف بمركزك هنا من إعدادات المركز.", footerTag: "", footerAbout: "نموذج: وصف مختصر للمركز.", social: [], branches: [{ id: 1, name: "الفرع الرئيسي", address: "", lat: 30.0444, lng: 31.2357, mapsUrl: "", primary: true }] };
+}
+const CAT_EN = { cupping: "Cupping", massage: "Massage", recovery: "Recovery", other: "Special sessions", physio: "Physiotherapy", rehab: "Rehab", general: "Services" };
+if (CO_ID !== "er") { Object.keys(CAT).forEach((k) => delete CAT[k]); if (CO_ID === "nile") Object.assign(CAT, { physio: "علاج طبيعي", rehab: "تأهيل حركي", other: "جلسات خاصة" }); else CAT.general = "الخدمات"; }
+const cn = (k) => (LANG === "en" ? CAT_EN[k] || CAT[k] : CAT[k]);
+const NILE_SERVICES = [
+  { id: 101, name: "جلسة علاج طبيعي", nameEn: "Physiotherapy session", cat: "physio", dur: 45, price: 400, desc: "نموذج: تقييم وجلسة علاج طبيعي لآلام العضلات والمفاصل.", descEn: "Sample: assessment and a physiotherapy session for muscle and joint pain.", icon: "person-walking", img: "" },
+  { id: 102, name: "تأهيل إصابات الملاعب", nameEn: "Sports injury rehab", cat: "rehab", dur: 60, price: 550, desc: "نموذج: برنامج تأهيل بعد إصابات الملاعب بخطة مخصصة.", descEn: "Sample: a tailored rehab program after sports injuries.", icon: "person-running", img: "" },
+  { id: 103, name: "تمارين تحسين القوام", nameEn: "Posture training", cat: "rehab", dur: 40, price: 300, desc: "نموذج: تمارين موجهة لتحسين القوام والحركة.", descEn: "Sample: guided exercises to improve posture and movement.", icon: "dumbbell", img: "" },
+  { id: 104, name: "جلسة منزلية", nameEn: "Home visit", cat: "other", dur: 60, price: 800, desc: "نموذج: جلسة علاج طبيعي في المنزل.", descEn: "Sample: a physiotherapy session at your home.", icon: "house-medical", img: "" },
+];
+const ER_EN = { 22: ["Full-body cupping", "Therapeutic, sports or preventive cupping to boost circulation and ease muscle and joint tension, under specialist supervision."], 23: ["Massage, 60 min", "Therapeutic, relaxing or sports massage to release muscle tension and restore comfort."], 24: ["Full-body recovery", "60-min massage, full-body cupping, heat towel and hot-stone massage for muscle recovery."], 26: ["Home sessions", "Cupping, massage, recovery and rehab sessions at your home with sterilized tools."], 27: ["Back & shoulder cupping", "A cupping session for the back and shoulders to ease tension and promote relaxation."], 28: ["Massage, 30 min", "30-min massage for the back, shoulders and arms."], 29: ["Back & shoulder recovery", "Massage, cupping, heat towel and hot stones for the back and shoulders."], 30: ["Massage, 45 min", "45-min massage for the feet, back, shoulders and arms."], 31: ["Groom package", "Cupping, Moroccan and Turkish bath, and a relaxing massage before the big day."], 32: ["VIP massage, 90 min", "60 min medical massage plus 30 min hot-stone massage for the full body."] };
+const enrichEn = () => SERVICES.forEach((s) => { const e = CO_ID === "er" && ER_EN[s.id]; if (e && !s.nameEn) { s.nameEn = e[0]; s.descEn = e[1]; } });
+const sn = (s) => (LANG === "en" && s.nameEn ? s.nameEn : s.name);
+const sd = (s) => (LANG === "en" && s.descEn ? s.descEn : s.desc);
+/* ألوان الشركة: بنشتق باقي ألوان الهوية من لون واحد، ونمنع اللون اللي النص الأبيض عليه مش مقروء */
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mixHex = (h, o, t) => "#" + hexRgb(h).map((v, i) => Math.round(v + (hexRgb(o)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+const lum = (h) => { const [r, g, b] = hexRgb(h).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+const whiteContrast = (h) => 1.05 / (lum(h) + .05);
+function applyBrand(h) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(h || "") || h.toUpperCase() === "#0B7A83") return;
+  const r = document.documentElement.style;
+  r.setProperty("--primary", h); r.setProperty("--focus", h); r.setProperty("--cta", mixHex(h, "#000000", .06)); r.setProperty("--cta-hover", mixHex(h, "#000000", .25));
+  r.setProperty("--accent-hover", mixHex(h, "#FFFFFF", .15)); r.setProperty("--green", mixHex(h, "#FFFFFF", .18)); r.setProperty("--lime", mixHex(h, "#FFFFFF", .45)); r.setProperty("--accent-soft", mixHex(h, "#FFFFFF", .88));
+}
+applyBrand(CO.color);
+document.documentElement.lang = LANG; document.documentElement.dir = LANG === "en" ? "ltr" : "rtl";
+
+const ckFor = (id, k) => (id === "er" ? k : k + ":" + id);

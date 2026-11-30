@@ -1,13 +1,13 @@
 /* إدارة الخدمات (أدمن): إضافة، تعديل، حذف، اختيار أيقونة. بيانات تجريبية بتتحفظ في المتصفح بس. */
 const SVA = (() => {
   let X;
-  const KEY = "er-services-v1", PAGE = 6;
+  const KEY = ck("er-services-v1"), PAGE = 6;
   const ICONS = ["droplet", "spa", "hand-holding-heart", "hands", "heart-pulse", "dumbbell", "person-running", "person-walking", "leaf", "fire", "snowflake", "sun", "bed", "house-medical", "stethoscope", "user-doctor", "suitcase-medical", "notes-medical", "star", "gem", "crown", "gift", "bolt", "child"];
   const S = { form: null, errs: {}, page: 1, q: "" };
-  try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (Array.isArray(v) && v.length) { SERVICES.length = 0; v.forEach((x) => SERVICES.push(x)); } } catch (e) { /* ignore */ }
+  { const v = LS.get(KEY, null); const base = Array.isArray(v) ? v : CO_ID === "er" ? null : CO_ID === "nile" ? NILE_SERVICES : []; if (base) { SERVICES.length = 0; base.forEach((x) => SERVICES.push(x)); } enrichEn(); }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(SERVICES)); } catch (e) { /* quota */ } };
   const ic = (n) => X.ic(n), esc = (s) => X.esc(s), num = (n) => X.num(n);
-  const blank = () => ({ id: null, name: "", cat: "cupping", dur: 30, price: 300, desc: "", icon: "droplet", img: "" });
+  const blank = () => ({ id: null, name: "", nameEn: "", descEn: "", cat: Object.keys(X.CAT)[0], dur: 30, price: 300, desc: "", icon: "droplet", img: "" });
 
   /* ترقيم الصفحات: مستخدم هنا وفي صفحة الخدمات العامة */
   function pager(page, total, attr, size = PAGE) {
@@ -28,10 +28,12 @@ const SVA = (() => {
     const f = S.form, e = S.errs; if (!f) return "";
     return `<div class="card comp sva-form"><div class="row" style="justify-content:space-between"><h3>${f.id ? "تعديل خدمة" : "خدمة جديدة"}</h3><button class="btn sm ghost" data-sva="cancel">${ic("xmark")}إلغاء</button></div>
       ${fld("sv-name", "اسم الخدمة", `<input id="sv-name" class="inp" data-sva-f="name" value="${esc(f.name)}" maxlength="60" placeholder="مثال: حجامة الظهر">`, e.name)}
+      ${fld("sv-nameen", "الاسم بالإنجليزي <span class='opt-l'>(اختياري)</span>", `<input id="sv-nameen" class="inp" dir="ltr" data-sva-f="nameEn" value="${esc(f.nameEn || "")}" maxlength="60" placeholder="e.g. Back cupping">`, null, "بيظهر في النسخة الإنجليزية من الموقع. لو فاضي، بيظهر الاسم العربي.")}
       <div class="cgrid2">${fld("sv-cat", "التصنيف", `<select id="sv-cat" class="inp" data-sva-f="cat">${Object.entries(X.CAT).map(([k, l]) => `<option value="${k}" ${f.cat === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
       ${fld("sv-dur", "المدة (بالدقيقة)", `<input id="sv-dur" class="inp" inputmode="numeric" data-sva-f="dur" value="${esc(f.dur)}">`, e.dur)}</div>
       ${fld("sv-price", "السعر (ج.م)", `<input id="sv-price" class="inp" inputmode="numeric" data-sva-f="price" value="${esc(f.price)}">`, e.price)}
       ${fld("sv-desc", "الوصف", `<textarea id="sv-desc" class="inp" rows="3" maxlength="400" data-sva-f="desc" placeholder="سطرين عن الجلسة وفايدتها">${esc(f.desc)}</textarea>`, null, "من غير وعود علاجية أو نتايج مضمونة.")}
+      ${fld("sv-descen", "الوصف بالإنجليزي <span class='opt-l'>(اختياري)</span>", `<textarea id="sv-descen" class="inp" dir="ltr" rows="2" maxlength="400" data-sva-f="descEn">${esc(f.descEn || "")}</textarea>`)}
       <div class="fld"><span class="lbl-i">الأيقونة</span><div class="ipick" role="radiogroup" aria-label="اختيار الأيقونة">${f.img ? `<button type="button" class="ipo ${!f.icon ? "on" : ""}" role="radio" aria-checked="${!f.icon}" data-sva="icon" data-v="" aria-label="صورة الخدمة الحالية"><img src="${esc(f.img)}" alt="" width="30" height="30"></button>` : ""}${ICONS.map((i) => `<button type="button" class="ipo ${f.icon === i ? "on" : ""}" role="radio" aria-checked="${f.icon === i}" data-sva="icon" data-v="${i}" aria-label="${i}">${ic(i)}</button>`).join("")}</div></div>
       <div class="sva-prev"><span class="muted">المعاينة</span>${X.svcCard({ ...f, id: f.id || 0, name: f.name || "اسم الخدمة", dur: +f.dur || 0, price: +f.price || 0, desc: f.desc || "وصف الخدمة" })}</div>
       <div class="row"><button class="btn" data-sva="save">${ic("floppy-disk")}${f.id ? "حفظ التعديل" : "إضافة الخدمة"}</button><button class="btn ghost" data-sva="cancel">إلغاء</button></div></div>`;
@@ -55,12 +57,12 @@ const SVA = (() => {
   function act(a, v) {
     switch (a) {
       case "new": S.form = blank(); S.errs = {}; X.render(); document.querySelector(".sva-form")?.scrollIntoView({ block: "center" }); break;
-      case "edit": { const s = SERVICES.find((x) => x.id === +v); S.form = { id: s.id, name: s.name, cat: s.cat, dur: s.dur, price: s.price, desc: s.desc || "", icon: s.icon || (s.img ? "" : "droplet"), img: s.img || "" }; S.errs = {}; X.render(); document.querySelector(".sva-form")?.scrollIntoView({ block: "center" }); break; }
+      case "edit": { const s = SERVICES.find((x) => x.id === +v); S.form = { id: s.id, name: s.name, nameEn: s.nameEn || "", descEn: s.descEn || "", cat: s.cat, dur: s.dur, price: s.price, desc: s.desc || "", icon: s.icon || (s.img ? "" : "droplet"), img: s.img || "" }; S.errs = {}; X.render(); document.querySelector(".sva-form")?.scrollIntoView({ block: "center" }); break; }
       case "cancel": S.form = null; S.errs = {}; X.render(); break;
       case "icon": S.form.icon = v; X.render(); break;
       case "save": {
         const f = S.form; S.errs = validate(f); if (Object.keys(S.errs).length) { X.render(); X.toast("في بيانات محتاجة تتصلح", "err"); return; }
-        const o = { name: f.name.trim(), cat: f.cat, dur: +f.dur, price: +f.price, desc: f.desc.trim(), icon: f.icon || "", img: f.img || "" };
+        const o = { name: f.name.trim(), nameEn: (f.nameEn || "").trim(), descEn: (f.descEn || "").trim(), cat: f.cat, dur: +f.dur, price: +f.price, desc: f.desc.trim(), icon: f.icon || "", img: f.img || "" };
         if (f.id) { Object.assign(SERVICES.find((x) => x.id === f.id), o); X.toast("اتحفظ التعديل"); }
         else { SERVICES.unshift({ id: Math.max(0, ...SERVICES.map((x) => x.id)) + 1, rawName: o.name, ...o }); S.page = 1; X.toast("اتضافت الخدمة وظهرت في الموقع"); }
         persist(); S.form = null; X.render(); break; }

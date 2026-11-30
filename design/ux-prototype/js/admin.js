@@ -1,7 +1,8 @@
 /* شاشات الأدمن: إدارة بيانات المركز والموقع. بتغيّر S.clinic وده اللي بيحرّك الموقع العام. */
 const ADMIN = (() => {
   let X; // السياق من app.js
-  const T = { info: ["building", "بيانات المركز"], contact: ["phone", "التواصل"], hours: ["clock", "مواعيد العمل"], location: ["map-location-dot", "الموقع والفروع"], gallery: ["images", "معرض الأعمال"], services: ["hand-holding-heart", "الخدمات"], works: ["briefcase", "سابقة الأعمال"] };
+  const T = { info: ["building", "بيانات المركز"], contact: ["phone", "التواصل"], hours: ["clock", "مواعيد العمل"], location: ["map-location-dot", "الموقع والفروع"], gallery: ["images", "معرض الأعمال"], services: ["hand-holding-heart", "الخدمات"], works: ["briefcase", "سابقة الأعمال"], users: ["users", "المستخدمون"], companies: ["city", "الشركات"] };
+  const TABS = () => Object.keys(T).filter((k) => k !== "companies" || ROLE === "super");
   const A = { tab: "info", draft: null, errors: {}, showErr: false, saved: null, edit: null, map: null, dirtyTick: 0 };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const dirty = () => JSON.stringify(A.draft) !== JSON.stringify(X.S.clinic);
@@ -39,7 +40,7 @@ const ADMIN = (() => {
     const c = A.draft;
     return `<div class="card">
       <h2 class="ah">الهوية</h2>
-      <div class="logo-up"><img src="${X.esc(c.logo)}" alt="الشعار الحالي"><div class="stack" style="flex:1"><div><b>شعار المركز</b><div class="hint">PNG أو JPG أو WebP أو SVG، حتى ٢ ميجا، مربع ويفضل ٥١٢×٥١٢</div></div>
+      <div class="logo-up">${X.logoMark(c, 64)}<div class="stack" style="flex:1"><div><b>شعار المركز</b><div class="hint">PNG أو JPG أو WebP أو SVG، حتى ٢ ميجا، مربع ويفضل ٥١٢×٥١٢</div></div>
         <div class="row"><label class="btn sm sec" for="logo-file" tabindex="0">${ic("upload")}رفع شعار جديد</label><input type="file" id="logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="sr" data-adm-file="logo"><button class="btn sm ghost" data-adm="logo-reset">${ic("rotate-left")}الرجوع للشعار الأصلي</button></div>
         ${A.logoErr ? `<div class="msg" style="display:flex">${ic("circle-exclamation")}${A.logoErr}</div>` : ""}</div></div>
       ${field("اسم المركز (English)", "nameEn", { req: true, dir: "ltr" })}
@@ -102,19 +103,21 @@ const ADMIN = (() => {
 
   /* ───── الصفحة ───── */
   function render(r) {
+    if (ROLE === "user") return `<div class="wrap">${PLAT.gate()}</div>`;
     if (!A.draft) { A.draft = clone(X.S.clinic); A.errors = {}; }
-    A.tab = ["info", "contact", "hours", "location", "gallery", "services", "works"].includes(r.parts[1]) ? r.parts[1] : "info";
+    A.tab = TABS().includes(r.parts[1]) ? r.parts[1] : "info";
     const st = r.params.get("state");
     A.errors = validate(A.draft);
-    const isG = ["gallery", "services", "works"].includes(A.tab);
-    const body = A.tab === "gallery" ? GAL.adminView(r) : A.tab === "services" ? SVA.adminView(r) : A.tab === "works" ? WORKS.adminView(r) : { info: secInfo, contact: secContact, hours: secHours, location: secLocation }[A.tab]();
+    const isG = ["gallery", "services", "works", "users", "companies"].includes(A.tab);
+    const body = A.tab === "gallery" ? GAL.adminView(r) : A.tab === "services" ? SVA.adminView(r) : A.tab === "works" ? WORKS.adminView(r) : A.tab === "users" ? PLAT.usersView() : A.tab === "companies" ? PLAT.companiesView() : { info: secInfo, contact: secContact, hours: secHours, location: secLocation }[A.tab]();
     const d = dirty(), nerr = Object.keys(A.errors).length;
     const nav = [["overview", "chart-pie", "نظرة عامة"], ["bookings", "calendar-days", "الحجوزات"], ["consultations", "user-doctor", "الاستشارات"], ["users", "users", "العملاء"], ["schedule", "clock", "الجدول"], ["reports", "chart-line", "التقارير"]];
-    return `<div class="adm"><aside class="adm-side"><div class="alogo"><img src="${X.esc(X.S.clinic.logo)}" alt="" width="40" height="40"><div><b dir="ltr">${X.esc(X.S.clinic.nameEn)}</b><small>لوحة التحكم</small></div></div>
-      <nav>${nav.map(([k, i, l]) => `<span class="ni dis" title="موجودة في لوحة الأدمن الحالية">${ic(i)}<span>${l}</span></span>`).join("")}<a class="ni ${isG ? "" : "on"}" href="#/admin/info" ${isG ? "" : 'aria-current="page"'}>${ic("gear")}<span>إعدادات المركز</span></a><a class="ni ${A.tab === "services" ? "on" : ""}" href="#/admin/services" ${A.tab === "services" ? 'aria-current="page"' : ""}>${ic("hand-holding-heart")}<span>الخدمات</span></a><a class="ni ${A.tab === "works" ? "on" : ""}" href="#/admin/works" ${A.tab === "works" ? 'aria-current="page"' : ""}>${ic("briefcase")}<span>سابقة الأعمال</span></a><a class="ni ${A.tab === "gallery" ? "on" : ""}" href="#/admin/gallery" ${A.tab === "gallery" ? 'aria-current="page"' : ""}>${ic("images")}<span>معرض الأعمال</span></a></nav>
+    return `<div class="adm"><aside class="adm-side"><div class="alogo">${X.logoMark(X.S.clinic, 40)}<div><b dir="ltr">${X.esc(X.S.clinic.nameEn)}</b><small>لوحة التحكم</small></div></div>
+      <nav>${nav.map(([k, i, l]) => `<span class="ni dis" title="موجودة في لوحة الأدمن الحالية">${ic(i)}<span>${l}</span></span>`).join("")}<a class="ni ${isG ? "" : "on"}" href="#/admin/info" ${isG ? "" : 'aria-current="page"'}>${ic("gear")}<span>إعدادات المركز</span></a><a class="ni ${A.tab === "services" ? "on" : ""}" href="#/admin/services" ${A.tab === "services" ? 'aria-current="page"' : ""}>${ic("hand-holding-heart")}<span>الخدمات</span></a><a class="ni ${A.tab === "works" ? "on" : ""}" href="#/admin/works" ${A.tab === "works" ? 'aria-current="page"' : ""}>${ic("briefcase")}<span>سابقة الأعمال</span></a><a class="ni ${A.tab === "gallery" ? "on" : ""}" href="#/admin/gallery" ${A.tab === "gallery" ? 'aria-current="page"' : ""}>${ic("images")}<span>معرض الأعمال</span></a><a class="ni ${A.tab === "users" ? "on" : ""}" href="#/admin/users" ${A.tab === "users" ? 'aria-current="page"' : ""}>${ic("users")}<span>المستخدمون</span></a>${ROLE === "super" ? `<a class="ni ${A.tab === "companies" ? "on" : ""}" href="#/admin/companies" ${A.tab === "companies" ? 'aria-current="page"' : ""}>${ic("city")}<span>الشركات</span></a>` : ""}</nav>
+      ${PLAT.personaBox()}
       <a class="ni" href="#/" style="margin-top:auto">${ic("arrow-up-right-from-square")}<span>عرض الموقع</span></a></aside>
-    <div class="adm-main"><header class="adm-top"><div>${A.tab === "works" ? `<h1>سابقة الأعمال</h1><p class="muted">ضيف مشاريعك وجهاتك وفعالياتك السابقة. بتظهر في الصفحة الرئيسية وصفحة «سابقة الأعمال».</p>` : A.tab === "services" ? `<h1>الخدمات</h1><p class="muted">ضيف أو عدّل أو احذف خدمة، واختار الأيقونة. التغيير بيظهر في الموقع وصفحة الحجز.</p>` : A.tab === "gallery" ? `<h1>معرض الأعمال</h1><p class="muted">البوستات اللي بتظهر في الموقع. لازم موافقة صاحب الصورة قبل النشر.</p>` : `<h1>إعدادات المركز</h1><p class="muted">كل اللي بتغيّره هنا بيظهر مباشرة في الموقع: الهيدر، الفوتر، قسم التواصل، الخريطة، و«من نحن».</p>`}</div><a class="btn sm ghost adm-view" href="#/">${ic("arrow-up-right-from-square")}الموقع</a></header>
-      <div class="atabs" role="tablist">${Object.entries(T).map(([k, [i, l]]) => `<a role="tab" href="#/admin/${k}" aria-selected="${A.tab === k}">${ic(i)}<span>${l}</span>${errCount(k) ? `<em class="dot" aria-label="${errCount(k)} أخطاء">${errCount(k)}</em>` : ""}</a>`).join("")}</div>
+    <div class="adm-main"><header class="adm-top"><div>${A.tab === "companies" ? `<h1>الشركات</h1><p class="muted">أضف مركز جديد بلونه وشعاره وصاحبه، وادخل أي مركز تديره.</p>` : A.tab === "users" ? `<h1>المستخدمون والأدوار</h1><p class="muted">سوبر أدمن فوق، وأدمن لكل مركز، ومستخدمين.</p>` : A.tab === "works" ? `<h1>سابقة الأعمال</h1><p class="muted">ضيف مشاريعك وجهاتك وفعالياتك السابقة. بتظهر في الصفحة الرئيسية وصفحة «سابقة الأعمال».</p>` : A.tab === "services" ? `<h1>الخدمات</h1><p class="muted">ضيف أو عدّل أو احذف خدمة، واختار الأيقونة. التغيير بيظهر في الموقع وصفحة الحجز.</p>` : A.tab === "gallery" ? `<h1>معرض الأعمال</h1><p class="muted">البوستات اللي بتظهر في الموقع. لازم موافقة صاحب الصورة قبل النشر.</p>` : `<h1>إعدادات المركز</h1><p class="muted">كل اللي بتغيّره هنا بيظهر مباشرة في الموقع: الهيدر، الفوتر، قسم التواصل، الخريطة، و«من نحن».</p>`}</div><a class="btn sm ghost adm-view" href="#/">${ic("arrow-up-right-from-square")}الموقع</a></header>
+      <div class="atabs" role="tablist">${TABS().map((k) => [k, T[k]]).map(([k, [i, l]]) => `<a role="tab" href="#/admin/${k}" aria-selected="${A.tab === k}">${ic(i)}<span>${l}</span>${errCount(k) ? `<em class="dot" aria-label="${errCount(k)} أخطاء">${errCount(k)}</em>` : ""}</a>`).join("")}</div>
       <div class="${isG ? "gal-wrap" : "adm-grid"}"><div class="adm-form">${st === "loading" && !isG ? `<div class="stack">${X.skCards(3)}</div>` : st === "error" ? X.stateBox("err", "wifi", "تعذر تحميل الإعدادات", "جرّب تاني، ومفيش حاجة اتغيرت.", `<a class="btn" href="#/admin/${A.tab}">${ic("rotate-right")}إعادة المحاولة</a>`) : body}
         ${A.showErr && nerr ? `<div class="notice err" role="alert" style="margin-top:14px">${ic("circle-exclamation")}<span>في ${num(nerr)} ${nerr > 2 ? "أخطاء" : "خطأ"} لازم تتصلح قبل الحفظ. التبويبات اللي فيها أخطاء عليها رقم أحمر.</span></div>` : ""}</div>
         ${isG ? "" : `<aside class="adm-prev"><details class="pvd" open><summary class="pvsum">${ic("eye")} معاينة على الموقع</summary><div id="pv">${preview()}</div></details></aside>`}</div>
@@ -160,7 +163,7 @@ const ADMIN = (() => {
       case "br-del-yes": { const was = c.branches.find((b) => b.id === +v); c.branches = c.branches.filter((b) => b.id !== +v); if (was.primary && c.branches[0]) c.branches[0].primary = true; A.edit = null; X.closeSheet(); rerender(); X.toast("اتحذف الفرع (لسه محتاج حفظ)"); break; }
       case "br-parse": { const b = c.branches[+v]; const r = parseMaps(b.mapsUrl || ""); if (r) { [b.lat, b.lng] = r; A.parseMsg = [+v, "تم تحديد الدبوس من الرابط."]; } else A.parseMsg = [+v, "الرابط ده مختصر ومفيهوش إحداثيات. حرّك الدبوس على الخريطة أو اكتبها يدوي."]; rerender(); break; }
       case "br-locate": navigator.geolocation?.getCurrentPosition((p) => { const b = c.branches[+v]; b.lat = +p.coords.latitude.toFixed(6); b.lng = +p.coords.longitude.toFixed(6); rerender(); }, () => X.toast("مقدرناش نحدد موقعك. اسحب الدبوس بدلاً من كده.", "err")); break;
-      case "logo-reset": c.logo = X.CLINIC_DEFAULT.logo; A.logoErr = null; rerender(); break;
+      case "logo-reset": c.logo = companyClinic(CO_ID).logo; A.logoErr = null; rerender(); break;
       case "revert": if (dirty()) { A.draft = clone(X.S.clinic); A.showErr = false; A.edit = null; rerender(); X.toast("رجعنا للنسخة المحفوظة"); } break;
       case "save": {
         if (!dirty()) return;

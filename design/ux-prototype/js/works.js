@@ -1,7 +1,7 @@
 /* سابقة الأعمال: ملفات حالات ومشاريع (عنوان، جهة، تاريخ، نبذة، نتيجة، صورة اختيارية). غير معرض الصور: هنا نص منظم وسياق، والصورة اختيارية. */
 const WORKS = (() => {
   let X;
-  const KEY = "er-works-v1", PUB_PAGE = 6, ADM_PAGE = 6, MAX_MB = 5, OK = /^image\/(jpeg|png|webp)$/;
+  const KEY = ck("er-works-v1"), PUB_PAGE = 6, ADM_PAGE = 6, MAX_MB = 5, OK = /^image\/(jpeg|png|webp)$/;
   const CATS = { team: ["people-group", "فرق ورياضيين"], event: ["flag-checkered", "فعاليات وبطولات"], corp: ["handshake", "شراكات وجهات"], case: ["user-check", "حالات فردية"], course: ["chalkboard-user", "ورش وتدريب"] };
   const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
   const seed = () => [
@@ -11,7 +11,7 @@ const WORKS = (() => {
     { id: 4, title: "نموذج: ورشة عن الاستشفاء العضلي", client: "", date: "2026-02", cat: "course", desc: "ورشة تعريفية عن الاستشفاء وأخطاء التمرين الشائعة. نص تجريبي.", result: "", img: "", consent: true, pub: false },
   ];
   const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return Array.isArray(v) ? v : null; } catch (e) { return null; } };
-  const W = { items: load() || seed(), form: null, errs: {}, page: 1, apage: 1, open: null };
+  const W = { items: load() || (CO_ID === "er" ? seed() : []), form: null, errs: {}, page: 1, apage: 1, open: null };
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(W.items)); } catch (e) { /* quota */ } };
   const ic = (n) => X.ic(n), esc = (s) => X.esc(s), num = (n) => X.num(n);
   const pubs = () => W.items.filter((w) => w.pub).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
