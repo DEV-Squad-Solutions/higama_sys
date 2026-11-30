@@ -882,3 +882,5 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
   html.nav-pin .plat .adm-main{padding-inline:12px}
 }
 @media(max-width:767px){html.nav-open .plat .adm-side .persona .ni .av,html.nav-open .plat .adm-side .persona .ni>span:first-child:not(:last-child){flex:none;width:32px;height:32px}}
+@media(max-width:767px){html.nav-pin .plat .adm-side .ni{display:flex!important;align-items:center;justify-content:center}html.nav-pin .plat .adm-side .ni>i{width:auto;font-size:17px}}
+.linkcard .row{flex-wrap:wrap!important}.linkcard code{flex:1 1 100%!important;width:auto!important;white-space:normal!important;word-break:break-all;overflow:visible!important;font-size:12px;line-height:1.5}

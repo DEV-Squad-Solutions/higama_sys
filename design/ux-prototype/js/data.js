@@ -186,9 +186,12 @@ const saveUsers = () => LS.set("er-users-v1", USERS);
 /* Sign-in state (prototype simulation, kept in this browser only). The first super admin is created on the first-run setup screen (js/auth.js). */
 const AUTH_STATE = (() => { const v = LS.get("er-auth-v1", null); return v && typeof v === "object" ? { setup: !!v.setup, creds: v.creds || {}, session: v.session || null } : { setup: false, creds: {}, session: null }; })();
 const saveAuth = () => LS.set("er-auth-v1", AUTH_STATE);
-/* Each center has its own link: index.html?c=<centerId>. The link decides which center a visitor (and a new customer) belongs to. */
-const SITE_CO = (() => { const q = new URLSearchParams(location.search).get("c"); if (q && COMPANIES.some((c) => c.id === q)) localStorage.setItem("er-site-co", q); const w = localStorage.getItem("er-site-co"); return COMPANIES.some((c) => c.id === w) ? w : COMPANIES[0].id; })();
-const centerLink = (id) => location.href.split(/[?#]/)[0] + "?c=" + id;
+/* Each center has its own readable link: index.html?c=<center-name>. The link decides which center a visitor (and a new customer) belongs to. Old ?c=<id> links keep working. */
+const slugify = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const coSlug = (c) => { const base = slugify(c.nameEn) || c.id; const first = COMPANIES.find((x) => (slugify(x.nameEn) || x.id) === base); return first && first.id !== c.id ? base + "-" + c.id : base; };
+const coBySlug = (q) => COMPANIES.find((c) => c.id === q || coSlug(c) === String(q || "").toLowerCase());
+const SITE_CO = (() => { const q = coBySlug(new URLSearchParams(location.search).get("c")); if (q) localStorage.setItem("er-site-co", q.id); const w = localStorage.getItem("er-site-co"); return COMPANIES.some((c) => c.id === w) ? w : COMPANIES[0].id; })();
+const centerLink = (id) => location.href.split(/[?#]/)[0] + "?c=" + coSlug(COMPANIES.find((c) => c.id === id) || { id, nameEn: id });
 const SESSION = (() => { const u = AUTH_STATE.session ? USERS.find((x) => x.id === AUTH_STATE.session) || null : null; return u && u.role !== "super" && u.co !== SITE_CO ? null : u; /* only the super admin crosses centers; admins and customers stay on their own center link */ })();
 const GUEST = !SESSION;
 /* "view as" is a super-admin-only demo tool */
