@@ -126,7 +126,7 @@ input,textarea,select{font:inherit;color:inherit}
 .sticky-act .btn{flex:none}
 
 /* form */
-.fld{margin-top:22px}.fld>label,.fld>.lb{display:block;font-weight:700;margin-bottom:8px}
+.fld{margin-top:22px}.fld>label,.fld>.flbl{display:block;font-weight:700;margin-bottom:8px}
 .fld .req{color:var(--danger)}.fld .opt-l{color:var(--text-muted);font-weight:400;font-size:14px}
 .inp{width:100%;min-height:var(--tap);padding:10px 16px;background:var(--surface);border:2px solid var(--line);border-radius:var(--r-sm);transition:var(--t)}
 .inp:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
