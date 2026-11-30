@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { Link } from "react-router-dom";
 import {
   FaFacebookF,
@@ -113,7 +114,7 @@ export default function Footer() {
 
             <ul className="space-y-2 text-sm text-muted dark:text-mutedd">
               <li>
-                📞
+                <Icon name="phone" />
                 <a
                   href="tel:+201031830595"
                   className="hover:text-brand-700 dark:hover:text-brand-300 transition"
@@ -130,7 +131,7 @@ export default function Footer() {
                   href="https://maps.app.goo.gl/AkL9yxzJNQ4DTodT6"
                   className="hover:text-brand-700 dark:hover:text-brand-300 transition"
                 >
-                  🗺️ {t("footer.locationMap")}
+                  <Icon name="map" /> {t("footer.locationMap")}
                 </a>
               </li>
             </ul>

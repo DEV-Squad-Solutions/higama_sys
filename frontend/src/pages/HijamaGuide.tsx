@@ -1,3 +1,4 @@
+import Icon from "../components/ui/Icon";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 
@@ -24,7 +25,7 @@ export default function HijamaGuide() {
           onClick={() => navigate(-1)}
           className="absolute top-4 left-4 bg-brand-700 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg hover:bg-lined hover:scale-105 transition-all"
         >
-          ← رجوع
+          <Icon name="back" /> رجوع
         </button>
       </motion.div>
 
@@ -123,7 +124,7 @@ function Warning({ text }: { text: string }) {
       whileInView={{ opacity: 1, scale: 1 }}
       className="mt-4 bg-amber-100 dark:bg-amber-500/10 border-r-4 border-amber-500 p-3 rounded-lg text-sm text-amber-900 dark:text-amber-200 shadow-sm"
     >
-      ⚠️ {text}
+      <Icon name="warning" /> {text}
     </motion.div>
   );
 }
