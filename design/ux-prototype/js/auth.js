@@ -179,5 +179,24 @@ const AUTH = (() => {
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-copy]"); if (!b) return; const t = b.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(() => { const x = document.createElement("textarea"); x.value = t; document.body.append(x); x.select(); try { document.execCommand("copy"); } catch (_) {} x.remove(); }).finally(() => { const o = b.innerHTML; b.innerHTML = I("check") + "اتنسخ"; setTimeout(() => (b.innerHTML = o), 1500); }); });
   const backBtn = (fb) => `<button class="btn sm ghost back-btn" type="button" data-back="${fb || "#/"}">${I("arrow-right")}رجوع</button>`;
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-back]"); if (!b) return; e.preventDefault(); if (history.length > 1 && document.referrer !== "" || history.length > 2) history.back(); else location.hash = b.dataset.back; });
-  return { gate, after, loginCard, linkCard, backBtn, setPassword, strong: (pw) => strength(pw).ok };
+  /* section navigation: sidebar drawer on mobile, plus a switch between the organised horizontal bar and the sidebar */
+  const NAVK = "er-nav-mode"; const navPref = () => (localStorage.getItem(NAVK) === "side" ? "side" : "bar");
+  const applyNav = () => { document.documentElement.classList.toggle("nav-side", navPref() === "side"); };
+  applyNav();
+  const navTools = () => `<div class="navtools">${backBtn("#/")}<button class="btn sm sec menu-btn" type="button" data-nav="open" aria-label="القائمة">${I("bars")}القائمة</button></div>`;
+  const navMode = () => `<div class="nav-mode"><small>شكل التنقل</small><div class="seg" role="group"><button type="button" data-nav="bar" aria-pressed="${navPref() === "bar"}">${I("grip")}شريط أفقي</button><button type="button" data-nav="side" aria-pressed="${navPref() === "side"}">${I("table-columns")}قائمة جانبية</button></div></div>`;
+  const closeNav = () => { document.documentElement.classList.remove("nav-open"); document.querySelector(".nav-scrim")?.remove(); };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-nav]"), s = e.target.closest(".nav-scrim");
+    if (s) { closeNav(); return; }
+    if (b) {
+      const v = b.dataset.nav;
+      if (v === "open") { document.documentElement.classList.add("nav-open"); if (!document.querySelector(".nav-scrim")) document.body.insertAdjacentHTML("beforeend", '<div class="nav-scrim"></div>'); }
+      else { localStorage.setItem(NAVK, v); applyNav(); closeNav(); location.reload(); }
+      return;
+    }
+    if (document.documentElement.classList.contains("nav-open") && e.target.closest(".adm-side a")) closeNav();
+  });
+  window.addEventListener("hashchange", closeNav);
+  return { gate, after, loginCard, linkCard, backBtn, navTools, navMode, setPassword, strong: (pw) => strength(pw).ok };
 })();
