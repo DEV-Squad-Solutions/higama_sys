@@ -801,3 +801,4 @@ a,button,summary,label,[role=button],[role=tab],[data-a],[data-car-prev],[data-c
   .adm-save .btn{min-height:42px;font-size:14px;padding:0 10px;white-space:nowrap}
   .adm-main{padding-bottom:110px}
 }
+.back-btn{margin-bottom:8px;display:inline-flex;align-items:center;gap:6px;min-height:40px}

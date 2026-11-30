@@ -81,7 +81,7 @@ const PLAT = (() => {
       <nav>${PNAV.map(([k, i, l]) => `<a class="ni ${sec === k ? "on" : ""}" href="#/platform/${k}" ${sec === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${l}</span></a>`).join("")}</nav>
       <div class="plat-cos"><small>ادخل مركز</small>${COMPANIES.map((c) => `<button class="ni" data-plat="manage" data-v="${c.id}">${mark(c, 22)}<span dir="ltr">${esc(c.nameEn)}</span></button>`).join("")}</div>
       ${personaBox()}</aside>
-    <div class="adm-main"><header class="adm-top"><div><h1>${T[0]}</h1><p class="muted">${T[1]}</p></div></header><div class="atabs ptabs" role="tablist">${PNAV.map(([k, i, l]) => `<a role="tab" href="#/platform/${k}" aria-selected="${sec === k}">${ic(i)}<span>${l}</span></a>`).join("")}</div><div class="gal-wrap">${body}</div></div></div>`;
+    <div class="adm-main"><header class="adm-top"><div>${AUTH.backBtn("#/")}<h1>${T[0]}</h1><p class="muted">${T[1]}</p></div></header><div class="atabs ptabs" role="tablist">${PNAV.map(([k, i, l]) => `<a role="tab" href="#/platform/${k}" aria-selected="${sec === k}">${ic(i)}<span>${l}</span></a>`).join("")}</div><div class="gal-wrap">${body}</div></div></div>`;
   }
 
 
