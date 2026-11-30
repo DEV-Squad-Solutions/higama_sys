@@ -127,7 +127,7 @@ function mapEmbed(b, h = 260) {
 }
 function contactBlock(c = C()) {
   const b = primary();
-  return `<section class="sect" id="contact"><h2>تواصل معنا</h2><div class="grid cgrid" style="margin-top:14px">
+  return `<section class="sect" id="contact"><div class="sh"><div><h2>تواصل معنا</h2></div></div><div class="grid cgrid" style="margin-top:14px">
     <div class="card stack">
       <div class="row">${c.phone ? `<a class="btn" href="${telUrl(c.phone)}">${ic("phone")}اتصل الآن</a>` : ""}${c.whatsapp ? `<a class="btn sec" href="${waUrl(c.whatsapp)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> واتساب</a>` : ""}</div>
       ${c.phone ? `<div class="muted" dir="ltr" style="text-align:start">${esc(c.phone)}</div>` : ""}
@@ -140,11 +140,10 @@ function contactBlock(c = C()) {
 const skCards = (n = 3) => Array.from({ length: n }, () => `<div class="card"><div class="sk" style="height:22px;width:55%"></div><div class="sk" style="height:14px;width:35%;margin-top:12px"></div><div class="sk" style="height:42px;width:100%;margin-top:16px"></div></div>`).join("");
 const stateBox = (kind, icon, title, text, btn) => `<div class="state ${kind}" role="${kind === "err" ? "alert" : "status"}"><div class="big">${ic(icon)}</div><h3>${title}</h3><p>${text}</p>${btn || ""}</div>`;
 function svcCard(s) {
-  return `<article class="card svc"><div class="simgw">${svcImg(s, 64)}</div><div style="flex:1;min-width:0">
-  <h3><a href="#/service/${s.id}">${esc(s.name)}</a></h3>
-  <div class="meta"><span>${ic("clock")} ${num(s.dur)} دقيقة</span><span class="price">${money(s.price)}</span><span class="tag mute">${CAT[s.cat]}</span></div>
-  <p class="muted clamp" style="font-size:15px;margin:6px 0 12px">${esc(s.desc.split("\n")[0])}</p>
-  <div class="row"><a class="btn sm" href="#/book/2?s=${s.id}">احجز الآن</a><a class="btn sm ghost" href="#/service/${s.id}">التفاصيل</a></div></div></article>`;
+  return `<article class="card svc"><div class="svc-top"><div class="simgw">${svcImg(s, 64)}</div><div class="svc-id"><h3><a href="#/service/${s.id}">${esc(s.name)}</a></h3>
+  <div class="meta"><span class="tag mute">${CAT[s.cat]}</span><span>${ic("clock")} ${num(s.dur)} دقيقة</span></div></div></div>
+  <p class="muted clamp svc-d">${esc(s.desc.split("\n")[0])}</p>
+  <div class="svc-foot"><span class="price">${money(s.price)}</span><div class="row"><a class="btn sm ghost" href="#/service/${s.id}">التفاصيل</a><a class="btn sm" href="#/book/2?s=${s.id}">احجز الآن</a></div></div></article>`;
 }
 
 /* ───── الصفحات ───── */
@@ -157,12 +156,12 @@ function home() {
     ${n ? `<a class="next-slot" href="#/book/1"><span class="ic">${ic("bolt")}</span><span><small>أقرب موعد متاح</small><b>${rel(n.key)} · ${fmtTime(n.h)}</b></span><span style="margin-inline-start:auto" class="muted">${ic("chevron-left")}</span></a>` : ""}
     <div class="row"><a class="btn" href="#/book/1">${ic("calendar-check")}احجز جلستك الآن</a>${c.phone ? `<a class="btn sec" href="${telUrl(c.phone)}">${ic("phone")}تواصل معنا</a>` : ""}</div>
   </div><div class="logo-hero" aria-hidden="true"><img src="${esc(c.logo)}" alt=""></div></section>
-  <section class="sect" id="services"><div class="row" style="justify-content:space-between"><h2>خدماتنا</h2><a class="btn sm ghost" href="#/services">كل الخدمات (${num(SERVICES.length)}) ${ic("chevron-left")}</a></div><p class="muted">اختر جلستك واحجز في دقيقة</p>
+  <section class="sect" id="services"><div class="sh"><div><h2>خدماتنا</h2><p class="muted">اختر جلستك واحجز في دقيقة</p></div><a class="btn sm ghost" href="#/services">كل الخدمات (${num(SERVICES.length)}) ${ic("chevron-left")}</a></div>
     ${GAL.carH([22, 23, 24, 27].map((i) => svcCard(svc(i))).join(""), 4, "", "margin-top:14px", "grid c2", "الخدمات")}</section>
-  <section class="sect" style="padding-top:8px"><div class="card about-card"><div><h2>من نحن</h2><p class="muted" style="font-size:17px;margin:6px 0 14px">${esc(c.about)}</p><a class="btn sm sec" href="#/about">اعرف أكثر</a></div>
+  <section class="sect"><div class="card about-card"><div><h2>من نحن</h2><p class="muted" style="font-size:17px;margin:6px 0 14px">${esc(c.about)}</p><a class="btn sm sec" href="#/about">اعرف أكثر</a></div>
     <ul class="vals">${ABOUT_STATIC.values.map((v) => `<li>${ic("check")}${v}</li>`).join("")}</ul></div></section>
   ${GAL.teaser()}
-  <section class="sect" style="padding-top:8px"><div class="card consult"><div><span class="tag ok">متاح الآن</span><h3 style="font-size:26px;margin:8px 0 4px">استشارة متخصصة</h3><p class="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p></div><a class="btn" href="#/consult">${ic("comments")}ابدأ استشارة</a></div></section>
+  <section class="sect"><div class="card consult"><div><span class="tag ok">متاح الآن</span><h3 style="font-size:26px;margin:8px 0 4px">استشارة متخصصة</h3><p class="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p></div><a class="btn" href="#/consult">${ic("comments")}ابدأ استشارة</a></div></section>
   ${contactBlock(c)}
   <section class="sect"><div class="card" style="background:var(--accent);color:var(--on-accent);text-align:center;padding:36px 20px"><h2 style="margin-bottom:6px">جاهز تبدأ رحلة الاستشفاء؟</h2><p style="opacity:.9;margin-bottom:18px">احجز جلستك الأولى اليوم وفريقنا جاهز لاستقبالك.</p><div class="row" style="justify-content:center"><a class="btn" style="background:var(--surface);color:var(--accent)" href="#/book/1">احجز الآن</a>${c.phone ? `<a class="btn ghost" style="color:var(--on-accent);border:1.5px solid currentColor" href="${telUrl(c.phone)}">${ic("phone")}تواصل معنا</a>` : ""}</div></div></section></div>`;
 }
@@ -189,7 +188,7 @@ function services(r) {
   else {
     const list = SERVICES.filter((s) => UI.filter === "all" || s.cat === UI.filter);
     body = `<div class="filters" role="group" aria-label="تصفية الخدمات">${[["all", "الكل"], ...Object.entries(CAT)].map(([v, l]) => `<button class="fbtn" data-a="filter" data-v="${v}" aria-pressed="${UI.filter === v}">${l}</button>`).join("")}</div>
-    ${GAL.carH(list.map(svcCard).join(""), list.length, "sgc", "", "grid c2 sg", "الخدمات")}`;
+    ${GAL.carH(list.map(svcCard).join(""), list.length, "sgc all", "", "grid c2 sg", "الخدمات")}`;
   }
   return `<div class="wrap"><div class="page-h"><h1>خدماتنا</h1><p class="muted">اختر جلستك واحجز في دقيقة</p></div>${body}</div>`;
 }

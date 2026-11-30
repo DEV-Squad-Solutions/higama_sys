@@ -37,7 +37,7 @@ const GAL = (() => {
   function teaser() {
     persist();
     const l = pubs().slice(0, 4); if (!l.length) return "";
-    return `<section class="sect" style="padding-top:8px"><div class="row" style="justify-content:space-between"><h2>من أعمالنا</h2><a class="btn sm ghost" href="#/gallery">كل الأعمال (${X.num(pubs().length)}) ${ic("chevron-left")}</a></div>${car(l, "tz")}</section>`;
+    return `<section class="sect"><div class="sh"><div><h2>من أعمالنا</h2><p class="muted">لقطات حقيقية من جلساتنا</p></div><a class="btn sm ghost" href="#/gallery">كل الأعمال (${X.num(pubs().length)}) ${ic("chevron-left")}</a></div>${car(l, "tz")}</section>`;
   }
   function publicPage(r) {
     persist();
@@ -112,11 +112,11 @@ const GAL = (() => {
     const can = i.consent && !slots;
     return `<article class="card gi ${i.pub ? "pub" : ""}" data-id="${i.id}">
       <div class="gm">${media}<span class="tag ${i.pub ? "ok" : "mute"}">${i.pub ? "منشورة" : "مسودة"}</span>${i.type !== "one" ? `<span class="tag mute">${TYPES[i.type][1]}</span>` : ""}</div>
-      <div class="gf"><div class="fld"><label for="c${i.id}">العنوان</label><input id="c${i.id}" class="inp" data-gal-f="${i.id}:caption" value="${esc(i.caption)}" maxlength="80" placeholder="مثال: جلسة حجامة للظهر"></div>
+      <div class="gf"><h4 class="gt">${esc(i.caption || "بدون عنوان")}<small class="muted">${esc(svcName(i.service))}</small></h4><details class="gedit" ${!can ? "open" : ""}><summary>${ic("pen")} تعديل التفاصيل والموافقة</summary><div class="gedit-in"><div class="fld"><label for="c${i.id}">العنوان</label><input id="c${i.id}" class="inp" data-gal-f="${i.id}:caption" value="${esc(i.caption)}" maxlength="80" placeholder="مثال: جلسة حجامة للظهر"></div>
       <div class="fld"><label for="s${i.id}">نوع الخدمة <span class="opt-l">(اختياري)</span></label><select id="s${i.id}" class="inp" data-gal-f="${i.id}:service">${Object.entries(X.CAT).map(([k, l]) => `<option value="${k}" ${i.service === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <div class="fld"><label for="d${i.id}">وصف قصير <span class="opt-l">(اختياري)</span></label><textarea id="d${i.id}" class="inp" rows="2" maxlength="140" data-gal-f="${i.id}:desc">${esc(i.desc)}</textarea></div>
       <label class="consent ${i.consent ? "on" : ""}"><input type="checkbox" data-gal-c="${i.id}" ${i.consent ? "checked" : ""}><span>${ic("user-shield")}<b>الشخص في ${i.type === "video" ? "الفيديو" : "الصورة"} وافق كتابياً على النشر</b><small class="muted">لازم تحتفظ بالموافقة عندك. من غيرها مينفعش النشر.</small></span></label>
-      <div class="gbar"><div class="row" style="gap:8px"><button class="btn sm sec" data-gal="up" data-v="${i.id}" ${n === 0 ? "disabled" : ""} aria-label="لفوق">${ic("arrow-up")}</button><button class="btn sm sec" data-gal="down" data-v="${i.id}" ${n === total - 1 ? "disabled" : ""} aria-label="لتحت">${ic("arrow-down")}</button><span class="muted ord">ترتيب ${X.num(n + 1)}</span></div>
+      </div></details><div class="gbar"><div class="row" style="gap:8px"><button class="btn sm sec" data-gal="up" data-v="${i.id}" ${n === 0 ? "disabled" : ""} aria-label="لفوق">${ic("arrow-up")}</button><button class="btn sm sec" data-gal="down" data-v="${i.id}" ${n === total - 1 ? "disabled" : ""} aria-label="لتحت">${ic("arrow-down")}</button><span class="muted ord">ترتيب ${X.num(n + 1)}</span></div>
       <div class="row" style="gap:8px"><button class="btn sm ${i.pub ? "sec" : ""}" data-gal="pub" data-v="${i.id}" ${!i.pub && !can ? 'aria-disabled="true"' : ""}>${ic(i.pub ? "eye-slash" : "eye")}${i.pub ? "إلغاء النشر" : "نشر"}</button><button class="btn sm ghost danger-t" data-gal="del" data-v="${i.id}" aria-label="حذف">${ic("trash")}</button></div></div>
       ${!i.pub && !can ? `<p class="hint warn-t">${ic("circle-info")} ${slots ? "ارفع صورة «قبل» و«بعد» الأول." : "أكد موافقة المريض الأول عشان تقدر تنشر."}</p>` : ""}</div></article>`;
   }

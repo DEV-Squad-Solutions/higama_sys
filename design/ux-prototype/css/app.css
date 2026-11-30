@@ -511,3 +511,63 @@ html,body{overflow-x:clip}.site-foot{overflow:hidden}
 @media(max-width:340px){.car:not(.all) [data-car-track]>*{flex-basis:92%}}
 @media(min-width:2000px){.wrap{max-width:1560px}}
 @media(max-height:480px) and (orientation:landscape){.lb{padding:6px}.lbm img,.lbm video{max-height:52vh}.tabbar a{min-height:44px}}
+
+/* ═════ design v3: cohesive rhythm, cards, headers ═════ */
+:root{--sp:clamp(36px,5vw,64px)}
+.sect{padding:var(--sp) 0 0}.sect:last-child{padding-bottom:var(--sp)}
+.sect h2{font-size:clamp(26px,3.2vw,36px);margin:0}.sect h2::after{margin-top:8px}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px 20px;flex-wrap:wrap;margin-bottom:20px}
+.sh .muted{margin:8px 0 0}.sh .btn{flex:none}
+.card{padding:clamp(16px,2vw,24px)}
+.page-h{padding:clamp(24px,4vw,44px) 0 12px}
+.page-h h1,.gh h1{font-size:clamp(30px,4vw,44px);margin-bottom:6px}
+.gh{padding:clamp(24px,4vw,44px) 0 14px}
+.grid,.ggrid{gap:clamp(12px,1.6vw,22px)}
+/* service card: vertical, equal height, footer pinned */
+.svc{flex-direction:column;align-items:stretch;gap:14px;height:100%;padding:clamp(16px,2vw,22px)}
+.svc-top{display:flex;gap:14px;align-items:center}
+.svc-id{min-width:0;flex:1;display:grid;gap:8px;justify-items:start}
+.svc h3{font-size:clamp(18px,1.6vw,21px);line-height:1.35}
+.svc .meta{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin:0;font-size:14px;color:var(--text-muted)}
+.svc .meta i{color:var(--accent);margin-inline-end:4px}
+.svc-d{margin:0!important;font-size:15px!important;min-height:3.2em;line-height:1.6}
+.svc-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line)}
+.svc-foot .price{font-family:var(--font-display);font-size:20px;font-weight:800;color:var(--navy)}
+.svc-foot .row{gap:8px;flex-wrap:nowrap}.svc-foot .btn{padding:0 18px}
+.simgw{width:64px;height:64px;flex:none}
+.grid.c2{align-items:stretch}
+/* hero */
+.hero{padding:clamp(24px,5vw,64px) 0 0;gap:clamp(20px,4vw,48px)}
+.hero h1{font-size:clamp(34px,5.4vw,64px);line-height:1.2;margin:14px 0 12px}
+.hero p.lead{margin-bottom:22px}
+.logo-hero img{width:min(300px,60%);box-shadow:var(--shadow)}
+@media(max-width:859px){.logo-hero{display:none}.hero .row .btn{flex:1 1 150px}}
+/* about + values */
+.about-card{gap:clamp(18px,3vw,36px)}
+.vals{gap:10px}.vals li{align-items:center;padding:12px 14px;background:var(--surface-2);border-radius:var(--r-md)}.vals i{margin:0;flex:none}
+/* consult banner */
+.consult{padding:clamp(18px,2.5vw,28px)}
+/* contact */
+.cgrid{align-items:stretch}.cgrid>.card{height:100%}
+.cgrid .map,.cgrid [id*=map]{min-height:280px}
+/* page chips scroll hint */
+.filters{margin-inline:-20px;padding-inline:20px}
+@media(max-width:759px){.filters{padding-bottom:14px}.svc-foot{flex-direction:column;align-items:stretch}.svc-foot .price{align-self:flex-start}.svc-foot .row{width:100%}.svc-foot .btn{flex:1}}
+@media(min-width:760px) and (max-width:1099px){.svc-foot{flex-direction:column;align-items:stretch}.svc-foot .row{width:100%}.svc-foot .btn{flex:1}}
+.sh{align-items:center}
+@media(max-width:480px){.hero .row .btn{flex:1 1 100%;white-space:nowrap}}
+.cgrid>.card:first-child{justify-content:center;gap:18px}
+.cgrid .muted[dir=ltr]{font-size:24px;font-weight:800;color:var(--navy);letter-spacing:.02em}
+@media(max-width:759px){.cgrid [id*=map],.cgrid .leaflet-container{min-height:240px}}
+
+/* admin post cards: compact, details collapsed */
+.gi .gimg{aspect-ratio:16/10}
+.gt{font-size:17px;line-height:1.4;display:flex;flex-direction:column;gap:2px}.gt small{font-size:13px;font-family:var(--font-body)}
+.gedit{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2)}
+.gedit>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;font-weight:700;color:var(--primary)}
+.gedit>summary::-webkit-details-marker{display:none}
+.gedit[open]>summary{border-bottom:1px solid var(--line)}
+.gedit-in{display:grid;gap:12px;padding:14px}
+.gbar{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.consent{align-items:flex-start;text-align:start}.consent span{display:grid;gap:2px;justify-items:start}
+@media(min-width:760px) and (max-width:1099px){.gadm{grid-template-columns:repeat(2,minmax(0,1fr))}}
