@@ -1,0 +1,53 @@
+/* ──────────────────────────────────────────────────────────────
+   DESIGN TOKENS — الطبقة الوحيدة اللي بتحدد الشكل.
+   لتغيير الهوية: بدّل data-skin على <html> (wellness | dark | bold)
+   أو عدّل القيم هنا. باقي الـ CSS مفيهوش أي لون مكتوب.
+   ────────────────────────────────────────────────────────────── */
+:root, [data-skin="wellness"] {
+  /* brand: sampled from the ER logo: slate #2A343F + teal #109BA5 (darkened for AA text) */
+  --navy: #1F2A36;          /* logo slate: headings, depth */
+  --primary: #0B7A83;       /* logo teal, AA-darkened: links, selected, nav */
+  --green: #13A3AE;         /* logo teal bright: decoration, rings */
+  --lime: #41C4CC;          /* teal highlight: decoration only, never text */
+  --cta: #0A7C86;           /* teal AA with white text: main actions */
+  --cta-hover: #08666E;
+  /* color */
+  --bg: #F3F6F6;           /* warm paper */
+  --surface: #FFFEFB;
+  --surface-2: #E7EEF0;
+  --line: #D5DFE1;
+  --text: #1B2630;
+  --text-muted: #4A5866;
+  --accent: var(--primary);
+  --accent-hover: #0E8C96;
+  --on-accent: #FFFFFF;
+  --accent-soft: #DDF1F2;
+  --ok: #1F6B34;   --ok-soft: #E2F2E5;
+  --warn: #8A5A00; --warn-soft: #FBEBC8;
+  --danger: #B3261E; --danger-soft: #FADAD7;
+  --focus: #0B7A83;
+  /* type: Cairo (geometric, matches the logo lettering) for display, Tajawal for body */
+  --font-body: 'Tajawal', system-ui, sans-serif;
+  --font-display: 'Cairo', 'Tajawal', sans-serif;
+  --fw-display: 800;
+  /* shape + space + motion */
+  --r-sm: 12px; --r-md: 18px; --r-lg: 28px; --r-pill: 999px;
+  --shadow: 0 10px 30px rgba(31, 42, 54, .10);
+  --shadow-sm: 0 2px 8px rgba(31, 42, 54, .08);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --t: .22s;
+  --tap: 48px;
+  /* arc motif (the ring around the ER mark) */
+  --arc: conic-gradient(from 200deg, var(--navy), var(--primary) 35%, var(--green) 70%, var(--lime) 85%, transparent 85%);
+}
+[data-skin="dark"] {
+  --bg:#0A0B0E; --surface:#14161B; --surface-2:#1B1E25; --line:rgba(255,255,255,.10);
+  --text:#F2F3F5; --text-muted:#A0A7B3; --accent:#B8FF5C; --accent-hover:#CFFF8A; --on-accent:#0A0B0E; --accent-soft:rgba(184,255,92,.12);
+  --ok:#6EE7A0; --ok-soft:rgba(110,231,160,.12); --warn:#FFC857; --warn-soft:rgba(255,200,87,.12); --danger:#FF7A70; --danger-soft:rgba(255,122,112,.12);
+  --font-display:'Cairo',sans-serif; --fw-display:900; --shadow:0 10px 40px rgba(0,0,0,.5); --shadow-sm:none;
+}
+[data-skin="bold"] {
+  --bg:#FFEBD5; --surface:#FFF7EC; --surface-2:#FFC21A; --line:#1A0A10; --text:#1A0A10; --text-muted:#5A3A40;
+  --accent:#8B1236; --accent-hover:#6A0C28; --on-accent:#FFEBD5; --accent-soft:#F5D0D8;
+  --font-display:'Lalezar','Cairo',sans-serif; --fw-display:400; --r-md:22px; --r-lg:34px; --shadow:6px 6px 0 #1A0A10; --shadow-sm:3px 3px 0 #1A0A10;
+}
