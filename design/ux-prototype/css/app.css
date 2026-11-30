@@ -287,3 +287,4 @@ details.more .bd{padding:0 16px 16px}
 }
 @media(min-width:1180px){.adm-grid{grid-template-columns:minmax(0,1fr) 400px;align-items:start}.adm-prev{position:sticky;top:76px}}
 @media(max-width:859px){.adm-view{display:none}}
+@media(max-width:600px){.soc-row{display:grid;grid-template-columns:1fr auto;gap:8px}.soc-row select{width:100%;grid-column:1/-1}.soc-row .fld{min-width:0}}

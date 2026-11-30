@@ -16,3 +16,7 @@
 ## ملاحظات
 - الأسعار والأوصاف والمواعيد بيانات تمثيلية للنموذج فقط، ومفيش اتصال بالباك إند.
 - الأيقونات Font Awesome محلية (مجلد fa) والخطوط بتتحمل من Google Fonts.
+
+## Real data and admin clinic settings
+
+Data comes from https://higamaplatform.com (services API `/v2/api/sessions`, logo `wLogo`, footer, contact, map pin, socials) and the repo's `AboutUs.tsx`. Admin route: `#/admin/info|contact|hours|location`. Edits live-update a preview and, once saved, drive header, footer, contact, map and about on the public pages. Not on the live site (left empty, admin fills): Arabic name, working hours, address text.
