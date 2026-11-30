@@ -194,7 +194,7 @@ const AUTH = (() => {
       const v = b.dataset.nav;
       if (v === "close") { closeNav(); return; }
       if (v === "pin") { localStorage.setItem(PINK, pinned() ? "0" : "1"); applyNav(); closeNav(); location.reload(); return; }
-      if (v === "open") { const sd = document.querySelector(".adm-side"); if (sd && sd.closest(".plat") && !sd.querySelector(".nav-close")) sd.insertAdjacentHTML("afterbegin", `<button class="nav-close" type="button" data-nav="close" aria-label="إغلاق">${I("xmark")}</button>`); document.documentElement.classList.add("nav-open"); if (!document.querySelector(".nav-scrim")) (document.querySelector(".adm") || document.body).insertAdjacentHTML("afterbegin", '<div class="nav-scrim"></div>'); }
+      if (v === "open") { const sd = document.querySelector(".adm-side"); if (sd && !sd.querySelector(".nav-close")) sd.insertAdjacentHTML("afterbegin", `<button class="nav-close" type="button" data-nav="close" aria-label="إغلاق">${I("xmark")}</button>`); document.documentElement.classList.add("nav-open"); if (!document.querySelector(".nav-scrim")) (document.querySelector(".adm") || document.body).insertAdjacentHTML("afterbegin", '<div class="nav-scrim"></div>'); }
       else { localStorage.setItem(NAVK, v); applyNav(); closeNav(); location.reload(); }
       return;
     }
