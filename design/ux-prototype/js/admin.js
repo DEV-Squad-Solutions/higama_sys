@@ -1,7 +1,7 @@
 /* شاشات الأدمن: إدارة بيانات المركز والموقع. بتغيّر S.clinic وده اللي بيحرّك الموقع العام. */
 const ADMIN = (() => {
   let X; // السياق من app.js
-  const T = { info: ["building", "بيانات المركز"], contact: ["phone", "التواصل"], hours: ["clock", "مواعيد العمل"], location: ["map-location-dot", "الموقع والفروع"] };
+  const T = { info: ["building", "بيانات المركز"], contact: ["phone", "التواصل"], hours: ["clock", "مواعيد العمل"], location: ["map-location-dot", "الموقع والفروع"], gallery: ["images", "معرض الأعمال"] };
   const A = { tab: "info", draft: null, errors: {}, showErr: false, saved: null, edit: null, map: null, dirtyTick: 0 };
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const dirty = () => JSON.stringify(A.draft) !== JSON.stringify(X.S.clinic);
@@ -102,10 +102,11 @@ const ADMIN = (() => {
   /* ───── الصفحة ───── */
   function render(r) {
     if (!A.draft) { A.draft = clone(X.S.clinic); A.errors = {}; }
-    A.tab = ["info", "contact", "hours", "location"].includes(r.parts[1]) ? r.parts[1] : "info";
+    A.tab = ["info", "contact", "hours", "location", "gallery"].includes(r.parts[1]) ? r.parts[1] : "info";
     const st = r.params.get("state");
     A.errors = validate(A.draft);
-    const body = { info: secInfo, contact: secContact, hours: secHours, location: secLocation }[A.tab]();
+    const isG = A.tab === "gallery";
+    const body = isG ? GAL.adminView(r) : { info: secInfo, contact: secContact, hours: secHours, location: secLocation }[A.tab]();
     const d = dirty(), nerr = Object.keys(A.errors).length;
     const nav = [["overview", "chart-pie", "نظرة عامة"], ["bookings", "calendar-days", "الحجوزات"], ["consultations", "user-doctor", "الاستشارات"], ["users", "users", "العملاء"], ["sessions", "hospital", "الخدمات"], ["schedule", "clock", "الجدول"], ["reports", "chart-line", "التقارير"]];
     return `<div class="adm"><aside class="adm-side"><div class="alogo"><img src="${X.esc(X.S.clinic.logo)}" alt="" width="40" height="40"><div><b dir="ltr">${X.esc(X.S.clinic.nameEn)}</b><small>لوحة التحكم</small></div></div>
@@ -113,10 +114,10 @@ const ADMIN = (() => {
       <a class="ni" href="#/" style="margin-top:auto">${ic("arrow-up-right-from-square")}<span>عرض الموقع</span></a></aside>
     <div class="adm-main"><header class="adm-top"><div><h1>إعدادات المركز</h1><p class="muted">كل اللي بتغيّره هنا بيظهر مباشرة في الموقع: الهيدر، الفوتر، قسم التواصل، الخريطة، و«من نحن».</p></div><a class="btn sm ghost adm-view" href="#/">${ic("arrow-up-right-from-square")}الموقع</a></header>
       <div class="atabs" role="tablist">${Object.entries(T).map(([k, [i, l]]) => `<a role="tab" href="#/admin/${k}" aria-selected="${A.tab === k}">${ic(i)}<span>${l}</span>${errCount(k) ? `<em class="dot" aria-label="${errCount(k)} أخطاء">${errCount(k)}</em>` : ""}</a>`).join("")}</div>
-      <div class="adm-grid"><div class="adm-form">${st === "loading" ? `<div class="stack">${X.skCards(3)}</div>` : st === "error" ? X.stateBox("err", "wifi", "تعذر تحميل الإعدادات", "جرّب تاني، ومفيش حاجة اتغيرت.", `<a class="btn" href="#/admin/${A.tab}">${ic("rotate-right")}إعادة المحاولة</a>`) : body}
+      <div class="${isG ? "gal-wrap" : "adm-grid"}"><div class="adm-form">${st === "loading" && !isG ? `<div class="stack">${X.skCards(3)}</div>` : st === "error" ? X.stateBox("err", "wifi", "تعذر تحميل الإعدادات", "جرّب تاني، ومفيش حاجة اتغيرت.", `<a class="btn" href="#/admin/${A.tab}">${ic("rotate-right")}إعادة المحاولة</a>`) : body}
         ${A.showErr && nerr ? `<div class="notice err" role="alert" style="margin-top:14px">${ic("circle-exclamation")}<span>في ${num(nerr)} ${nerr > 2 ? "أخطاء" : "خطأ"} لازم تتصلح قبل الحفظ. التبويبات اللي فيها أخطاء عليها رقم أحمر.</span></div>` : ""}</div>
-        <aside class="adm-prev"><details class="pvd" open><summary class="pvsum">${ic("eye")} معاينة على الموقع</summary><div id="pv">${preview()}</div></details></aside></div>
-      <div class="sticky-act adm-save"><div class="in"><div class="sum" id="sv-sum">${saveSum()}</div><button class="btn ghost" data-adm="revert" ${d ? "" : 'aria-disabled="true"'}>${ic("rotate-left")}تراجع</button><button class="btn" data-adm="save" ${d ? "" : 'aria-disabled="true"'}>${ic("floppy-disk")}حفظ التغييرات</button></div></div></div></div>`;
+        ${isG ? "" : `<aside class="adm-prev"><details class="pvd" open><summary class="pvsum">${ic("eye")} معاينة على الموقع</summary><div id="pv">${preview()}</div></details></aside>`}</div>
+      ${isG ? "" : `<div class="sticky-act adm-save"><div class="in"><div class="sum" id="sv-sum">${saveSum()}</div><button class="btn ghost" data-adm="revert" ${d ? "" : 'aria-disabled="true"'}>${ic("rotate-left")}تراجع</button><button class="btn" data-adm="save" ${d ? "" : 'aria-disabled="true"'}>${ic("floppy-disk")}حفظ التغييرات</button></div></div>`}</div></div>`;
   }
   const saveSum = () => dirty() ? `<b>${ic("circle", "")} <span style="color:var(--warn)">تغييرات غير محفوظة</span></b><span class="muted">راجع المعاينة ثم احفظ</span>` : A.saved ? `<b style="color:var(--ok)">${ic("circle-check")} تم الحفظ</b><span class="muted">آخر حفظ: ${A.saved}</span>` : `<b>لا توجد تغييرات</b><span class="muted">البيانات الحالية هي اللي ظاهرة في الموقع</span>`;
   function refresh() { const pv = document.getElementById("pv"); if (pv) pv.innerHTML = preview(); const s = document.getElementById("sv-sum"); if (s) s.innerHTML = saveSum(); document.querySelectorAll('.adm-save .btn').forEach((b) => b.setAttribute("aria-disabled", dirty() ? "false" : "true")); const cnt = document.getElementById("cnt"); if (cnt) cnt.textContent = num(A.draft.about.length); }

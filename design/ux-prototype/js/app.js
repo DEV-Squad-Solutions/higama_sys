@@ -74,7 +74,7 @@ function shell(r, body) {
   <header class="hdr"><div class="wrap in">
     <a class="logo" href="#/"><img src="${esc(c.logo)}" alt="" width="44" height="44"><span><b dir="ltr">${esc(c.nameEn)}</b>${c.nameAr ? `<small>${esc(c.nameAr)}</small>` : ""}</span></a>
     <nav class="nav" aria-label="التنقل الرئيسي">
-      <a href="#/" ${cur("home")}>الرئيسية</a><a href="#/services" ${cur("services") || cur("service")}>الخدمات</a><a href="#/consult" ${cur("consult")}>استشارة</a><a href="#/bookings" ${cur("bookings")}>حجوزاتي</a>
+      <a href="#/" ${cur("home")}>الرئيسية</a><a href="#/services" ${cur("services") || cur("service")}>الخدمات</a><a href="#/gallery" ${cur("gallery")}>معرض الأعمال</a><a href="#/consult" ${cur("consult")}>استشارة</a><a href="#/bookings" ${cur("bookings")}>حجوزاتي</a>
     </nav>
     <div class="acc"><a class="btn sm" href="#/book/1">${ic("calendar-check")}احجز جلستك الآن</a><a class="avatar" href="#/bookings" aria-label="حسابي">أ</a></div>
   </div></header>
@@ -102,7 +102,7 @@ function footer(c = C()) {
   return `<footer class="site-foot"><div class="wrap fgrid">
     <div><div class="logo" style="margin-bottom:10px"><img src="${esc(c.logo)}" alt="" width="52" height="52"><span><b dir="ltr">${esc(c.nameEn)}</b></span></div><p class="muted" style="font-size:15px">${esc(c.footerAbout)}</p></div>
     <div><h4>الخدمات</h4><ul>${SERVICES.map((s) => `<li><a href="#/service/${s.id}">${esc(s.name)}</a></li>`).join("")}</ul></div>
-    <div><h4>روابط مهمة</h4><ul><li><a href="#/about">من نحن</a></li><li><a href="https://higamaplatform.com/hijama_guide" target="_blank" rel="noopener">دليل الحجامة</a></li><li><a href="#/consult">استشارة</a></li></ul></div>
+    <div><h4>روابط مهمة</h4><ul><li><a href="#/about">من نحن</a></li><li><a href="https://higamaplatform.com/hijama_guide" target="_blank" rel="noopener">دليل الحجامة</a></li><li><a href="#/gallery">معرض الأعمال</a></li><li><a href="#/consult">استشارة</a></li></ul></div>
     <div><h4>تواصل معنا</h4><ul>
       ${c.phone ? `<li><a href="${telUrl(c.phone)}" dir="ltr">${ic("phone")} ${esc(c.phone)}</a></li>` : ""}
       ${b ? `<li><a href="${esc(b.mapsUrl || `https://www.google.com/maps?q=${b.lat},${b.lng}`)}" target="_blank" rel="noopener">${ic("map-location-dot")} الموقع على الخريطة</a></li>` : ""}
@@ -156,6 +156,7 @@ function home() {
     <div class="grid c2" style="margin-top:14px">${[22, 23, 24, 27].map((i) => svcCard(svc(i))).join("")}</div></section>
   <section class="sect" style="padding-top:8px"><div class="card about-card"><div><h2>من نحن</h2><p class="muted" style="font-size:17px;margin:6px 0 14px">${esc(c.about)}</p><a class="btn sm sec" href="#/about">اعرف أكثر</a></div>
     <ul class="vals">${ABOUT_STATIC.values.map((v) => `<li>${ic("check")}${v}</li>`).join("")}</ul></div></section>
+  ${GAL.teaser()}
   <section class="sect" style="padding-top:8px"><div class="card consult"><div><span class="tag ok">متاح الآن</span><h3 style="font-size:26px;margin:8px 0 4px">استشارة متخصصة</h3><p class="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p></div><a class="btn" href="#/consult">${ic("comments")}ابدأ استشارة</a></div></section>
   ${contactBlock(c)}
   <section class="sect"><div class="card" style="background:var(--accent);color:var(--on-accent);text-align:center;padding:36px 20px"><h2 style="margin-bottom:6px">جاهز تبدأ رحلة الاستشفاء؟</h2><p style="opacity:.9;margin-bottom:18px">احجز جلستك الأولى اليوم وفريقنا جاهز لاستقبالك.</p><div class="row" style="justify-content:center"><a class="btn" style="background:var(--surface);color:var(--accent)" href="#/book/1">احجز الآن</a>${c.phone ? `<a class="btn ghost" style="color:var(--on-accent);border:1.5px solid currentColor" href="${telUrl(c.phone)}">${ic("phone")}تواصل معنا</a>` : ""}</div></div></section></div>`;
@@ -315,6 +316,7 @@ function render() {
   else if (p === "done") body = done();
   else if (p === "about") body = about();
   else if (p === "consult") body = consult();
+  else if (p === "gallery") body = GAL.publicPage(r);
   else if (p === "admin") body = ADMIN.render(r);
   else if (p === "bookings") body = bookings(r);
   else body = `<div class="wrap">${stateBox("err", "circle-question", "الصفحة غير موجودة", "", `<a class="btn" href="#/">الرئيسية</a>`)}</div>`;
@@ -396,7 +398,11 @@ function submit() {
   }, 1200);
 }
 ADMIN.init({ ic, esc, S, UI, save, toast, sheet, closeSheet, footer, contactBlock, skCards, stateBox, render, CLINIC_DEFAULT });
+GAL.init({ ic, esc, num, toast, sheet, closeSheet, stateBox, render, CAT });
 lastHash = location.hash;
 render();
 window.__proto = { S, UI, render, go };
 })();
+
+/* صورة الخدمة لو فشلت: أيقونة بدل صورة مكسورة */
+document.addEventListener("error", (e) => { const t = e.target; if (t.tagName === "IMG" && t.classList.contains("simg")) { const d = document.createElement("span"); d.className = "simg-fb"; d.style.width = t.width + "px"; d.style.height = t.height + "px"; d.innerHTML = ic("spa"); t.replaceWith(d); } }, true);
