@@ -23,7 +23,7 @@ class TherapySession extends Model
 
 public function getIconUrlAttribute()
 {
-    return Storage::disk('public')->url($this->icon);
+    return $this->icon ? Storage::disk('public')->url($this->icon) : null;
 }
     public function bookings()
     {

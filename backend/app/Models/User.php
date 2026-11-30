@@ -23,9 +23,6 @@ class User extends Authenticatable
     'email',
     'password',
     'phone',
-    'role',
-    'google_id',
-    'last_login_at',
     'age',
     'weight',
 
@@ -39,6 +36,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'google_id',
+        'email_verified_at',
     ];
 
     /**
@@ -57,6 +56,14 @@ class User extends Authenticatable
     public function bookings()
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /** Fields a user may see about THEIR OWN account (login, /me, profile update). */
+    public const SELF_FIELDS = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'created_at', 'updated_at'];
+
+    public function toSelf(): array
+    {
+        return $this->only(self::SELF_FIELDS);
     }
 
     // Helpers

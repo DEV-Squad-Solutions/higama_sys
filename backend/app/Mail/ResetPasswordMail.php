@@ -24,7 +24,7 @@ class ResetPasswordMail extends Mailable
     {
         $frontendUrl = env('FRONTEND_URL', 'http://localhost:5173');
 
-        $url = $frontendUrl . '/reset-password?token=' . $this->token . '&email=' . $this->email;
+        $url = rtrim($frontendUrl, '/') . '/reset-password?' . http_build_query(['token' => $this->token, 'email' => $this->email]);
 
         return $this->subject('Reset Your Password')
             ->view('emails.reset-password')

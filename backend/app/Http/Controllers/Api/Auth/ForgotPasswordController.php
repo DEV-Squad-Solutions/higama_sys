@@ -17,8 +17,16 @@ class ForgotPasswordController extends Controller
 public function __invoke(Request $request)
 {
     $request->validate([
-        'email' => 'required|email'
+        'email' => 'required|email|max:255'
     ]);
+
+    $generic = response()->json(['message' => 'If the email exists, a reset link has been sent']);
+
+    // Same answer for known and unknown emails (no account enumeration), and
+    // we never send mail to an address that has no account.
+    if (!\App\Models\User::where('email', $request->email)->exists()) {
+        return $generic;
+    }
 
     $token = Str::random(60);
     $hashedToken = hash('sha256', $token);
@@ -35,8 +43,6 @@ public function __invoke(Request $request)
         new ResetPasswordMail($token, $request->email)
     );
 
-    return response()->json([
-        'message' => 'Reset link sent to your email'
-    ]);
+    return $generic;
 }
 }

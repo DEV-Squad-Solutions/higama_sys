@@ -15,7 +15,7 @@ class ResetPasswordController extends Controller
         $request->validate([
             'email' => 'required|email',
             'token' => 'required',
-            'password' => 'required|min:8|confirmed'
+            'password' => 'required|string|min:8|max:128|confirmed'
         ]);
 
         $record = DB::table('password_reset_tokens')
@@ -46,8 +46,9 @@ class ResetPasswordController extends Controller
         }
 
         $user->update([
-            'password' => Hash::make($request->password)
+            'password' => $request->password // 'hashed' cast
         ]);
+        $user->tokens()->delete(); // sign out every existing session/token
 
         DB::table('password_reset_tokens')
             ->where('email', $request->email)

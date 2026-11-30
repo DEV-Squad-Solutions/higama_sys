@@ -52,17 +52,17 @@ class ScheduleController extends Controller
     public function updateWorkSchedule(Request $request): JsonResponse
 {
     $data = $request->validate([
-        'schedules'                 => 'required|array',
+        'schedules'                 => 'required|array|min:1|max:7',
         'schedules.*.day_of_week'   => 'required|integer|between:0,6',
         'schedules.*.start_time'    => [
             'required',
-            'regex:/^\d{2}:\d{2}(:\d{2})?$/'
+            'date_format:H:i,H:i:s'
         ],
         'schedules.*.end_time'      => [
             'required',
-            'regex:/^\d{2}:\d{2}(:\d{2})?$/'
+            'date_format:H:i,H:i:s'
         ],
-        'schedules.*.slot_duration' => 'required|integer',
+        'schedules.*.slot_duration' => 'required|integer|min:15|max:480',
         'schedules.*.is_active'     => 'required|boolean',
     ]);
 

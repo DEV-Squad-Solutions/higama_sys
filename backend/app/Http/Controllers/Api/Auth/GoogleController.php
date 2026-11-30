@@ -21,26 +21,33 @@ class GoogleController extends Controller
     {
         $googleUser = Socialite::driver('google')->stateless()->user();
 
+        $raw = (array) ($googleUser->user ?? []);
+        $verified = filter_var($raw['email_verified'] ?? $raw['verified_email'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        if (!$googleUser->email || !$verified) {
+            return response()->json(['message' => 'Google account email is not verified'], 403);
+        }
+
         $user = User::where('email', $googleUser->email)->first();
 
         if (!$user) {
-            $user = User::create([
+            $user = new User([
                 'name' => $googleUser->name,
                 'email' => $googleUser->email,
-                'password' => Hash::make(str()->random(16)),
-                'google_id' => $googleUser->id,
-                'role' => 'customer'
+                'password' => Hash::make(str()->random(32)),
             ]);
-        } else {
-            $user->update([
-                'google_id' => $googleUser->id
-            ]);
+            $user->forceFill(['google_id' => $googleUser->id, 'role' => 'customer', 'email_verified_at' => now()])->save();
+        } elseif ($user->google_id === null) {
+            // First Google login for an existing account: link it (email is verified by Google).
+            $user->forceFill(['google_id' => $googleUser->id])->save();
+        } elseif (!hash_equals((string) $user->google_id, (string) $googleUser->id)) {
+            // Account already linked to a different Google identity: refuse.
+            return response()->json(['message' => 'This email is linked to another Google account'], 403);
         }
 
         $token = $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([
-            'user' => $user,
+            'user' => $user->toSelf(),
             'token' => $token
         ]);
     }
