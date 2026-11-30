@@ -22,7 +22,7 @@ const PLAT = (() => {
   }
 
   /* ───── الشركات ───── */
-  const blankCo = () => ({ nameEn: "", color: THEMES[1].hex, logo: "", ownerName: "", ownerEmail: "" });
+  const blankCo = () => ({ nameEn: "", color: THEMES[1].hex, logo: "", ownerName: "", ownerEmail: "", ownerPassword: "" });
   function companiesView() {
     const f = P.form, e = P.errs;
     const list = COMPANIES.map((c) => { const o = owner(c.id); const cur = c.id === CO_ID; return `<article class="card co-row ${cur ? "cur" : ""}"><div class="co-mark">${mark(c, 52)}</div>
@@ -36,21 +36,24 @@ const PLAT = (() => {
       <div class="fld"><span class="lbl-i">الشعار <span class="opt-l">(اختياري)</span></span><div class="row">${f.logo ? mark({ nameEn: f.nameEn || "?", logo: f.logo }, 48) : mark({ nameEn: f.nameEn || "?" }, 48)}<label class="btn sm sec" for="co-logo" tabindex="0">${ic("upload")}رفع شعار</label><input type="file" id="co-logo" class="sr" accept="image/png,image/jpeg,image/webp,image/svg+xml" data-plat-file></div><small class="muted">لو مفيش شعار بيظهر حرف أول الاسم بلون المركز.${e.logo ? " " + esc(e.logo) : ""}</small></div></div>
       <h4 style="margin:6px 0">صاحب المركز (أدمن)</h4>
       <div class="cgrid2">${fld("co-on", "الاسم", `<input id="co-on" class="inp" data-plat-f="ownerName" value="${esc(f.ownerName)}" maxlength="50">`, e.ownerName)}${fld("co-oe", "الإيميل", `<input id="co-oe" class="inp" dir="ltr" inputmode="email" data-plat-f="ownerEmail" value="${esc(f.ownerEmail)}">`, e.ownerEmail)}</div>
+      ${fld("co-op", "الباسورد", `<input id="co-op" class="inp" type="password" dir="ltr" autocomplete="new-password" data-plat-f="ownerPassword" value="${esc(f.ownerPassword || "")}" maxlength="128">`, e.ownerPassword, "٨ حروف على الأقل مع حروف كبيرة وصغيرة وأرقام أو رموز")}
       <div class="row"><button class="btn" data-plat="cosave">${ic("floppy-disk")}إضافة المركز</button><button class="btn ghost" data-plat="cancel">إلغاء</button></div></div>` : "";
     return `<div class="stack"><div class="card gtop"><div class="row" style="justify-content:space-between;width:100%"><div><h3>الشركات والمراكز</h3><p class="muted">${X.num(COMPANIES.length)} مركز على المنصة. السوبر أدمن بيضيف المركز وصاحبه، وصاحب المركز بيدير اسمه وشعاره وخدماته.</p></div><button class="btn" data-plat="conew">${ic("plus")}إضافة مركز</button></div></div>${form}<div class="sva-list">${list}</div></div>`;
   }
 
   /* ───── المستخدمون ───── */
-  const blankU = () => ({ name: "", email: "", role: "user", perms: ["services", "gallery"], co: P.scope === "platform" ? COMPANIES[0].id : CO_ID });
+  const blankU = () => ({ name: "", email: "", password: "", role: "user", perms: ["services", "gallery"], co: P.scope === "platform" ? COMPANIES[0].id : CO_ID });
   function usersView(scope) {
     P.scope = scope === "platform" ? "platform" : "center"; const plat = P.scope === "platform";
     const rows = USERS.filter((u) => plat ? ROLE === "super" : u.co === CO_ID);
     const f = P.uform, e = P.uerrs;
     const roleOpts = plat ? ["super", "admin", "staff", "user"] : ROLE === "admin" ? ["admin", "staff", "user"] : ["staff", "user"];
+    const pwFld = (f) => fld("u-p", "الباسورد" + (f.id ? " (اتركه فاضي لو مش هتغيره)" : ""), `<input id="u-p" class="inp" type="password" dir="ltr" autocomplete="new-password" data-plat-uf="password" value="${esc(f.password || "")}" maxlength="128">`, e.password, "٨ حروف على الأقل مع حروف كبيرة وصغيرة وأرقام أو رموز");
     const form = f ? `<div class="card comp"><div class="row" style="justify-content:space-between"><h3>${f.id ? "تعديل المستخدم" : "مستخدم جديد"}</h3><button class="btn sm ghost" data-plat="ucancel">${ic("xmark")}إلغاء</button></div>
       <div class="cgrid2">${fld("u-n", "الاسم", `<input id="u-n" class="inp" data-plat-uf="name" value="${esc(f.name)}" maxlength="50">`, e.name)}${fld("u-e", "الإيميل", `<input id="u-e" class="inp" dir="ltr" data-plat-uf="email" value="${esc(f.email)}">`, e.email)}</div>
       <div class="cgrid2">${fld("u-r", "الدور", `<select id="u-r" class="inp" data-plat-uf="role">${roleOpts.map((r) => `<option value="${r}" ${f.role === r ? "selected" : ""}>${ROLES[r][1]}</option>`).join("")}</select>`)}
       ${plat && f.role !== "super" ? fld("u-c", "الشركة", `<select id="u-c" class="inp" data-plat-uf="co">${COMPANIES.map((c) => `<option value="${c.id}" ${f.co === c.id ? "selected" : ""}>${esc(c.nameEn)}</option>`).join("")}</select>`) : ""}</div>
+      ${f.role !== "user" ? pwFld(f) : ""}
       ${f.role === "staff" ? `<div class="fld"><span class="lbl-i">الصلاحيات</span><div class="perms">${PERMS.filter((q) => canPerm(q[0])).map(([k, i, l]) => `<label class="perm"><input type="checkbox" data-plat-perm="${k}" ${(f.perms || []).includes(k) ? "checked" : ""}><span>${ic(i)}${l}</span></label>`).join("")}</div><small class="muted">الموظف يدخل لوحة المركز ويشوف الأجزاء المحددة بس.</small></div>` : ""}
       <div class="row"><button class="btn" data-plat="usave">${ic("floppy-disk")}${f.id ? "حفظ" : "إضافة"}</button></div></div>` : "";
     const list = rows.map((u) => `<article class="card sva-row"><div class="simgw">${avatar(u, 48)}</div><div class="sva-id"><b>${esc(u.name)}${u.id === PERSONA.id ? ` <span class="tag ok">أنت</span>` : ""}</b><div class="meta">${tag(u.role)}<span dir="ltr">${esc(u.email)}</span><span>${ic("building")} ${esc(coName(u.co))}</span>${u.sample ? `<span class="tag mute">نموذج</span>` : ""}</div>${u.role === "staff" ? `<div class="meta">${(u.perms || []).length ? PERMS.filter((q) => (u.perms || []).includes(q[0])).map((q) => `<span class="tag mute">${ic(q[1])} ${q[2]}</span>`).join("") : `<span class="muted">من غير صلاحيات</span>`}</div>` : ""}</div>
@@ -120,10 +123,11 @@ const PLAT = (() => {
         if (f.ownerName.trim().length < 2) e.ownerName = "اسم صاحب المركز مطلوب";
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.ownerEmail.trim())) e.ownerEmail = "الإيميل غير صحيح";
         else if (USERS.some((u) => u.email.toLowerCase() === f.ownerEmail.trim().toLowerCase())) e.ownerEmail = "الإيميل ده مستخدم قبل كده";
+        if (!AUTH.strong(f.ownerPassword || "")) e.ownerPassword = "الباسورد ضعيف: ٨ حروف على الأقل مع حروف كبيرة وصغيرة وأرقام أو رموز";
         P.errs = e; if (Object.keys(e).length) { X.render(); X.toast("في بيانات محتاجة تتصلح", "err"); return; }
         const id = "c" + Date.now().toString(36);
         COMPANIES.push({ id, nameEn: f.nameEn.trim(), color: f.color, logo: f.logo || "" }); saveCompanies();
-        USERS.push({ id: "u" + Date.now().toString(36), name: f.ownerName.trim(), email: f.ownerEmail.trim(), role: "admin", co: id }); saveUsers();
+        const oid = "u" + Date.now().toString(36); USERS.push({ id: oid, name: f.ownerName.trim(), email: f.ownerEmail.trim(), role: "admin", co: id }); saveUsers(); AUTH.setPassword(oid, f.ownerPassword);
         P.form = null; X.render(); X.toast("اتضاف المركز وصاحبه. صاحب المركز يقدر يكمل بياناته"); break; }
       case "addadmin": P.scope = "platform"; P.uform = Object.assign(blankU(), { role: "admin", co: v }); P.uerrs = {}; location.hash = "#/platform/users"; X.render(); break;
       case "pickthemef": P.form.color = v; X.render(); break;
@@ -147,11 +151,12 @@ const PLAT = (() => {
         if (f.name.trim().length < 2) e.name = "الاسم مطلوب";
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = "الإيميل غير صحيح"; else if (USERS.some((u) => u.id !== f.id && u.email.toLowerCase() === f.email.trim().toLowerCase())) e.email = "الإيميل ده مستخدم قبل كده";
         if (ROLE !== "super" && f.role === "super") e.role = "مينفعش";
+        if (f.role !== "user" && (!f.id || f.password) && !AUTH.strong(f.password || "")) e.password = "الباسورد ضعيف: ٨ حروف على الأقل مع حروف كبيرة وصغيرة وأرقام أو رموز";
         P.uerrs = e; if (Object.keys(e).length) { X.render(); X.toast("في بيانات محتاجة تتصلح", "err"); return; }
         if (ROLE === "staff" && (f.role === "admin" || f.role === "super")) { X.toast("مينفعش", "err"); return; }
         const perms = f.role === "staff" ? (f.perms || []).filter(canPerm) : [];
-        if (f.id) { const t = USERS.find((x) => x.id === f.id); if (t) { if (t.role === "super" && f.role !== "super" && USERS.filter((x) => x.role === "super").length < 2) { X.toast("لازم يفضل سوبر أدمن واحد على الأقل", "err"); return; } Object.assign(t, { name: f.name.trim(), email: f.email.trim(), role: f.role, perms }); } saveUsers(); P.uform = null; X.render(); X.toast("اتحفظت الصلاحيات"); break; }
-        USERS.push({ id: "u" + Date.now().toString(36), name: f.name.trim(), email: f.email.trim(), role: f.role, perms, co: f.role === "super" ? "*" : P.scope === "platform" ? f.co : CO_ID }); saveUsers(); P.uform = null; X.render(); X.toast("اتضاف المستخدم"); break; }
+        if (f.id) { const t = USERS.find((x) => x.id === f.id); if (t) { if (t.role === "super" && f.role !== "super" && USERS.filter((x) => x.role === "super").length < 2) { X.toast("لازم يفضل سوبر أدمن واحد على الأقل", "err"); return; } Object.assign(t, { name: f.name.trim(), email: f.email.trim(), role: f.role, perms }); if (t && f.password) AUTH.setPassword(t.id, f.password); } saveUsers(); P.uform = null; X.render(); X.toast("اتحفظت الصلاحيات"); break; }
+        const nid = "u" + Date.now().toString(36); USERS.push({ id: nid, name: f.name.trim(), email: f.email.trim(), role: f.role, perms, co: f.role === "super" ? "*" : P.scope === "platform" ? f.co : CO_ID }); saveUsers(); if (f.role !== "user") AUTH.setPassword(nid, f.password); P.uform = null; X.render(); X.toast("اتضاف المستخدم"); break; }
       case "udel": { const u = USERS.find((x) => x.id === v); if (u.role === "super" && USERS.filter((x) => x.role === "super").length < 2) { X.toast("لازم يفضل سوبر أدمن واحد على الأقل", "err"); return; } USERS.splice(USERS.indexOf(u), 1); saveUsers(); X.render(); X.toast("اتحذف المستخدم"); break; }
     }
   }
