@@ -26,7 +26,7 @@ class ScheduleService
 
         $blocked = BlockedSlots::where('date', $date)->get();
         $bookings = Booking::whereIn('status', ['pending', 'confirmed'])
-            ->where('appointment_date', $date)
+            ->whereDate('appointment_date', $date)
             ->get(['appointment_start', 'appointment_end']);
 
         return $this->buildSlotsForDate($date, $schedule, $blocked, $bookings);
@@ -225,7 +225,7 @@ class ScheduleService
         $endTs = strtotime($end);
 
         $bookings = Booking::whereIn('status', ['pending', 'confirmed'])
-            ->where('appointment_date', $date)
+            ->whereDate('appointment_date', $date)
             ->get([
                 'appointment_start',
                 'appointment_end'

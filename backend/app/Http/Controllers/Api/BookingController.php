@@ -22,7 +22,7 @@ class BookingController extends Controller
         $user = $request->user();
 
         $bookings = $user->isAdmin()
-            ? Booking::with(['user', 'therapySession'])
+            ? Booking::with(['user:id,name,phone,email', 'therapySession'])
                      ->latest()->paginate(20)
             : Booking::with(['therapySession'])
                      ->where('user_id', $user->id)
@@ -62,13 +62,13 @@ $request->merge([
         'appointment_date'   => 'required|date|after_or_equal:today',
         'appointment_start'  => 'required|date_format:H:i',
         'notes'              => 'nullable|string|max:500',
-        'complaints'         => 'nullable|array',
-        'complaints.*'       => 'string',
-        'conditions'         => 'required|array',
-        'conditions.*'       => 'string',
-        'goals'              => 'required|array',
-        'goals.*'            => 'string',
-        'pain_level'         => 'nullable|string',
+        'complaints'         => 'nullable|array|max:30',
+        'complaints.*'       => 'string|max:100',
+        'conditions'         => 'required|array|max:30',
+        'conditions.*'       => 'string|max:100',
+        'goals'              => 'required|array|max:30',
+        'goals.*'            => 'string|max:100',
+        'pain_level'         => 'nullable|string|max:50',
         'injury_location'    => 'nullable|string|max:255',
         'gender'             => 'required|in:male,female',
         'rehab_timing'       => 'nullable|in:before,after',
@@ -104,6 +104,7 @@ $request->merge([
     $end   = $start->copy()->addMinutes($duration);
 
     $data['appointment_end'] = $end->format('H:i');
+    $data['appointment_time'] = $data['appointment_start']; // NOT NULL column, mirrors the start time
 
     if (!$this->scheduleService->isRangeAvailable(
         $data['appointment_date'],
@@ -118,7 +119,7 @@ $request->merge([
 
     $booking = DB::transaction(function () use ($data, $request) {
         $exists = Booking::whereIn('status', ['pending', 'confirmed'])
-            ->where('appointment_date', $data['appointment_date'])
+            ->whereDate('appointment_date', $data['appointment_date'])
             ->where(function ($q) use ($data) {
                 $q->where('appointment_start', '<', $data['appointment_end'])
                   ->where('appointment_end',   '>', $data['appointment_start']);
@@ -153,7 +154,7 @@ $request->merge([
     public function show(Request $request, Booking $booking): JsonResponse
     {
         $this->authorize($request->user(), $booking);
-        return response()->json($booking->load(['user', 'therapySession']));
+        return response()->json($booking->load(['user:id,name,phone,email', 'therapySession']));
     }
 
     // ── PUT /api/bookings/{id} ────────────────────────────

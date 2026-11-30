@@ -26,12 +26,12 @@ class TherapySessionController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-    'name'             => 'required|string',
-    'name_ar'          => 'required|string',
-    'description'      => 'nullable|string',
-    'duration_minutes' => 'integer|min:15',
-    'price'            => 'numeric|min:0',
-    'icon'             => 'nullable',
+    'name'             => 'required|string|max:255',
+    'name_ar'          => 'required|string|max:255',
+    'description'      => 'nullable|string|max:2000',
+    'duration_minutes' => 'integer|min:15|max:480',
+    'price'            => 'numeric|min:0|max:1000000',
+    'icon'             => 'nullable|file|mimes:png,jpg,jpeg,webp|max:2048',
 ]);
         if ($request->hasFile('icon')) {
     $path = $request->file('icon')->store('sessions', 'public');
@@ -44,13 +44,13 @@ class TherapySessionController extends Controller
     public function update(Request $request, TherapySession $therapySession)
 {
     $data = $request->validate([
-        'name'             => 'sometimes|string',
-        'name_ar'          => 'sometimes|string',
-        'description'      => 'nullable|string',
-        'duration_minutes' => 'sometimes|integer|min:15',
-        'price'            => 'sometimes|numeric|min:0',
+        'name'             => 'sometimes|string|max:255',
+        'name_ar'          => 'sometimes|string|max:255',
+        'description'      => 'nullable|string|max:2000',
+        'duration_minutes' => 'sometimes|integer|min:15|max:480',
+        'price'            => 'sometimes|numeric|min:0|max:1000000',
         'is_active'        => 'sometimes|boolean',
-        'icon'             => 'nullable',
+        'icon'             => 'nullable|file|mimes:png,jpg,jpeg,webp|max:2048',
     ]);
 
     if ($request->hasFile('icon')) {

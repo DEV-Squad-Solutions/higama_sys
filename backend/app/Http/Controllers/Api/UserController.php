@@ -21,12 +21,18 @@ class UserController extends Controller
     }
     public function me(Request $request)
     {
-        return response()->json($request->user());
+        return response()->json($request->user()->toSelf());
     }
 
     public function show(User $user)
     {
-        return response()->json($user->load('bookings.therapySession'));
+        // projection: only what the admin detail view needs, never google_id/tokens/etc.
+        $user->load([
+            'bookings:id,user_id,booking_ref,therapy_session_id,appointment_date,appointment_start,appointment_end,status,created_at',
+            'bookings.therapySession:id,name,name_ar,price,duration_minutes',
+        ]);
+        $user->bookings->each->makeHidden('user_id');
+        return response()->json($user);
     }
 public function update(Request $request)
 {
@@ -35,22 +41,23 @@ public function update(Request $request)
     $validated = $request->validate([
         'name'   => 'sometimes|string|max:255',
         'phone'  => 'nullable|string|max:20',
-        'age'    => 'nullable|integer',
-        'weight' => 'nullable|numeric',
-        'password' => 'nullable|string|min:6',
+        'age'    => 'nullable|integer|min:1|max:120',
+        'weight' => 'nullable|numeric|min:1|max:500',
+        // changing the password requires the current one
+        'password' => 'nullable|string|min:8|max:128|confirmed|required_with:current_password',
+        'current_password' => 'required_with:password|nullable|string|current_password:sanctum',
     ]);
 
-    if (!empty($validated['password'])) {
-        $validated['password'] = bcrypt($validated['password']);
-    } else {
+    unset($validated['current_password']);
+    if (empty($validated['password'])) {
         unset($validated['password']);
-    }
+    } // otherwise the model's 'hashed' cast hashes it
 
     $user->update($validated);
 
     return response()->json([
         'message' => 'Profile updated successfully',
-        'user' => $user->fresh()
+        'user' => $user->fresh()->toSelf()
     ]);
 
 }

@@ -13,27 +13,29 @@ class RegisterController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|min:8|confirmed',
+            'email' => 'required|email|max:255|unique:users,email',
+            'password' => 'required|string|min:8|max:128|confirmed',
             'password_confirmation' => 'required|min:8',
-            'age' => 'required',
-            'weight' => 'nullable'
+            'phone' => 'nullable|string|max:20',
+            'age' => 'required|integer|min:1|max:120',
+            'weight' => 'nullable|numeric|min:1|max:500'
 
         ]);
 
-        $user = User::create([
+        $user = new User([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => 'customer',
-            "age"=>$request->age,
-            "weight"=>$request->weight
+            'password' => $request->password,
+            'phone' => $request->phone,
+            'age' => $request->age,
+            'weight' => $request->weight,
         ]);
+        $user->forceFill(['role' => 'customer'])->save(); // role is never taken from input
 
         $token = $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([
-            'user' => $user,
+            'user' => $user->fresh()->toSelf(),
             'token' => $token
         ]);
     }

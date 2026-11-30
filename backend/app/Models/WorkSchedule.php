@@ -28,7 +28,7 @@ class WorkSchedule extends Model
         $slots   = [];
         $current = strtotime($this->start_time);
         $end     = strtotime($this->end_time);
-        $step    = $this->slot_duration * 60; // دقيقة → ثانية
+        $step    = max(15, (int) $this->slot_duration) * 60; // دقيقة → ثانية (never 0: would loop forever)
 
         while ($current + $step <= $end) {
             $slots[] = [

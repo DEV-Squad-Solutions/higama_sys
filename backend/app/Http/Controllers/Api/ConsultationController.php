@@ -8,13 +8,16 @@ use App\Models\Consultation;
 
 class ConsultationController extends Controller
 {
+    /** Fields exposed to the owner of a consultation. */
+    private const FIELDS = ['id', 'type', 'name', 'phone', 'message', 'doctor_reply', 'status', 'created_at'];
+
 public function store(Request $request)
 {
     $data = $request->validate([
         'type' => 'required|in:voice,chat,video',
-        'name' => 'required|string',
-        'phone' => 'nullable|string',
-        'message' => 'nullable|string',
+        'name' => 'required|string|max:100',
+        'phone' => 'nullable|string|max:20',
+        'message' => 'nullable|string|max:2000',
     ]);
 
     $consultation = Consultation::create([
@@ -25,19 +28,24 @@ public function store(Request $request)
 
     return response()->json([
         'message' => 'تم إرسال طلب الاستشارة بنجاح',
-        'data' => $consultation,
+        'data' => $consultation->only(self::FIELDS),
     ]);
 }
 
     public function index(Request $request)
     {
         abort_unless($request->user()->isAdmin(), 403, 'غير مصرح');
-        return Consultation::latest()->get();
+        // projection + hard cap (was: every column of every row, unbounded)
+        return Consultation::with('user:id,name,phone')
+            ->select([...self::FIELDS, 'user_id'])
+            ->latest()->limit(500)->get();
     }
     public function myConsultations(Request $request)
 {
     return Consultation::where('user_id', $request->user()->id)
+        ->select(self::FIELDS)
         ->latest()
+        ->limit(200)
         ->get();
 }
 public function reply(Request $request, $id){
@@ -46,7 +54,7 @@ public function reply(Request $request, $id){
    $consultation = Consultation::findOrFail($id);
 
     $validated = $request->validate([
-        'doctor_reply' => ['required', 'string'],
+        'doctor_reply' => ['required', 'string', 'max:5000'],
     ]);
 
     $consultation->update([
@@ -56,7 +64,7 @@ public function reply(Request $request, $id){
 
     return response()->json([
         'message' => 'تم إرسال الرد بنجاح',
-        'data' => $consultation->fresh(),
+        'data' => $consultation->fresh()->only(self::FIELDS),
     ]);
 }
 public function destroy(Request $request, $id){

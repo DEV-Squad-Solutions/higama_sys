@@ -1,0 +1,115 @@
+<?php
+
+namespace Tests\Feature\Api;
+
+use Laravel\Sanctum\Sanctum;
+
+class ProjectionTest extends ApiTestCase
+{
+    private const SELF = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'created_at', 'updated_at'];
+
+    private function assertOnlyKeys(array $obj, array $allowed, string $where): void
+    {
+        $extra = array_diff(array_keys($obj), $allowed);
+        $this->assertSame([], array_values($extra), "$where returns unexpected fields: " . implode(',', $extra));
+    }
+
+    public function test_register_login_me_and_profile_update_return_self_projection(): void
+    {
+        $res = $this->postJson('/api/auth/register', [
+            'name' => 'New User', 'email' => 'new@example.test', 'password' => 'Password123!',
+            'password_confirmation' => 'Password123!', 'age' => 30, 'weight' => 70,
+        ])->assertOk();
+        $this->assertOnlyKeys($res->json('user'), self::SELF, 'register');
+
+        $u = $this->makeUser();
+        $res = $this->postJson('/api/auth/login', ['email' => $u->email, 'password' => 'Password123!'])->assertOk();
+        $this->assertOnlyKeys($res->json('user'), self::SELF, 'login');
+
+        Sanctum::actingAs($u);
+        $this->assertOnlyKeys($this->getJson('/api/me')->assertOk()->json(), self::SELF, 'GET /me');
+        $this->assertOnlyKeys($this->getJson('/api/user')->assertOk()->json(), self::SELF, 'GET /user');
+        $res = $this->putJson('/api/me', ['name' => 'Renamed'])->assertOk();
+        $this->assertOnlyKeys($res->json('user'), self::SELF, 'PUT /me');
+    }
+
+    public function test_admin_user_list_and_detail_are_projected(): void
+    {
+        $this->makeUser();
+        Sanctum::actingAs($this->admin());
+        $row = $this->getJson('/api/users')->assertOk()->json('data.0');
+        $this->assertOnlyKeys($row, ['id', 'name', 'email', 'phone', 'role', 'created_at', 'last_login_at'], 'GET /users');
+
+        $u = $this->makeUser();
+        $this->booking($u);
+        $res = $this->getJson('/api/users/' . $u->id)->assertOk();
+        $this->assertNoSecrets($res->json());
+        $this->assertOnlyKeys($res->json(), ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'created_at', 'updated_at', 'last_login_at', 'bookings'], 'GET /users/{id}');
+        $this->assertOnlyKeys($res->json('bookings.0'), ['id', 'booking_ref', 'therapy_session_id', 'appointment_date', 'appointment_start', 'appointment_end', 'status', 'created_at', 'therapy_session'], 'user.bookings');
+    }
+
+    public function test_booking_responses_embed_only_a_minimal_user(): void
+    {
+        $u = $this->makeUser();
+        $b = $this->booking($u);
+        Sanctum::actingAs($this->admin());
+        $allowed = ['id', 'name', 'phone', 'email'];
+        $row = $this->getJson('/api/bookings')->assertOk()->json('data.0');
+        $this->assertOnlyKeys($row['user'], $allowed, 'GET /bookings user');
+        $this->assertOnlyKeys($this->getJson('/api/admin/bookings/' . $b->id)->assertOk()->json('user'), $allowed, 'GET /admin/bookings/{id} user');
+        $this->assertNoSecrets($this->getJson('/api/bookings')->json());
+    }
+
+    public function test_customer_booking_endpoints_do_not_leak_other_columns(): void
+    {
+        $u = $this->makeUser();
+        $this->booking($u);
+        Sanctum::actingAs($u);
+        $this->assertNoSecrets($this->getJson('/api/bookings')->assertOk()->json());
+        $this->assertNoSecrets($this->getJson('/api/my-bookings')->assertOk()->json());
+        $this->assertNoSecrets($this->getJson('/api/me/next-session')->assertOk()->json());
+        $row = $this->getJson('/api/bookings')->json('data.0');
+        $this->assertArrayNotHasKey('user', $row);
+    }
+
+    public function test_consultation_listing_is_projected(): void
+    {
+        $u = $this->makeUser();
+        Sanctum::actingAs($u);
+        $this->postJson('/api/consultations', ['type' => 'chat', 'name' => 'A', 'message' => 'hi'])->assertOk();
+        $allowed = ['id', 'type', 'name', 'phone', 'message', 'doctor_reply', 'status', 'created_at'];
+        $this->assertOnlyKeys($this->getJson('/api/consultations/my')->assertOk()->json('0'), $allowed, 'GET /consultations/my');
+        Sanctum::actingAs($this->admin());
+        $list = $this->getJson('/api/consultations')->assertOk()->json();
+        $first = $list['data'][0] ?? $list[0];
+        $this->assertOnlyKeys($first, array_merge($allowed, ['user_id', 'user']), 'GET /consultations');
+        $this->assertNoSecrets($list);
+    }
+
+    public function test_public_session_listing_hides_admin_only_fields_and_inactive_rows(): void
+    {
+        $this->therapy();
+        $this->therapy(['name' => 'Hidden', 'is_active' => false]);
+        $res = $this->getJson('/api/sessions')->assertOk();
+        $this->assertCount(1, $res->json());
+        $this->assertOnlyKeys($res->json('0'), ['id', 'name', 'name_ar', 'description', 'duration_minutes', 'price', 'icon', 'icon_url', 'is_active', 'created_at', 'updated_at'], 'GET /sessions');
+    }
+
+    public function test_public_slots_do_not_reveal_who_booked(): void
+    {
+        $this->openWeek();
+        $this->booking($this->makeUser());
+        $date = now()->addDays(3)->toDateString();
+        $res = $this->getJson('/api/slots?date=' . $date)->assertOk();
+        $this->assertSame([], array_values(array_diff($this->keysOf($res->json()), ['date', 'slots', 'available', 'booked', 'start_time', 'end_time', 'is_available'])));
+    }
+
+    public function test_reports_are_projected(): void
+    {
+        $this->booking($this->makeUser());
+        Sanctum::actingAs($this->admin());
+        $row = $this->getJson('/api/admin/reports/bookings?from=' . now()->toDateString() . '&to=' . now()->addDays(10)->toDateString())->assertOk()->json('data.0');
+        $this->assertOnlyKeys($row['user'], ['id', 'name', 'phone'], 'reports user');
+        $this->assertNoSecrets($this->getJson('/api/admin/reports/overview')->json());
+    }
+}

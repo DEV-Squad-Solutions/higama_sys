@@ -24,14 +24,12 @@ class LoginController extends Controller
             ], 401);
         }
 
-        $user->update([
-            'last_login_at' => now()
-        ]);
+        $user->forceFill(['last_login_at' => now()])->save();
 
         $token = $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([
-            'user' => $user,
+            'user' => $user->toSelf(),
             'token' => $token
         ]);
     }

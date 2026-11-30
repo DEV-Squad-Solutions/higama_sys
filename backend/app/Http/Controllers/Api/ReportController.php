@@ -179,7 +179,9 @@ class ReportController extends Controller
 
         $filename = "bookings_{$from}_to_{$to}.csv";
 
-        return response()->streamDownload(function () use ($query) {
+        // CSV/formula injection: neutralise cells that a spreadsheet would execute
+        $safe = fn ($v) => is_string($v) && $v !== '' && strpbrk($v[0], "=+-@\t\r") !== false ? "'" . $v : $v;
+        return response()->streamDownload(function () use ($query, $safe) {
             $out = fopen('php://output', 'w');
 
             // BOM عشان Excel يقرأ العربي صح
@@ -188,7 +190,7 @@ class ReportController extends Controller
             fputcsv($out, ['Booking Ref', 'Customer', 'Phone', 'Service', 'Date', 'Start', 'End', 'Status', 'Price']);
 
             foreach ($query->cursor() as $booking) {
-                fputcsv($out, [
+                fputcsv($out, array_map($safe, [
                     $booking->booking_ref,
                     $booking->user?->name,
                     $booking->user?->phone,
@@ -198,7 +200,7 @@ class ReportController extends Controller
                     $booking->appointment_end,
                     $booking->status,
                     $booking->therapySession?->price,
-                ]);
+                ]));
             }
 
             fclose($out);
