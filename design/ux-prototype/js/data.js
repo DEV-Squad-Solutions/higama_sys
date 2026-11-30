@@ -186,11 +186,14 @@ const saveUsers = () => LS.set("er-users-v1", USERS);
 /* Sign-in state (prototype simulation, kept in this browser only). The first super admin is created on the first-run setup screen (js/auth.js). */
 const AUTH_STATE = (() => { const v = LS.get("er-auth-v1", null); return v && typeof v === "object" ? { setup: !!v.setup, creds: v.creds || {}, session: v.session || null } : { setup: false, creds: {}, session: null }; })();
 const saveAuth = () => LS.set("er-auth-v1", AUTH_STATE);
-const SESSION = AUTH_STATE.session ? USERS.find((u) => u.id === AUTH_STATE.session) || null : null;
+/* Each center has its own link: index.html?c=<centerId>. The link decides which center a visitor (and a new customer) belongs to. */
+const SITE_CO = (() => { const q = new URLSearchParams(location.search).get("c"); if (q && COMPANIES.some((c) => c.id === q)) localStorage.setItem("er-site-co", q); const w = localStorage.getItem("er-site-co"); return COMPANIES.some((c) => c.id === w) ? w : COMPANIES[0].id; })();
+const centerLink = (id) => location.href.split(/[?#]/)[0] + "?c=" + id;
+const SESSION = (() => { const u = AUTH_STATE.session ? USERS.find((x) => x.id === AUTH_STATE.session) || null : null; return u && u.role !== "super" && u.co !== SITE_CO ? null : u; /* only the super admin crosses centers; admins and customers stay on their own center link */ })();
 const GUEST = !SESSION;
 /* "view as" is a super-admin-only demo tool */
 const VIEW_AS = SESSION && SESSION.role === "super" ? USERS.find((u) => u.id === localStorage.getItem("er-persona")) || null : null;
-const PERSONA = VIEW_AS || SESSION || { id: "guest", name: "زائر", email: "", role: "user", co: COMPANIES[0].id };
+const PERSONA = VIEW_AS || SESSION || { id: "guest", name: "زائر", email: "", role: "user", co: SITE_CO };
 const ROLE = PERSONA.role;
 const PERMS = [["settings", "building", "بيانات المركز والمواعيد والموقع"], ["services", "hand-holding-heart", "الخدمات"], ["works", "briefcase", "سابقة الأعمال"], ["gallery", "images", "معرض الأعمال"], ["users", "users", "إدارة المستخدمين"]];
 const TAB_PERM = { info: "settings", contact: "settings", hours: "settings", location: "settings", services: "services", works: "works", gallery: "gallery", users: "users" };

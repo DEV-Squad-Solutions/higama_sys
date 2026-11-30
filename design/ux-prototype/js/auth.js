@@ -6,6 +6,11 @@ const AUTH = (() => {
   const I = (n) => `<i class="fa-solid fa-${n}" aria-hidden="true"></i>`;
   const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   let errs = {}, vals = {};
+  const PH = /^(?:\+?20|0)?1[0125]\d{8}$/;
+  const nph = (v) => String(v || "").replace(/[\s\-()]/g, "").replace(/^\+?20/, "0").replace(/^(?=1)/, "0");
+  const nextOf = () => { const n = new URLSearchParams((location.hash.split("?")[1]) || "").get("next"); return n && /^\/[A-Za-z0-9\/_-]*$/.test(n) ? n : ""; };
+  const qs = () => { const n = nextOf(); return n ? "?next=" + n : ""; };
+  const home = (u) => { const n = nextOf(); return n ? "#" + n : u.role === "super" ? "#/platform" : u.role === "user" ? "#/" : "#/admin"; };
 
   async function hash(pw, salt) {
     const data = new TextEncoder().encode(salt + ":" + pw);
@@ -53,13 +58,25 @@ const AUTH = (() => {
   function loginInner() {
     const lock = lockLeft();
     return `<form data-auth-form="login" novalidate>
-      ${head("lock", "تسجيل الدخول", "ادخل بحساب الأدمن أو السوبر أدمن.")}
+      ${head("lock", "تسجيل الدخول", "ادخل بحسابك. النظام بيعرف لوحده لو أنت سوبر أدمن أو أدمن أو عميل.")}
       ${errs.form ? `<div class="auth-err" role="alert">${I("circle-exclamation")}${E(errs.form)}</div>` : ""}
-      ${fld("l-email", "الإيميل", textInput("l-email", "email", "email", "username", "name@example.com"), "email")}
+      ${fld("l-email", "الإيميل أو رقم الموبايل", textInput("l-email", "email", "text", "username", "name@example.com"), "email")}
       ${fld("l-pw", "الباسورد", pwInput("l-pw", "pw", "current-password"), "pw")}
       <button class="btn auth-btn" type="submit" ${lock ? "disabled" : ""}>${I("right-to-bracket")}${lock ? `استنى ${lock} ثانية` : "دخول"}</button>
-      <p class="auth-note"><a href="#/">${I("house")} رجوع للموقع</a></p>
+      <p class="auth-note">ما عندكش حساب؟ <a href="#/signup${qs()}"><b>أنشئ حساب عميل</b></a><br><a href="#/">${I("house")} رجوع للموقع</a></p>
     </form>`;
+  }
+  function signupPage() {
+    return wrap(`<form class="card auth-card" data-auth-form="signup" novalidate>
+      ${head("user-plus", "إنشاء حساب عميل", "سجّل بالإيميل عشان تحجز وتتابع حجوزاتك. لو مش عايز حساب تقدر تحجز بالاسم ورقم الموبايل بس.")}
+      ${fld("g-name", "الاسم", textInput("g-name", "name", "text", "name"), "name")}
+      ${fld("g-phone", "رقم الموبايل", textInput("g-phone", "phone", "tel", "tel", "01XXXXXXXXX").replace("<input", '<input dir="ltr" inputmode="tel"'), "phone")}
+      ${fld("g-email", "الإيميل", textInput("g-email", "email", "email", "username", "name@example.com"), "email")}
+      ${fld("g-pw", "الباسورد", pwInput("g-pw", "pw", "new-password"), "pw", meter(vals.pw || ""))}
+      ${fld("g-pw2", "تأكيد الباسورد", pwInput("g-pw2", "pw2", "new-password"), "pw2")}
+      <button class="btn auth-btn" type="submit">${I("user-plus")}إنشاء الحساب</button>
+      <p class="auth-note">عندك حساب؟ <a href="#/login${qs()}"><b>سجّل دخول</b></a><br>نسخة تجريبية: الحساب بيتحفظ في المتصفح ده بس.</p>
+    </form>`);
   }
   const loginPage = () => wrap(`<div class="card auth-card">${loginInner()}</div>`);
 
@@ -69,8 +86,9 @@ const AUTH = (() => {
   function gate(r) {
     if (!AUTH_STATE.setup) { vals = vals.__setup ? vals : { __setup: 1 }; return setupCard(); }
     const p = r.parts[0];
-    if (p === "setup") { location.hash = SESSION ? "#/admin" : "#/login"; return ""; }
-    if (p === "login") { if (SESSION) { location.hash = "#/admin"; return ""; } return loginPage(); }
+    if (p === "setup") { location.hash = SESSION ? home(SESSION) : "#/login"; return ""; }
+    if (p === "signup") { if (SESSION) { location.hash = home(SESSION); return ""; } return signupPage(); }
+    if (p === "login") { if (SESSION) { location.hash = home(SESSION); return ""; } return loginPage(); }
     return null;
   }
   function after() { const f = document.querySelector("[data-auth-form] .inp"); if (f && !vals.__focused) { vals.__focused = 1; f.focus({ preventScroll: true }); } tickLock(); }
@@ -100,14 +118,32 @@ const AUTH = (() => {
     localStorage.removeItem("er-persona");
     location.hash = "#/platform"; location.reload();
   }
+  async function submitSignup() {
+    errs = {};
+    const name = (vals.name || "").trim(), phone = nph(vals.phone), email = (vals.email || "").trim(), pw = vals.pw || "", pw2 = vals.pw2 || "";
+    if (name.length < 2) errs.name = "اكتب الاسم";
+    if (!PH.test(phone)) errs.phone = "اكتب رقم موبايل مصري صحيح (مثال: 01012345678)";
+    else if (USERS.some((u) => u.co === CO_ID && u.phone && nph(u.phone) === phone)) errs.phone = "الرقم ده مسجل قبل كده. سجّل دخول.";
+    if (!EMAIL.test(email)) errs.email = "الإيميل غير صحيح";
+    else if (USERS.some((u) => u.co === CO_ID && (u.email || "").toLowerCase() === email.toLowerCase())) errs.email = "الإيميل ده مسجل قبل كده. سجّل دخول.";
+    if (!strength(pw).ok) errs.pw = "الباسورد ضعيف: ٨ حروف على الأقل مع حروف كبيرة وصغيرة وأرقام أو رموز";
+    if (pw2 !== pw) errs.pw2 = "الباسورد مش متطابق";
+    if (Object.keys(errs).length) { rerender(); return; }
+    const id = "u" + Date.now().toString(36), salt = newSalt();
+    const u = { id, name, email, phone, role: "user", co: CO_ID };
+    USERS.push(u); saveUsers();
+    AUTH_STATE.creds[id] = { salt, hash: await hash(pw, salt) }; AUTH_STATE.session = id; saveAuth();
+    vals = {}; errs = {}; localStorage.removeItem("er-persona");
+    location.hash = home(u); location.reload();
+  }
   async function submitLogin() {
     errs = {};
     if (lockLeft()) { rerender(); return; }
-    const email = (vals.email || "").trim().toLowerCase(), pw = vals.pw || "";
-    if (!EMAIL.test(email)) errs.email = "الإيميل غير صحيح";
+    const idf = (vals.email || "").trim().toLowerCase(), pw = vals.pw || "", byPhone = !idf.includes("@");
+    if (byPhone ? !PH.test(nph(idf)) : !EMAIL.test(idf)) errs.email = "اكتب إيميل أو رقم موبايل صحيح";
     if (!pw) errs.pw = "اكتب الباسورد";
     if (Object.keys(errs).length) { rerender(); return; }
-    const u = USERS.find((x) => (x.email || "").toLowerCase() === email), c = u && AUTH_STATE.creds[u.id];
+    const u = USERS.find((x) => (x.role === "super" || x.co === CO_ID) && (byPhone ? x.phone && nph(x.phone) === nph(idf) : (x.email || "").toLowerCase() === idf)), c = u && AUTH_STATE.creds[u.id];
     const ok = c && (await hash(pw, c.salt)) === c.hash;
     if (!ok) {
       const f = LS.get(FAIL, { n: 0, until: 0 }); f.n++; if (f.n >= 5) { f.until = Date.now() + 30000; f.n = 0; } LS.set(FAIL, f);
@@ -116,13 +152,13 @@ const AUTH = (() => {
     LS.set(FAIL, { n: 0, until: 0 });
     AUTH_STATE.session = u.id; saveAuth(); vals = {}; errs = {};
     localStorage.removeItem("er-persona");
-    location.hash = u.role === "super" ? "#/platform" : "#/admin"; location.reload();
+    location.hash = home(u); location.reload();
   }
 
   document.addEventListener("input", (e) => {
     const k = e.target.dataset && e.target.dataset.authIn; if (!k) return;
     vals[k] = e.target.value;
-    if (k === "pw" && document.querySelector('[data-auth-form="setup"]')) { const m = document.querySelector(".pw-meter"); if (m) m.outerHTML = meter(vals.pw); }
+    if (k === "pw" && document.querySelector('[data-auth-form="setup"],[data-auth-form="signup"]')) { const m = document.querySelector(".pw-meter"); if (m) m.outerHTML = meter(vals.pw); }
   });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-auth]"); if (!b) return;
@@ -131,7 +167,7 @@ const AUTH = (() => {
   });
   document.addEventListener("submit", (e) => {
     const f = e.target.closest("[data-auth-form]"); if (!f) return; e.preventDefault();
-    if (f.dataset.authForm === "setup") submitSetup(); else submitLogin();
+    if (f.dataset.authForm === "setup") submitSetup(); else if (f.dataset.authForm === "signup") submitSignup(); else submitLogin();
   });
   /* the login card embedded in the admin gate is inside a normal page: clear stale errors when leaving */
   let lastH = location.hash;
@@ -139,5 +175,7 @@ const AUTH = (() => {
 
   /* used by the users/centers forms: the plain password is hashed here and never stored */
   async function setPassword(id, pw) { const salt = newSalt(); AUTH_STATE.creds[id] = { salt, hash: await hash(pw, salt) }; saveAuth(); }
-  return { gate, after, loginCard, setPassword, strong: (pw) => strength(pw).ok };
+  const linkCard = (id) => `<div class="card linkcard"><span class="muted">لينك المركز (العملاء اللي يدخلوا منه يتسجلوا ويحجزوا على المركز ده)</span><div class="row" style="flex-wrap:nowrap;gap:8px"><code dir="ltr">${E(centerLink(id))}</code><button class="btn sm sec" type="button" data-copy="${E(centerLink(id))}">${I("copy")}نسخ</button></div></div>`;
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-copy]"); if (!b) return; const t = b.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(() => { const x = document.createElement("textarea"); x.value = t; document.body.append(x); x.select(); try { document.execCommand("copy"); } catch (_) {} x.remove(); }).finally(() => { const o = b.innerHTML; b.innerHTML = I("check") + "اتنسخ"; setTimeout(() => (b.innerHTML = o), 1500); }); });
+  return { gate, after, loginCard, linkCard, setPassword, strong: (pw) => strength(pw).ok };
 })();
