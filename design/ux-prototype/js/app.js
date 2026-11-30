@@ -182,7 +182,7 @@ function services(r) {
   else {
     const list = SERVICES.filter((s) => UI.filter === "all" || s.cat === UI.filter);
     body = `<div class="filters" role="group" aria-label="تصفية الخدمات">${[["all", "الكل"], ...Object.entries(CAT)].map(([v, l]) => `<button class="fbtn" data-a="filter" data-v="${v}" aria-pressed="${UI.filter === v}">${l}</button>`).join("")}</div>
-    <div class="grid c2">${list.map(svcCard).join("")}</div>`;
+    <div class="grid c2 sg">${list.map(svcCard).join("")}</div>`;
   }
   return `<div class="wrap"><div class="page-h"><h1>خدماتنا</h1><p class="muted">اختر جلستك واحجز في دقيقة</p></div>${body}</div>`;
 }
@@ -199,7 +199,7 @@ function detail(r) {
 }
 
 /* ── الحجز ── */
-const stepHead = (n, title) => `<div class="steps"><div class="top"><a class="back" href="${n === 1 ? "#/services" : "#/book/" + (n - 1)}" style="min-height:40px">${ic("arrow-right")} ${n === 1 ? "إلغاء" : "رجوع"}</a><span>الخطوة ${num(n)} من ٣</span></div><div class="bar" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div></div><h1 class="bh">${title}</h1>`;
+const stepHead = (n, title) => `<div class="steps"><div class="top"><a class="back" href="${n === 1 ? "#/services" : "#/book/" + (n - 1)}" >${ic("arrow-right")} ${n === 1 ? "إلغاء" : "رجوع"}</a><span class="stepno"><span>الخطوة ${num(n)} من ٣</span><span class="ring" style="--p:${Math.round(n/3*100)}%"><b>${num(n)}</b></span></span></div><div class="bar" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="${n}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div></div><h1 class="bh">${title}</h1>`;
 const sticky = (sum, label, a, disabled = false, extra = "") => `<div class="sticky-act"><div class="in"><div class="sum">${sum}</div><button class="btn" data-a="${a}" ${disabled ? 'aria-disabled="true"' : ""}>${label}</button></div></div>`;
 
 function book1() {

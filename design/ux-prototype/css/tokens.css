@@ -4,32 +4,41 @@
    أو عدّل القيم هنا. باقي الـ CSS مفيهوش أي لون مكتوب.
    ────────────────────────────────────────────────────────────── */
 :root, [data-skin="wellness"] {
+  /* brand: sampled from assets/logo.webp (wLogo) */
+  --navy: #062352;          /* logo navy: headings, depth */
+  --primary: #094A82;       /* logo blue: links, selected states, nav */
+  --green: #44A05C;         /* logo green: decoration, rings */
+  --lime: #69B939;          /* logo green highlight: decoration only, never text */
+  --cta: #2B7A3E;           /* green darkened for AA with white text: main actions */
+  --cta-hover: #236534;
   /* color */
-  --bg: #F7F2E9;
-  --surface: #FFFCF6;
-  --surface-2: #EDE3D1;
-  --line: #E2D7C3;
-  --text: #23332D;
-  --text-muted: #5E6B64;
-  --accent: #1E5B4B;
-  --accent-hover: #2F7A66;
+  --bg: #F5F2EA;           /* warm paper */
+  --surface: #FFFEFB;
+  --surface-2: #E9EEF2;
+  --line: #DDD8CA;
+  --text: #0F2440;
+  --text-muted: #4A5A6E;
+  --accent: var(--primary);
+  --accent-hover: #0B5A9C;
   --on-accent: #FFFFFF;
-  --accent-soft: #DDEBE4;
-  --ok: #1E7A4F;   --ok-soft: #DCF0E4;
-  --warn: #9A6200; --warn-soft: #FBEBC8;
+  --accent-soft: #E3EEF8;
+  --ok: #1F6B34;   --ok-soft: #E2F2E5;
+  --warn: #8A5A00; --warn-soft: #FBEBC8;
   --danger: #B3261E; --danger-soft: #FADAD7;
   --focus: #0B6BCB;
-  /* type */
+  /* type: Cairo (geometric, matches the logo lettering) for display, Tajawal for body */
   --font-body: 'Tajawal', system-ui, sans-serif;
-  --font-display: 'Amiri', 'Tajawal', serif;
-  --fw-display: 700;
+  --font-display: 'Cairo', 'Tajawal', sans-serif;
+  --fw-display: 800;
   /* shape + space + motion */
   --r-sm: 12px; --r-md: 18px; --r-lg: 28px; --r-pill: 999px;
-  --shadow: 0 10px 30px rgba(60, 50, 30, .10);
-  --shadow-sm: 0 2px 8px rgba(60, 50, 30, .08);
+  --shadow: 0 10px 30px rgba(6, 35, 82, .10);
+  --shadow-sm: 0 2px 8px rgba(6, 35, 82, .08);
   --ease: cubic-bezier(.2, .7, .2, 1);
   --t: .22s;
-  --tap: 48px; /* أصغر هدف لمس */
+  --tap: 48px;
+  /* arc motif (the ring around the ER mark) */
+  --arc: conic-gradient(from 200deg, var(--navy), var(--primary) 35%, var(--green) 70%, var(--lime) 85%, transparent 85%);
 }
 [data-skin="dark"] {
   --bg:#0A0B0E; --surface:#14161B; --surface-2:#1B1E25; --line:rgba(255,255,255,.10);
