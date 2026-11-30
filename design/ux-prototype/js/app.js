@@ -334,6 +334,7 @@ function render() {
   const gated = AUTH.gate(r);
   if (gated !== null) { if (gated) { document.documentElement.classList.add("is-admin", "flow"); applyBrand(ADMIN_THEME.hex); $("#shell").innerHTML = gated; AUTH.after(); } return; }
   document.documentElement.classList.remove("flow");
+  setTimeout(() => { const ph = document.querySelector("#shell .page-h, #app .page-h"); if (ph && !ph.querySelector(".back-btn") && !location.hash.replace(/^#\/?/, "").match(/^(\?.*)?$/)) ph.insertAdjacentHTML("afterbegin", AUTH.backBtn("#/")); }, 0);
   const p = r.parts[0] || "home";
   if (r.params.get("s")) { const id = +r.params.get("s"); if (SERVICES.some((x) => x.id === id) && S.bk.sid !== id) { S.bk = { sid: id, date: null, h: null, auto: false, f: S.bk.f }; save(); } }
   let body;

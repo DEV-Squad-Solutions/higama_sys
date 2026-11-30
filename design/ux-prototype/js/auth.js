@@ -177,5 +177,7 @@ const AUTH = (() => {
   async function setPassword(id, pw) { const salt = newSalt(); AUTH_STATE.creds[id] = { salt, hash: await hash(pw, salt) }; saveAuth(); }
   const linkCard = (id) => `<div class="card linkcard"><span class="muted">لينك المركز (العملاء اللي يدخلوا منه يتسجلوا ويحجزوا على المركز ده)</span><div class="row" style="flex-wrap:nowrap;gap:8px"><code dir="ltr">${E(centerLink(id))}</code><button class="btn sm sec" type="button" data-copy="${E(centerLink(id))}">${I("copy")}نسخ</button></div></div>`;
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-copy]"); if (!b) return; const t = b.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).catch(() => { const x = document.createElement("textarea"); x.value = t; document.body.append(x); x.select(); try { document.execCommand("copy"); } catch (_) {} x.remove(); }).finally(() => { const o = b.innerHTML; b.innerHTML = I("check") + "اتنسخ"; setTimeout(() => (b.innerHTML = o), 1500); }); });
-  return { gate, after, loginCard, linkCard, setPassword, strong: (pw) => strength(pw).ok };
+  const backBtn = (fb) => `<button class="btn sm ghost back-btn" type="button" data-back="${fb || "#/"}">${I("arrow-right")}رجوع</button>`;
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-back]"); if (!b) return; e.preventDefault(); if (history.length > 1 && document.referrer !== "" || history.length > 2) history.back(); else location.hash = b.dataset.back; });
+  return { gate, after, loginCard, linkCard, backBtn, setPassword, strong: (pw) => strength(pw).ok };
 })();
