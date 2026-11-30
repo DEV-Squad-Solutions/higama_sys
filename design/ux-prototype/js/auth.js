@@ -191,7 +191,7 @@ const AUTH = (() => {
     if (s) { closeNav(); return; }
     if (b) {
       const v = b.dataset.nav;
-      if (v === "open") { document.documentElement.classList.add("nav-open"); if (!document.querySelector(".nav-scrim")) document.body.insertAdjacentHTML("beforeend", '<div class="nav-scrim"></div>'); }
+      if (v === "open") { document.documentElement.classList.add("nav-open"); if (!document.querySelector(".nav-scrim")) (document.querySelector(".adm") || document.body).insertAdjacentHTML("afterbegin", '<div class="nav-scrim"></div>'); }
       else { localStorage.setItem(NAVK, v); applyNav(); closeNav(); location.reload(); }
       return;
     }
