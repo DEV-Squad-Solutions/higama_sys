@@ -670,3 +670,15 @@ html[dir="ltr"] .nav,html[dir="ltr"] body{direction:ltr}
 
 /* Stacking scale (single source of truth). Lower layers first. */
 :root{--z-raised:2;--z-sticky:20;--z-header:30;--z-tabbar:35;--z-bar:40;--z-float:70;--z-modal:90;--z-toast:100;--z-skip:110}
+
+/* Super admin area: separate shell, neutral slate brand (not any center's color) */
+.adm.plat{--cta:#2A343F;--cta-hover:#1B232B;--primary:#2A343F;--accent:#2A343F;--accent-hover:#1B232B;--on-accent:#fff;--accent-soft:#E6EAEE}
+.plat-mark{width:40px;height:40px;border-radius:12px;background:#2A343F;color:#fff;display:grid;place-items:center;font-size:18px}
+.plat-cos{display:flex;flex-direction:column;gap:2px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line,#0001)}
+.plat-cos small{color:var(--muted);padding:0 10px 4px}.plat-cos .ni{background:none;border:0;text-align:start;width:100%;font:inherit;cursor:pointer}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.pstat{display:flex;flex-direction:column;gap:4px;padding:18px}.pstat b{font-size:32px;line-height:1.1}.pstat .pi{width:38px;height:38px;border-radius:12px;background:#E6EAEE;color:#2A343F;display:grid;place-items:center;margin-bottom:6px}
+.back-plat{margin-bottom:8px;background:#2A343F;color:#fff!important}
+@media(max-width:759px){.plat-cos{display:none}}
+
+.ptabs{display:flex}@media(min-width:760px){.ptabs{display:none}}

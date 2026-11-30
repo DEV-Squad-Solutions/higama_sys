@@ -1,6 +1,19 @@
 /* i18n: English UI layer. Arabic is the source text; in EN mode every rendered
    Arabic string is replaced from this dictionary (exact match first, then phrases). */
 const I18N = {
+"لوحة المنصة للسوبر أدمن بس.":"The platform dashboard is for the super admin only.",
+"كل المستخدمين":"All users",
+"أدمن ومستخدمو هذا المركز بس.":"Admins and users of this center only.",
+"مستخدمو المركز":"Center users",
+"أضف مركز جديد أو ادخل لأي مركز لإدارته.":"Add a new center or open any center to manage it.",
+"أحدث المراكز":"Latest centers",
+"أدمن مراكز":"center admins",
+"مركز على المنصة":"centers on the platform",
+"نظرة سريعة على المراكز والمستخدمين.":"A quick view of centers and users.",
+"ادخل مركز":"Open a center",
+"منصة المراكز":"Centers platform",
+"المراكز":"Centers",
+"لوحة المنصة":"Platform dashboard",
 "إضافة أدمن":"Add admin",
 "،": ",",
 "، اسحب أو استخدم الأسهم": ", drag or use the arrows",

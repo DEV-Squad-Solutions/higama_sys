@@ -15,7 +15,8 @@ const PLAT = (() => {
     return `<div class="persona"><small>داخل كـ</small><select data-plat="persona" aria-label="تبديل المستخدم التجريبي">${USERS.map((u) => `<option value="${u.id}" ${u.id === PERSONA.id ? "selected" : ""}>${esc(u.name)} · ${ROLES[u.role][1]}</option>`).join("")}</select></div>`;
   }
   function gate() {
-    return X.stateBox("err", "lock", "مفيش صلاحية للوحة الإدارة", "حسابك مستخدم عادي. لوحة الإدارة لأدمن المركز أو السوبر أدمن.", `<a class="btn" href="#/">${ic("house")}رجوع للموقع</a>`) + `<div style="max-width:360px;margin:0 auto">${personaBox()}</div>`;
+    const plat = /^#\/platform/.test(location.hash);
+    return X.stateBox("err", "lock", "مفيش صلاحية للوحة الإدارة", plat ? "لوحة المنصة للسوبر أدمن بس." : "حسابك مستخدم عادي. لوحة الإدارة لأدمن المركز أو السوبر أدمن.", `<a class="btn" href="#/">${ic("house")}رجوع للموقع</a>`) + `<div style="max-width:360px;margin:0 auto">${personaBox()}</div>`;
   }
 
   /* ───── الشركات ───── */
@@ -37,26 +38,49 @@ const PLAT = (() => {
   }
 
   /* ───── المستخدمون ───── */
-  const blankU = () => ({ name: "", email: "", role: "user", co: ROLE === "super" ? COMPANIES[0].id : CO_ID });
-  function usersView() {
-    const rows = USERS.filter((u) => ROLE === "super" || u.co === CO_ID);
+  const blankU = () => ({ name: "", email: "", role: "user", co: P.scope === "platform" ? COMPANIES[0].id : CO_ID });
+  function usersView(scope) {
+    P.scope = scope === "platform" ? "platform" : "center"; const plat = P.scope === "platform";
+    const rows = USERS.filter((u) => plat ? ROLE === "super" : u.co === CO_ID);
     const f = P.uform, e = P.uerrs;
-    const roleOpts = ROLE === "super" ? ["super", "admin", "user"] : ["admin", "user"];
+    const roleOpts = plat ? ["super", "admin", "user"] : ["admin", "user"];
     const form = f ? `<div class="card comp"><div class="row" style="justify-content:space-between"><h3>مستخدم جديد</h3><button class="btn sm ghost" data-plat="ucancel">${ic("xmark")}إلغاء</button></div>
       <div class="cgrid2">${fld("u-n", "الاسم", `<input id="u-n" class="inp" data-plat-uf="name" value="${esc(f.name)}" maxlength="50">`, e.name)}${fld("u-e", "الإيميل", `<input id="u-e" class="inp" dir="ltr" data-plat-uf="email" value="${esc(f.email)}">`, e.email)}</div>
       <div class="cgrid2">${fld("u-r", "الدور", `<select id="u-r" class="inp" data-plat-uf="role">${roleOpts.map((r) => `<option value="${r}" ${f.role === r ? "selected" : ""}>${ROLES[r][1]}</option>`).join("")}</select>`)}
-      ${ROLE === "super" && f.role !== "super" ? fld("u-c", "الشركة", `<select id="u-c" class="inp" data-plat-uf="co">${COMPANIES.map((c) => `<option value="${c.id}" ${f.co === c.id ? "selected" : ""}>${esc(c.nameEn)}</option>`).join("")}</select>`) : ""}</div>
+      ${plat && f.role !== "super" ? fld("u-c", "الشركة", `<select id="u-c" class="inp" data-plat-uf="co">${COMPANIES.map((c) => `<option value="${c.id}" ${f.co === c.id ? "selected" : ""}>${esc(c.nameEn)}</option>`).join("")}</select>`) : ""}</div>
       <div class="row"><button class="btn" data-plat="usave">${ic("floppy-disk")}إضافة</button></div></div>` : "";
     const list = rows.map((u) => `<article class="card sva-row"><div class="simgw"><span class="simg sicon" style="width:48px;height:48px;font-size:20px">${ic(ROLES[u.role][0])}</span></div><div class="sva-id"><b>${esc(u.name)}${u.id === PERSONA.id ? ` <span class="tag ok">أنت</span>` : ""}</b><div class="meta">${tag(u.role)}<span dir="ltr">${esc(u.email)}</span><span>${ic("building")} ${esc(coName(u.co))}</span>${u.sample ? `<span class="tag mute">نموذج</span>` : ""}</div></div>
       <div class="row sva-act">${u.id !== PERSONA.id ? `<button class="btn sm ghost danger-t" data-plat="udel" data-v="${u.id}" aria-label="حذف ${esc(u.name)}">${ic("trash")}</button>` : ""}</div></article>`).join("");
-    return `<div class="stack"><div class="card gtop"><div class="row" style="justify-content:space-between;width:100%"><div><h3>المستخدمون والأدوار</h3><p class="muted">${ROLE === "super" ? "كل مستخدمي المنصة. السوبر أدمن يتحكم في كل الشركات." : "مستخدمو مركزك. تقدر تضيف أدمن تاني أو مستخدم."}</p></div><button class="btn" data-plat="unew">${ic("user-plus")}مستخدم جديد</button></div></div>${form}<div class="sva-list">${list}</div></div>`;
+    return `<div class="stack"><div class="card gtop"><div class="row" style="justify-content:space-between;width:100%"><div><h3>المستخدمون والأدوار</h3><p class="muted">${plat ? "كل مستخدمي المنصة. السوبر أدمن يتحكم في كل الشركات." : "مستخدمو مركزك. تقدر تضيف أدمن تاني أو مستخدم."}</p></div><button class="btn" data-plat="unew">${ic("user-plus")}مستخدم جديد</button></div></div>${form}<div class="sva-list">${list}</div></div>`;
+  }
+
+
+  /* ───── منطقة السوبر أدمن (منفصلة عن لوحة المركز) ───── */
+  const PNAV = [["dashboard", "gauge-high", "لوحة المنصة"], ["centers", "city", "المراكز"], ["users", "users", "المستخدمون"]];
+  function platformPage(r) {
+    if (ROLE !== "super") return `<div class="wrap">${gate()}</div>`;
+    const sec = PNAV.some((n) => n[0] === r.parts[1]) ? r.parts[1] : "dashboard";
+    const admins = USERS.filter((u) => u.role === "admin").length;
+    const svcs = COMPANIES.reduce((a, c) => a + countOf(c.id, "er-services-v1"), 0);
+    const stat = (i, n, l) => `<div class="card pstat"><span class="pi">${ic(i)}</span><b>${X.num(n)}</b><span class="muted">${l}</span></div>`;
+    const recent = COMPANIES.slice().reverse().slice(0, 4).map((c) => { const o = owner(c.id); return `<article class="card co-row"><div class="co-mark">${mark(c, 44)}</div><div class="co-id"><b dir="ltr">${esc(c.nameEn)}</b><div class="meta"><span class="co-sw" style="background:${esc(c.color || "#0B7A83")}"></span><span>${ic("user-gear")} ${o ? esc(o.name) : "مفيش أدمن"}</span></div></div><div class="row co-act"><button class="btn sm" data-plat="manage" data-v="${c.id}">${ic("gear")}إدارة</button></div></article>`; }).join("");
+    const body = sec === "dashboard"
+      ? `<div class="pgrid">${stat("city", COMPANIES.length, "مركز على المنصة")}${stat("user-gear", admins, "أدمن مراكز")}${stat("users", USERS.length, "كل المستخدمين")}${stat("hand-holding-heart", svcs, "خدمة")}</div>
+         <div class="card gtop" style="margin-top:14px"><div class="row" style="justify-content:space-between;width:100%"><div><h3>أحدث المراكز</h3><p class="muted">أضف مركز جديد أو ادخل لأي مركز لإدارته.</p></div><button class="btn" data-plat="conew">${ic("plus")}إضافة مركز</button></div></div><div class="sva-list" style="margin-top:12px">${recent}</div>`
+      : sec === "centers" ? companiesView() : usersView("platform");
+    const T = { dashboard: ["لوحة المنصة", "نظرة سريعة على المراكز والمستخدمين."], centers: ["المراكز", "أضف مركز جديد بلونه وشعاره وصاحبه، وادخل أي مركز تديره."], users: ["المستخدمون والأدوار", "سوبر أدمن فوق، وأدمن لكل مركز، ومستخدمين."] }[sec];
+    return `<div class="adm plat"><aside class="adm-side"><div class="alogo"><span class="lmark plat-mark">${ic("crown")}</span><div><b>منصة المراكز</b><small>سوبر أدمن</small></div></div>
+      <nav>${PNAV.map(([k, i, l]) => `<a class="ni ${sec === k ? "on" : ""}" href="#/platform/${k}" ${sec === k ? 'aria-current="page"' : ""}>${ic(i)}<span>${l}</span></a>`).join("")}</nav>
+      <div class="plat-cos"><small>ادخل مركز</small>${COMPANIES.map((c) => `<button class="ni" data-plat="manage" data-v="${c.id}">${mark(c, 22)}<span dir="ltr">${esc(c.nameEn)}</span></button>`).join("")}</div>
+      ${personaBox()}</aside>
+    <div class="adm-main"><header class="adm-top"><div><h1>${T[0]}</h1><p class="muted">${T[1]}</p></div></header><div class="atabs ptabs" role="tablist">${PNAV.map(([k, i, l]) => `<a role="tab" href="#/platform/${k}" aria-selected="${sec === k}">${ic(i)}<span>${l}</span></a>`).join("")}</div><div class="gal-wrap">${body}</div></div></div>`;
   }
 
   function switchCo(id, hash) { localStorage.setItem("er-co", id); location.hash = hash; location.reload(); }
   function click(a, v, el) {
     switch (a) {
       case "persona": break;
-      case "conew": P.form = blankCo(); P.errs = {}; X.render(); document.querySelector(".co-form")?.scrollIntoView({ block: "center" }); break;
+      case "conew": P.form = blankCo(); P.errs = {}; if (!/^#\/platform\/centers/.test(location.hash)) { location.hash = "#/platform/centers"; } X.render(); document.querySelector(".co-form")?.scrollIntoView({ block: "center" }); break;
       case "cancel": P.form = null; P.errs = {}; X.render(); break;
       case "open": switchCo(v, "#/"); break;
       case "manage": switchCo(v, "#/admin/info"); break;
@@ -73,7 +97,7 @@ const PLAT = (() => {
         COMPANIES.push({ id, nameEn: f.nameEn.trim(), color: f.color, logo: f.logo || "" }); saveCompanies();
         USERS.push({ id: "u" + Date.now().toString(36), name: f.ownerName.trim(), email: f.ownerEmail.trim(), role: "admin", co: id }); saveUsers();
         P.form = null; X.render(); X.toast("اتضاف المركز وصاحبه. صاحب المركز يقدر يكمل بياناته"); break; }
-      case "addadmin": P.uform = Object.assign(blankU(), { role: "admin", co: v }); P.uerrs = {}; location.hash = "#/admin/users"; X.render(); break;
+      case "addadmin": P.scope = "platform"; P.uform = Object.assign(blankU(), { role: "admin", co: v }); P.uerrs = {}; location.hash = "#/platform/users"; X.render(); break;
       case "unew": P.uform = blankU(); P.uerrs = {}; X.render(); break;
       case "ucancel": P.uform = null; X.render(); break;
       case "usave": {
@@ -82,7 +106,7 @@ const PLAT = (() => {
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) e.email = "الإيميل غير صحيح"; else if (USERS.some((u) => u.email.toLowerCase() === f.email.trim().toLowerCase())) e.email = "الإيميل ده مستخدم قبل كده";
         if (ROLE !== "super" && f.role === "super") e.role = "مينفعش";
         P.uerrs = e; if (Object.keys(e).length) { X.render(); X.toast("في بيانات محتاجة تتصلح", "err"); return; }
-        USERS.push({ id: "u" + Date.now().toString(36), name: f.name.trim(), email: f.email.trim(), role: f.role, co: f.role === "super" ? "*" : ROLE === "super" ? f.co : CO_ID }); saveUsers(); P.uform = null; X.render(); X.toast("اتضاف المستخدم"); break; }
+        USERS.push({ id: "u" + Date.now().toString(36), name: f.name.trim(), email: f.email.trim(), role: f.role, co: f.role === "super" ? "*" : P.scope === "platform" ? f.co : CO_ID }); saveUsers(); P.uform = null; X.render(); X.toast("اتضاف المستخدم"); break; }
       case "udel": { const u = USERS.find((x) => x.id === v); if (u.role === "super" && USERS.filter((x) => x.role === "super").length < 2) { X.toast("لازم يفضل سوبر أدمن واحد على الأقل", "err"); return; } USERS.splice(USERS.indexOf(u), 1); saveUsers(); X.render(); X.toast("اتحذف المستخدم"); break; }
     }
   }
@@ -100,5 +124,5 @@ const PLAT = (() => {
       const rd = new FileReader(); rd.onload = () => { P.form.logo = rd.result; delete P.errs.logo; X.render(); }; rd.readAsDataURL(file);
     });
   }
-  return { init, companiesView, usersView, gate, personaBox, ROLES };
+  return { init, companiesView, usersView, platformPage, gate, personaBox, ROLES };
 })();

@@ -69,7 +69,7 @@ function shell(r, body) {
   const p = r.parts[0] || "home";
   const cur = (k) => (p === k ? 'aria-current="page"' : "");
   const flow = p === "book";
-  const admin = p === "admin";
+  const admin = p === "admin" || p === "platform";
   document.documentElement.classList.toggle("flow", flow);
   document.documentElement.classList.toggle("is-admin", admin);
   if (admin) return `<main id="app" class="page" tabindex="-1">${body}</main>${dev()}`;
@@ -331,7 +331,8 @@ function render() {
   else if (p === "consult") body = consult();
   else if (p === "gallery") body = GAL.publicPage(r);
   else if (p === "works") body = WORKS.publicPage(r);
-  else if (p === "admin") body = ADMIN.render(r);
+  else if (p === "admin") { if (r.parts[1] === "companies") { go("/platform/centers"); return; } body = ADMIN.render(r); }
+  else if (p === "platform") body = PLAT.platformPage(r);
   else if (p === "bookings") body = bookings(r);
   else body = `<div class="wrap">${stateBox("err", "circle-question", "الصفحة غير موجودة", "", `<a class="btn" href="#/">الرئيسية</a>`)}</div>`;
   const y = window.scrollY, active = document.activeElement?.dataset?.a;
