@@ -41,7 +41,8 @@ export interface Center {
   id: number; slug: string; name: string; name_ar: string | null; tagline: string | null; description: string | null;
   phone: string | null; whatsapp: string | null; email: string | null; address: string | null; city: string | null;
   lat: number | null; lng: number | null; map_url: string | null; logo_path: string | null;
-  theme: { color?: string } | null; socials: { type: string; url: string }[] | null; content: Record<string, string> | null;
+  theme: { color?: string } | null; socials: { type: string; url: string }[] | null; // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  content: Record<string, any> | null;
 }
 export interface Service {
   id: number; name: string; name_ar: string; name_en: string | null; description: string | null; description_en: string | null;
