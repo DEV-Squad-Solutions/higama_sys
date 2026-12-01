@@ -13,6 +13,8 @@ export default function Platform() {
   const [d, setD] = useState<C[] | null>(null); const [users, setUsers] = useState<{ id: number; name: string; role: string; center_name: string | null; email: string | null; phone: string | null }[]>([]);
   const [f, setF] = useState({ name: "", name_ar: "", slug: "", admin_name: "", admin_email: "", admin_phone: "", admin_password: "" }); const [e, setE] = useState(""); const [m, setM] = useState("");
   const load = useCallback(() => { api.get<C[]>("/platform/centers").then((r) => setD(r.data)).catch((x) => setE(errorText(x))); api.get("/platform/users").then((r) => setUsers(r.data.data)).catch(() => undefined); }, []);
+  const [themes, setThemes] = useState<Th[]>([]);
+  useEffect(() => { api.get<Th[]>("/platform/themes").then((r) => setThemes(r.data)).catch(() => {}); }, []);
   useEffect(() => { if (user?.role === "super_admin") load(); }, [user, load]);
   if (!ready) return null;
   if (user?.role !== "super_admin") return <Navigate to="/login" replace />;
@@ -24,8 +26,6 @@ export default function Platform() {
     setE(""); setM("");
     try { await api.delete(`/platform/centers/${c.id}`, { data: { confirm: typed.trim() } }); setM("تم حذف المركز."); load(); } catch (x) { setE(errorText(x)); }
   };
-  const [themes, setThemes] = useState<Th[]>([]);
-  useEffect(() => { api.get<Th[]>("/platform/themes").then((r) => setThemes(r.data)).catch(() => {}); }, []);
   const pick = async (c: C, t: Th) => { setE(""); try { await api.put(`/platform/centers/${c.id}`, { theme_preset: t.id }); setM(`ثيم ${c.name_ar || c.name}: ${t.name_ar}.`); load(); } catch (x) { setE(errorText(x)); } };
   const toggle = async (c: C) => { await api.put(`/platform/centers/${c.id}`, { is_active: !c.is_active }); load(); };
   return (
