@@ -5,6 +5,7 @@ import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
 import { I } from "../lib/ui";
+import { setMode, useMode } from "../lib/brand";
 import { own } from "./Public";
 
 const Empty = ({ icon, t, p }: { icon: string; t: string; p: string }) => <div className="state"><span className="ic"><I n={icon} /></span><h3>{t}</h3><p className="muted">{p}</p></div>;
@@ -113,6 +114,7 @@ export function Profile() {
         <div className="fld"><label htmlFor="p-b">نبذة عني</label><textarea id="p-b" className="inp" maxLength={600} value={f.bio} onChange={set("bio")} placeholder="اكتب نبذة قصيرة عن نفسك..." /></div>
         {user.role === "customer" ? <div className="row"><div className="fld" style={{ flex: 1 }}><label htmlFor="p-a">السن</label><input id="p-a" className="inp" inputMode="numeric" dir="ltr" value={f.age} onChange={set("age")} /></div><div className="fld" style={{ flex: 1 }}><label htmlFor="p-w">الوزن (كجم)</label><input id="p-w" className="inp" inputMode="numeric" dir="ltr" value={f.weight} onChange={set("weight")} /></div></div> : null}
         <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ</button><button className="btn ghost" type="button" onClick={async () => { await logout(); nav(link("/")); }}>تسجيل خروج</button></div></form>
+      <section className="card" style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="circle-half-stroke" /> المظهر</h2><p className="muted" style={{ marginBottom: 10 }}>يتحفظ على الجهاز ده بس.</p><ModePick /></section>
       <form className="card" id="change-password" onSubmit={changePw} style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="key" /> تغيير الباسورد</h2><p className="muted" style={{ marginBottom: 12 }}>8 حروف على الأقل فيها حروف وأرقام. هيتسجل خروجك من باقي الأجهزة.</p>
         {pwMsg ? <div className="notice ok" role="status"><I n="circle-check" /><span>{pwMsg}</span></div> : null}{pwErr ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{pwErr}</span></div> : null}
         <div className="fld"><label htmlFor="p-c">الباسورد الحالي</label><input id="p-c" type="password" className="inp" value={f.cur} onChange={set("cur")} autoComplete="current-password" /></div>
@@ -121,4 +123,10 @@ export function Profile() {
         <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit" disabled={pwBusy || !f.cur || !f.pw || !f.pw2}>{pwBusy ? "جارٍ الحفظ..." : "حفظ الباسورد"}</button></div></form>
     </div>
   );
+}
+
+function ModePick() {
+  const [m] = useMode();
+  const opts: [typeof m, string][] = [["auto", "تلقائي (حسب الموبايل)"], ["light", "نهاري"], ["dark", "ليلي"]];
+  return <div className="seg" role="radiogroup" aria-label="المظهر">{opts.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={m === v} onClick={() => setMode(v)}>{l}</button>)}</div>;
 }

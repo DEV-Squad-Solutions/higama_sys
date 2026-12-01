@@ -22,6 +22,10 @@ class Center extends Model
     {
         $out = $this->only(['id', 'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp',
             'email', 'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content']);
+        // A chosen preset is expanded into its colors so the browser needs no list of its own.
+        if ($t = \App\Support\Themes::find($out['theme']['preset'] ?? null)) {
+            $out['theme'] = ['preset' => $t['id'], 'color' => $t['primary'], 'bg' => $t['bg'], 'navy' => $t['navy']];
+        }
         // The home page photo: the stored path is turned into a link the browser can open.
         if (! empty($out['content']['hero_image'])) {
             $out['content']['hero_image_url'] = \Illuminate\Support\Facades\Storage::disk('public')->url($out['content']['hero_image']);
