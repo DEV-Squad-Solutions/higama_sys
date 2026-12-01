@@ -23,7 +23,7 @@ class StagingSeeder extends Seeder
         $center->update(['name' => 'Elsharawy Recovery (Staging)', 'whatsapp' => '01000000000', 'phone' => '01000000000', 'tagline' => 'نسخة تجريبية للمعاينة']);
 
         foreach (range(0, 6) as $d) {
-            WorkSchedule::create(['day_of_week' => $d, 'start_time' => '10:00', 'end_time' => '20:00', 'slot_duration' => 60, 'is_active' => $d !== 5]);
+            WorkSchedule::updateOrCreate(['day_of_week' => $d], ['start_time' => '10:00', 'end_time' => '20:00', 'slot_duration' => 60, 'is_active' => $d !== 5]);
         }
         foreach ([['Cupping', 'جلسة حجامة', 60, 300], ['Therapeutic Massage', 'مساج علاجي', 60, 400], ['Sports Recovery', 'تأهيل رياضي', 60, 500]] as [$n, $ar, $m, $p]) {
             TherapySession::create(['name' => $n, 'name_ar' => $ar, 'duration_minutes' => $m, 'price' => $p, 'is_active' => true]);
