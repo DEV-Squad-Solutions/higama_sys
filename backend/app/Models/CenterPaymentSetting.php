@@ -20,7 +20,8 @@ class CenterPaymentSetting extends Model
 
     public static function forCenter(int $centerId): self
     {
-        return static::firstOrCreate(['center_id' => $centerId]);
+        $row = static::firstOrCreate(['center_id' => $centerId]);
+        return $row->wasRecentlyCreated ? $row->refresh() : $row;   // load the column defaults of a new row
     }
 
     public function hasKeys(): bool
@@ -42,7 +43,7 @@ class CenterPaymentSetting extends Model
             'pay_at_center' => $this->pay_at_center, 'card_enabled' => $this->card_enabled, 'wallet_enabled' => $this->wallet_enabled,
             'instapay_enabled' => $this->instapay_enabled, 'mode' => $this->mode, 'payout_note' => $this->payout_note,
             'merchant_id_saved' => filled($this->merchant_id), 'api_key_saved' => filled($this->api_key), 'secret_key_saved' => filled($this->secret_key),
-            'online_ready' => $this->hasKeys(),
+            'online_ready' => $this->hasKeys(), 'refund_fee_percent' => (int) $this->refund_fee_percent,
         ];
     }
 }

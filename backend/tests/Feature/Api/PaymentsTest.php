@@ -46,6 +46,7 @@ class PaymentsTest extends ApiTestCase
     public function test_keys_are_write_only_and_online_needs_keys(): void
     {
         $this->actAdmin();
+        $this->getJson('/api/admin/payments')->assertOk()->assertJsonPath('pay_at_center', true)->assertJsonPath('card_enabled', false)->assertJsonPath('mode', 'test');
         $this->putJson('/api/admin/payments', ['card_enabled' => true])->assertStatus(422)->assertJsonPath('error', 'KEYS_REQUIRED');
         $this->enableOnline(['payout_note' => 'بنك مصر']);
         $this->asAdminAgain();
@@ -69,7 +70,7 @@ class PaymentsTest extends ApiTestCase
 
     public function test_public_options_show_only_enabled_methods_and_no_keys(): void
     {
-        $this->getJson('/api/payments/options')->assertOk()->assertExactJson(['pay_at_center' => true, 'online' => [], 'currency' => 'EGP']);
+        $this->getJson('/api/payments/options')->assertOk()->assertExactJson(['pay_at_center' => true, 'online' => [], 'currency' => 'EGP', 'refund_fee_percent' => 10]);
         $this->enableOnline(['wallet_enabled' => false]);
         $res = $this->getJson('/api/payments/options')->assertOk();
         $this->assertSame(['card', 'instapay'], $res->json('online'));
@@ -164,6 +165,44 @@ class PaymentsTest extends ApiTestCase
         $this->putJson('/api/admin/payments', ['pay_at_center' => false])->assertOk();
         $this->app['auth']->forgetGuards();
         $this->postJson('/api/bookings/guest', $this->body($s->id, ['payment_method' => 'center', 'guest_name' => 'Ali', 'guest_phone' => '01012345678']))->assertStatus(422)->assertJsonPath('error', 'ONLINE_ONLY');
+    }
+
+    public function test_checkout_returns_to_our_own_site_only(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy(['price' => 300]);
+        $this->enableOnline();
+        $front = rtrim(config('app.frontend_url'), '/');
+        $g = ['guest_name' => 'Ali', 'guest_phone' => '01012345678', 'payment_method' => 'online', 'payment_channel' => 'card'];
+        $ok = $this->postJson('/api/bookings/guest', $this->body($s->id, $g + ['return_base' => $front . '/c/x']))->assertCreated();
+        $this->assertStringStartsWith($front . '/c/x/pay/stub', $ok->json('payment_url'));
+        $evil = $this->postJson('/api/bookings/guest', $this->body($s->id, ['appointment_start' => '12:00', 'return_base' => 'https://evil.example'] + $g))->assertCreated();
+        $this->assertStringStartsWith($front, $evil->json('payment_url'));
+        $this->assertStringNotContainsString('evil', $evil->json('payment_url'));
+    }
+
+    public function test_cancelling_a_paid_booking_creates_a_refund_minus_the_center_fee(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy(['price' => 300]);
+        $this->enableOnline();
+        $r = $this->postJson('/api/bookings/guest', $this->body($s->id, ['guest_name' => 'Ali', 'guest_phone' => '01012345678', 'payment_method' => 'online', 'payment_channel' => 'card']))->assertCreated();
+        $b = Booking::withoutGlobalScopes()->find($r->json('id'));
+        $this->postJson("/api/payments/stub/{$b->id}/pay", ['s' => $b->payment_session])->assertOk();
+        $this->asAdminAgain();
+        $this->putJson('/api/admin/payments', ['refund_fee_percent' => 20])->assertOk()->assertJsonPath('refund_fee_percent', 20);
+        $this->putJson('/api/admin/payments', ['refund_fee_percent' => 101])->assertStatus(422);
+        $this->putJson("/api/bookings/{$b->id}", ['status' => 'cancelled'])->assertOk();
+        $b->refresh();
+        $this->assertSame('due', $b->refund_status);
+        $this->assertEquals(240.0, (float) $b->refund_amount);          // 300 minus 20%
+        $this->postJson("/api/admin/bookings/{$b->id}/refund-done")->assertOk();
+        $this->assertSame('refunded', $b->fresh()->refund_status);
+        $this->postJson("/api/admin/bookings/{$b->id}/refund-done")->assertStatus(422);
+        // pay-at-center and unpaid cancellations never create a refund
+        $c = $this->booking($this->makeUser('customer'), $s);
+        $c->update(['status' => 'cancelled']);
+        $this->assertSame('none', $c->fresh()->refund_status);
     }
 
     public function test_each_center_uses_its_own_keys(): void

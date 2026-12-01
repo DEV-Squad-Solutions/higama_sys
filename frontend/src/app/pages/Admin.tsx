@@ -10,7 +10,7 @@ import { own } from "./Public";
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "admin"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
   ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
-  ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
+  ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
 const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
 
@@ -30,7 +30,7 @@ async function upload(file: File): Promise<string> {
 }
 
 function Bookings() {
-  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>("/bookings");
+  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>("/bookings");
   const [e2, setE] = useState("");
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />;
@@ -38,6 +38,8 @@ function Bookings() {
   return (<div className="bk"><Msg err={e2} />{!d.data.length ? <div className="state"><h3>مفيش حجوزات لسه</h3></div> : d.data.map((b) => (
     <article className="card bk" key={b.id}><div className="h"><h3>{b.user?.name || b.guest_name}</h3><span className="tag mute">{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · {fmtTime(b.appointment_start.slice(0, 5))}</span><span dir="ltr">{b.user?.phone || b.guest_phone}</span><span dir="ltr">{b.booking_ref}</span></div>
+      {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {money(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
+      {b.refund_status === "due" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>استرداد مستحق للعميل: {money(Number(b.refund_amount))} <button className="btn sm" onClick={async () => { try { await api.post(`/admin/bookings/${b.id}/refund-done`); load(); } catch (x) { setE(errorText(x)); } }}>تم الاسترداد</button></span></div> : b.refund_status === "refunded" ? <p className="muted" style={{ fontSize: 14 }}>تم استرداد {money(Number(b.refund_amount))}</p> : null}
       <div className="act">{b.status === "pending" ? <button className="btn sm" onClick={() => set(b.id, "confirmed")}>تأكيد</button> : null}{b.status === "confirmed" ? <button className="btn sm" onClick={() => set(b.id, "completed")}>تمت الجلسة</button> : null}
         {["pending", "confirmed"].includes(b.status) ? <button className="btn sm ghost" onClick={() => set(b.id, "cancelled")}>إلغاء</button> : null}</div></article>))}</div>);
 }
@@ -117,6 +119,41 @@ function Gallery() {
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف الصورة؟")) { await api.delete(`/admin/gallery/${g.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
 
+interface PaySet { pay_at_center: boolean; card_enabled: boolean; wallet_enabled: boolean; instapay_enabled: boolean; mode: string; payout_note: string | null; refund_fee_percent: number; merchant_id_saved: boolean; api_key_saved: boolean; secret_key_saved: boolean; online_ready: boolean }
+function Payments() {
+  const { d, err, load } = useLoad<PaySet>("/admin/payments");
+  const [f, setF] = useState<PaySet | null>(null); const [k, setK] = useState({ merchant_id: "", api_key: "", secret_key: "" });
+  const [ok, setOk] = useState(""); const [e2, setE2] = useState("");
+  useEffect(() => { if (d) setF(d); }, [d]);
+  if (!f) return <Msg err={err} />;
+  const tog = (key: keyof PaySet, label: string, hint?: string) => (
+    <button type="button" className="sw ok" role="switch" aria-checked={!!f[key]} onClick={() => setF({ ...f, [key]: !f[key] })}><span><b>{label}</b>{hint ? <><br /><span className="muted" style={{ fontSize: 14 }}>{hint}</span></> : null}</span><span className="knob" /></button>);
+  const save = async () => {
+    setOk(""); setE2("");
+    try { await api.put("/admin/payments", { pay_at_center: f.pay_at_center, card_enabled: f.card_enabled, wallet_enabled: f.wallet_enabled, instapay_enabled: f.instapay_enabled, mode: f.mode, payout_note: f.payout_note || null, refund_fee_percent: Number(f.refund_fee_percent) || 0, ...k }); setK({ merchant_id: "", api_key: "", secret_key: "" }); setOk("تم حفظ إعدادات الدفع."); load(); }
+    catch (x) { setE2(errorText(x)); }
+  };
+  const saved = (b: boolean) => (b ? "محفوظ (اكتب قيمة جديدة لتغييره)" : "لسه مش مدخل");
+  return (
+    <div className="card"><h2 style={{ marginTop: 0 }}>طرق الدفع</h2>
+      <Msg ok={ok} err={e2} />
+      {tog("pay_at_center", "الدفع في المركز", "العميل يدفع وقت الجلسة.")}
+      {tog("card_enabled", "كروت (فيزا / ماستركارد)")}
+      {tog("wallet_enabled", "محافظ الموبايل (فودافون كاش وغيرها)")}
+      {tog("instapay_enabled", "إنستا باي")}
+      <h3>حساب كاشير بتاعك</h3>
+      <p className="muted" style={{ fontSize: 14 }}>الفلوس بتروح مباشرة على حسابك في كاشير، والتحويل لبنكك أو كارتك بتظبطه من لوحة كاشير. المفاتيح بتتخزن مشفّرة ومش بتظهر تاني.</p>
+      <Fld id="k-m" label={`Merchant ID: ${saved(f.merchant_id_saved)}`} v={k.merchant_id} set={(v) => setK({ ...k, merchant_id: v })} dir="ltr" autoComplete="off" />
+      <Fld id="k-a" label={`Payment API Key: ${saved(f.api_key_saved)}`} v={k.api_key} set={(v) => setK({ ...k, api_key: v })} type="password" dir="ltr" autoComplete="new-password" />
+      <Fld id="k-s" label={`Secret Key: ${saved(f.secret_key_saved)}`} v={k.secret_key} set={(v) => setK({ ...k, secret_key: v })} type="password" dir="ltr" autoComplete="new-password" />
+      <div className="fld"><span className="flbl">وضع كاشير</span><div className="seg" role="radiogroup">{[["test", "تجريبي"], ["live", "حقيقي"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.mode === v} onClick={() => setF({ ...f, mode: v })}>{l}</button>)}</div></div>
+      <Fld id="k-r" label="خصم الاسترداد لو الحجز المدفوع اتلغى (%)" v={String(f.refund_fee_percent)} set={(v) => setF({ ...f, refund_fee_percent: Math.min(100, Math.max(0, Number(v.replace(/\D/g, "")) || 0)) })} inputMode="numeric" dir="ltr" />
+      <Fld id="k-n" label="ملاحظة عن مكان استلام الفلوس (للعرض فقط)" v={f.payout_note || ""} set={(v) => setF({ ...f, payout_note: v })} maxLength={500} />
+      <p className="muted" style={{ fontSize: 14 }}>رابط الإشعارات (Webhook) اللي تحطه في لوحة كاشير: <b dir="ltr">{location.origin}/v2/api/payments/kashier/webhook</b></p>
+      <button className="btn" onClick={save}><I n="check" /> حفظ</button></div>
+  );
+}
+
 const PERMS: [string, string][] = [["services", "الخدمات"], ["works", "الأعمال"], ["gallery", "المعرض"], ["settings", "بيانات المركز"], ["users", "المستخدمين"]];
 function Staff() {
   const { d, err, load } = useLoad<{ id: number; name: string; email: string | null; phone: string | null; perms: string[] }[]>("/admin/staff");
@@ -138,7 +175,7 @@ function Consults() {
     {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : <><textarea className="inp" placeholder="الرد" value={r[c.id] || ""} onChange={(x) => setR({ ...r, [c.id]: x.target.value })} /><button className="btn sm" disabled={!r[c.id]} onClick={async () => { await api.put(`/consultations/${c.id}`, { doctor_reply: r[c.id] }); load(); }}>إرسال الرد</button></>}</article>)}</div>);
 }
 
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, staff: Staff, consults: Consults };
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, payments: Payments, staff: Staff, consults: Consults };
 
 export default function Admin() {
   const { user, ready } = useAuth();

@@ -23,7 +23,7 @@ class PaymentController extends Controller
     {
         $s = CenterPaymentSetting::forCenter($this->center()->id);
         $ch = $s->onlineChannels();
-        return response()->json(['pay_at_center' => $s->pay_at_center || ! $ch, 'online' => $ch, 'currency' => config('payments.currency')]);
+        return response()->json(['pay_at_center' => $s->pay_at_center || ! $ch, 'online' => $ch, 'currency' => config('payments.currency'), 'refund_fee_percent' => (int) $s->refund_fee_percent]);
     }
 
     // ---- center admin -------------------------------------------------
@@ -37,7 +37,7 @@ class PaymentController extends Controller
         $d = $request->validate([
             'pay_at_center' => 'sometimes|boolean', 'card_enabled' => 'sometimes|boolean', 'wallet_enabled' => 'sometimes|boolean',
             'instapay_enabled' => 'sometimes|boolean', 'mode' => 'sometimes|in:test,live', 'payout_note' => 'nullable|string|max:500',
-            'merchant_id' => 'nullable|string|max:120', 'api_key' => 'nullable|string|max:500', 'secret_key' => 'nullable|string|max:500',
+            'refund_fee_percent' => 'sometimes|integer|min:0|max:100', 'merchant_id' => 'nullable|string|max:120', 'api_key' => 'nullable|string|max:500', 'secret_key' => 'nullable|string|max:500',
         ]);
         $s = CenterPaymentSetting::forCenter($this->center()->id);
         // Blank key field = keep the saved key. Keys are write-only.
@@ -54,6 +54,14 @@ class PaymentController extends Controller
         }
         $s->save();
         return response()->json($s->toAdmin());
+    }
+
+    /** The owner marks a refund as paid after sending it from the Kashier dashboard. */
+    public function refundDone(Booking $booking)
+    {
+        abort_unless($booking->refund_status === 'due', 422, 'مفيش استرداد مستحق على الحجز ده.');
+        $booking->forceFill(['refund_status' => 'refunded'])->save();
+        return response()->json(['ok' => true, 'refund_status' => 'refunded']);
     }
 
     // ---- Kashier -> us ------------------------------------------------

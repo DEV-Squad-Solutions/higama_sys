@@ -36,6 +36,9 @@ export default function Booking() {
   const [conditions, setConditions] = useState<string[]>([]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [popts, setPopts] = useState<{ pay_at_center: boolean; online: string[]; refund_fee_percent?: number }>({ pay_at_center: true, online: [] });
+  const [pay, setPay] = useState<string>("center");
+  useEffect(() => { api.get("/payments/options").then((r) => { setPopts(r.data); setPay(r.data.pay_at_center ? "center" : r.data.online[0] || "center"); }).catch(() => {}); }, []);
   const s: Service | undefined = list?.find((x) => x.id === sid);
 
   useEffect(() => {
@@ -60,9 +63,11 @@ export default function Booking() {
         therapy_session_id: s.id, appointment_date: date, appointment_start: time,
         gender: f.gender === "m" ? "male" : "female", blood_thinner: f.thinner,
         complaints, conditions: conditions.length ? conditions : ["لا يوجد"], goals: complaints.length ? complaints : ["عام"],
+        payment_method: pay === "center" ? "center" : "online", return_base: pay === "center" ? undefined : location.origin + link("/").replace(/\/$/, ""), payment_channel: pay === "center" ? undefined : pay,
         pain_level: f.pain || undefined, injury_location: f.place || undefined, notes: f.notes || undefined,
       });
       if (r.data.guest_token) saveGuestToken(r.data.guest_token);
+      if (r.data.payment_url) { window.location.href = r.data.payment_url; return; }
       nav(link("/book/done"), { state: { b: r.data, s }, replace: true });
     } catch (x) { setErrs({ form: errorText(x) }); window.scrollTo({ top: 0, behavior: "smooth" }); }
     finally { setBusy(false); }
@@ -120,8 +125,12 @@ export default function Booking() {
         <div className="fld"><span className="flbl">مستوى الألم</span><div className="seg" role="radiogroup">{[["خفيف", "خفيف"], ["متوسط", "متوسط"], ["شديد", "شديد"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.pain === v} onClick={() => setF({ ...f, pain: v })}>{l}</button>)}</div></div>
         <div className="fld"><label htmlFor="b-pl">مكان الألم</label><input id="b-pl" className="inp" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} placeholder="مثال: أسفل الظهر" /></div>
         <div className="fld"><label htmlFor="b-nt">ملاحظات</label><textarea id="b-nt" className="inp" value={f.notes} maxLength={500} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="أي معلومة تحب نعرفها..." /></div></div></details>
+      {popts.online.length ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">طريقة الدفع</span>
+        <div className="chips" role="radiogroup">{[...(popts.pay_at_center ? [["center", "الدفع في المركز"]] : []), ...popts.online.map((c) => [c, { card: "كارت", wallet: "محفظة موبايل", instapay: "إنستا باي" }[c] || c])].map(([v, l]) =>
+          <button key={v} type="button" role="radio" className="cb" aria-checked={pay === v} aria-pressed={pay === v} onClick={() => setPay(v)}>{l}</button>)}</div>
+        {pay !== "center" ? <p className="muted" style={{ fontSize: 14 }}>هتتحول لصفحة الدفع الآمنة لدفع {money(s.price)} كاملة، والحجز بيتأكد بعد الدفع. لو اتلغى بعد الدفع بيتم رد المبلغ بعد خصم {popts.refund_fee_percent ?? 10}%.</p> : null}</div> : null}
       <div style={{ height: 100 }} />
       <div className="sticky-act"><div className="in"><div className="sum"><span className="muted">الإجمالي</span><b>{money(s.price)}</b></div>
-        <button className="btn" disabled={busy} onClick={submit}>{busy ? "جارٍ الحجز..." : <>تأكيد الحجز <I n="check" /></>}</button></div></div></div>
+        <button className="btn" disabled={busy} onClick={submit}>{busy ? "جارٍ الحجز..." : pay === "center" ? <>تأكيد الحجز <I n="check" /></> : <>ادفع وأكّد <I n="lock" /></>}</button></div></div></div>
   );
 }

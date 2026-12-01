@@ -123,6 +123,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::middleware('can:admin')->group(function () {
+        Route::post('/admin/bookings/{booking}/refund-done', [\App\Http\Controllers\Api\PaymentController::class, 'refundDone']);
         Route::get('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'show']);
         Route::put('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'update']);
         Route::get('/admin/center', [CenterController::class, 'mine']);

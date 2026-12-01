@@ -9,6 +9,7 @@ import { About, Gallery, Profile, Works } from "./pages/Content";
 import Admin from "./pages/Admin";
 import Platform from "./pages/Platform";
 import Booking from "./pages/Booking";
+import { PayStub } from "./pages/Pay";
 import { Bookings, Done } from "./pages/Bookings";
 
 
@@ -30,6 +31,7 @@ function Pages() {
         <Route path="works" element={<Works />} />
         <Route path="about" element={<About />} />
         <Route path="book" element={<Booking />} />
+        <Route path="pay/stub" element={<PayStub />} />
         <Route path="book/done" element={<Done />} />
         <Route path="admin" element={<Admin />} />
         <Route path="admin/:tab" element={<Admin />} />

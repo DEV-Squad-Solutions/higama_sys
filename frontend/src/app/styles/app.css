@@ -146,6 +146,9 @@ textarea.inp{min-height:96px;resize:vertical}
 .sw[aria-checked="true"]{border-color:var(--warn)}
 .sw[aria-checked="true"] .knob{background:var(--warn)}
 .sw[aria-checked="true"] .knob:after{inset-inline-start:23px}
+.sw.ok[aria-checked="true"]{border-color:var(--accent)}
+.sw.ok[aria-checked="true"] .knob{background:var(--accent)}
+.sw.ok{margin-bottom:8px}
 details.more{margin-top:22px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
 details.more summary{min-height:var(--tap);display:flex;align-items:center;gap:10px;padding:0 16px;font-weight:700;cursor:pointer;list-style:none}
 details.more summary::-webkit-details-marker{display:none}

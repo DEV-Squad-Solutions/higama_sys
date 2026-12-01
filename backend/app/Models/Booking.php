@@ -35,6 +35,14 @@ class Booking extends Model
 
     protected static function booted(): void
     {
+        // A paid booking that gets cancelled (by the customer or the admin) creates a refund due, minus the center's fee.
+        static::saving(function ($b) {
+            if ($b->isDirty('status') && $b->status === 'cancelled' && $b->payment_status === 'paid' && ($b->refund_status ?? 'none') === 'none') {
+                $fee = (int) (CenterPaymentSetting::where('center_id', $b->center_id)->value('refund_fee_percent') ?? 10);
+                $b->refund_amount = round((float) $b->payment_amount * (100 - $fee) / 100, 2);
+                $b->refund_status = 'due';
+            }
+        });
         static::creating(function ($b) {
             $b->booking_ref = 'CS-' . strtoupper(\Illuminate\Support\Str::random(6));
         });

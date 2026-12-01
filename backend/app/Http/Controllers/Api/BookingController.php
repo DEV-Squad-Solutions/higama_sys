@@ -82,6 +82,7 @@ $request->merge([
         'rehab_timing'       => 'nullable|in:before,after',
         'blood_thinner'      => 'required|boolean',
         'payment_method'     => 'nullable|in:center,online',
+        'return_base'        => 'nullable|string|max:300',
         'payment_channel'    => 'nullable|required_if:payment_method,online|in:card,wallet,instapay',
     ], [
         'therapy_session_id.required' => 'جلسة العلاج مطلوبة.',
@@ -111,7 +112,8 @@ $request->merge([
     $session = \App\Models\TherapySession::findOrFail($data['therapy_session_id']);
     $online = ($data['payment_method'] ?? 'center') === 'online';
     $channel = $data['payment_channel'] ?? null;
-    unset($data['payment_method'], $data['payment_channel']);
+    $returnBase = $data['return_base'] ?? null;
+    unset($data['payment_method'], $data['payment_channel'], $data['return_base']);
     $pay = null;
     if ($online) {
         $center = app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default();
@@ -186,6 +188,10 @@ $request->merge([
     $extra = [];
     if ($online) {
         $front = rtrim(config('app.frontend_url'), '/') . ($center->slug ? '/c/' . rawurlencode($center->slug) : '');
+        // Send the customer back to the page they came from (guest tokens are kept per page base). Only our own site is accepted.
+        if ($returnBase && str_starts_with($returnBase, rtrim(config('app.frontend_url'), '/')) && ! str_contains($returnBase, '@')) {
+            $front = rtrim($returnBase, '/');
+        }
         try {
             $extra['payment_url'] = app(\App\Services\KashierGateway::class)->createCheckout($booking, $pay, $channel, $front . '/bookings', $front);
         } catch (\Throwable $e) {
