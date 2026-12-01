@@ -22,9 +22,10 @@ class SlotController extends Controller
         $request->validate([
             'date' => 'required|date|after_or_equal:today',
             'specialist_id' => 'nullable|integer',
+            'therapy_session_id' => 'nullable|integer',
         ]);
 
-        $slots = $this->scheduleService->forSpecialist($this->specialist($request))->getSlotsForDate($request->date);
+        $slots = $this->scheduleService->forSpecialist($this->specialist($request))->forDuration($this->duration($request))->getSlotsForDate($request->date);
 
         return response()->json([
             'date'      => $request->date,
@@ -45,9 +46,10 @@ class SlotController extends Controller
             'dates'   => 'required|array|min:1|max:31',
             'dates.*' => 'date|after_or_equal:today',
             'specialist_id' => 'nullable|integer',
+            'therapy_session_id' => 'nullable|integer',
         ]);
 
-        $data = $this->scheduleService->forSpecialist($this->specialist($request))->getSlotsForDates($request->dates);
+        $data = $this->scheduleService->forSpecialist($this->specialist($request))->forDuration($this->duration($request))->getSlotsForDates($request->dates);
 
         return response()->json($data);
     }
@@ -58,5 +60,12 @@ class SlotController extends Controller
         $ids = \App\Models\Specialist::active()->pluck('id');
         if ($request->filled('specialist_id') && $ids->contains((int) $request->specialist_id)) return (int) $request->specialist_id;
         return null;
+    }
+
+    /** Length of the service being booked (minutes), from this center's own services only. */
+    private function duration(Request $request): ?int
+    {
+        if (! $request->filled('therapy_session_id')) return null;
+        return \App\Models\TherapySession::whereKey((int) $request->therapy_session_id)->value('duration_minutes') ?: null;
     }
 }
