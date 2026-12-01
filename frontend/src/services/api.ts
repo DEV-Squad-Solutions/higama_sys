@@ -30,8 +30,6 @@ export const authService = {
   me: (): Promise<AxiosResponse<User>> => api.get("/me"),
   updateProfile: (data: Partial<User>): Promise<AxiosResponse<User>> =>
     api.put("/me", data),
-  changePassword: (data: { current_password: string; password: string; password_confirmation: string }): Promise<AxiosResponse<{ message: string }>> =>
-    api.post("/me/password", data),
   nextSession: async () => {
     const res = await api.get("/me/next-session");
     return res.data.booking;
