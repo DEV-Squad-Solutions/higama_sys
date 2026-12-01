@@ -8,11 +8,11 @@ import { fmtDate, fmtTime } from "./Booking";
 import { own } from "./Public";
 
 const TABS: [string, string, string, string | null][] = [
-  ["bookings", "الحجوزات", "clipboard-list", "admin"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
+  ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
   ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
   ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
-const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
+const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
 
 function useLoad<T>(path: string) {
   const [d, setD] = useState<T | null>(null); const [err, setErr] = useState("");
@@ -119,10 +119,29 @@ function Gallery() {
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف الصورة؟")) { await api.delete(`/admin/gallery/${g.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
 
-interface Spec { id: number; name: string; title: string | null; bio: string | null; photo_url: string | null; is_active: boolean }
+interface Spec { id: number; name: string; title: string | null; bio: string | null; photo_url: string | null; is_active: boolean; hours: Record<string, { start: string; end: string }> | null; has_login?: boolean }
+const DAYN = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+function Hours({ sp, done }: { sp: Spec; done: () => void }) {
+  const [h, setH] = useState<Record<string, { start: string; end: string }>>(sp.hours || {}); const [e, setE] = useState("");
+  const save = async () => { setE(""); try { await api.put(`/admin/specialists/${sp.id}`, { hours: h }); done(); } catch (x) { setE(errorText(x)); } };
+  return (<div style={{ width: "100%" }}><Msg err={e} />
+    <p className="muted" style={{ fontSize: 14, margin: "4px 0" }}>العميل مش بيقدر يحجز مع المتخصص غير في الأيام والساعات اللي تحددها هنا (جوه مواعيد المركز).</p>
+    {DAYN.map((n, i) => { const v = h[String(i)]; return (<div key={i} style={{ display: "flex", gap: 8, alignItems: "center", margin: "6px 0" }}>
+      <label style={{ width: 84, display: "flex", gap: 6, flex: "none" }}><input type="checkbox" checked={!!v} onChange={(x) => { const c = { ...h }; if (x.target.checked) c[String(i)] = { start: "10:00", end: "18:00" }; else delete c[String(i)]; setH(c); }} />{n}</label>
+      {v ? <><input type="time" className="inp" style={{ width: 112, minWidth: 0, padding: "8px 6px" }} aria-label={`من ${n}`} value={v.start} onChange={(x) => setH({ ...h, [i]: { ...v, start: x.target.value } })} /><input type="time" className="inp" style={{ width: 112, minWidth: 0, padding: "8px 6px" }} aria-label={`إلى ${n}`} value={v.end} onChange={(x) => setH({ ...h, [i]: { ...v, end: x.target.value } })} /></> : <span className="muted">إجازة</span>}</div>); })}
+    <button className="btn sm" onClick={save}>حفظ المواعيد</button></div>);
+}
+function Account({ sp, done }: { sp: Spec; done: () => void }) {
+  const { user } = useAuth();
+  const [id, setId] = useState(""); const [pw, setPw] = useState(""); const [e, setE] = useState("");
+  const save = async () => { setE(""); try { await api.post(`/admin/specialists/${sp.id}/account`, { ...(id.includes("@") ? { email: id.trim() } : { phone: id.trim() }), password: pw }); done(); } catch (x) { setE(errorText(x)); } };
+  return (<div style={{ width: "100%" }}><Msg err={e} /><p className="muted" style={{ fontSize: 14, margin: "4px 0" }}>{sp.has_login ? "له حساب دخول. اكتب بيانات جديدة لتغيير الدخول أو كلمة السر." : "حساب دخول للدكتور: يشوف الحجوزات ويضيف ويلغي زي الأدمن (من غير باقي الإعدادات)."}</p>
+    <Fld id={`ac-i-${sp.id}`} label="الموبايل أو الإيميل" v={id} set={setId} maxLength={120} /><Fld id={`ac-p-${sp.id}`} label="كلمة السر (٨ حروف على الأقل، حرف كبير وصغير ورقم)" v={pw} set={setPw} maxLength={128} />
+    {user?.role === "admin" && !sp.has_login ? <button className="btn sm sec" style={{ marginInlineEnd: 8 }} onClick={async () => { try { await api.post(`/admin/specialists/${sp.id}/account`, { self: true }); done(); } catch (x) { setE(errorText(x)); } }}>أنا المتخصص (أدمن المركز)</button> : null}<button className="btn sm" disabled={id.trim().length < 5 || pw.length < 8} onClick={save}>{sp.has_login ? "تحديث الحساب" : "إنشاء الحساب"}</button></div>);
+}
 function Specialists() {
   const { d, err, load } = useLoad<Spec[]>("/admin/specialists");
-  const [f, setF] = useState({ name: "", title: "", bio: "" }); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
+  const [open, setOpen] = useState<number | null>(null); const [acc, setAcc] = useState<number | null>(null); const [f, setF] = useState({ name: "", title: "", bio: "" }); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
   const add = async () => { setE(""); try { await api.post("/admin/specialists", { name: f.name.trim(), title: f.title.trim() || null, bio: f.bio.trim() || null, photo_path: file ? await upload(file) : null }); setF({ name: "", title: "", bio: "" }); setFile(null); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   return (<div className="bk"><div className="card"><h2 style={{ marginTop: 0 }}>المتخصصين / الدكاترة</h2>
@@ -131,11 +150,13 @@ function Specialists() {
     <Fld id="sp-b" label="نبذة (اختياري)" v={f.bio} set={(v) => setF({ ...f, bio: v })} maxLength={600} />
     <div className="fld"><input type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} aria-label="صورة" /></div>
     <button className="btn" disabled={f.name.trim().length < 2} onClick={add}><I n="plus" />إضافة</button></div>
-    {d.map((s) => <article className="card" key={s.id} style={{ display: "flex", gap: 12, alignItems: "center", opacity: s.is_active ? 1 : 0.6 }}>
+    {d.map((s) => <article className="card" key={s.id} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", opacity: s.is_active ? 1 : 0.6 }}>
       {own(s.photo_url) ? <img className="simg" src={own(s.photo_url)!} width={48} height={48} alt="" /> : <span className="avatar">{s.name.slice(0, 1)}</span>}
-      <span style={{ flex: 1 }}><b>{s.name}</b>{s.title ? <><br /><small className="muted">{s.title}</small></> : null}{!s.is_active ? <><br /><small className="muted">موقوف</small></> : null}</span>
+      <span style={{ flex: 1 }}><b>{s.name}</b>{s.title ? <><br /><small className="muted">{s.title}</small></> : null}{!s.is_active ? <><br /><small className="muted">موقوف</small></> : null}{!s.hours ? <><br /><small style={{ color: "var(--danger,#b3261e)" }}>مفيش مواعيد: مش بيظهر للعملاء</small></> : null}</span>
       <button className="btn sm sec" onClick={async () => { try { await api.put(`/admin/specialists/${s.id}`, { is_active: !s.is_active }); load(); } catch (x) { setE(errorText(x)); } }}>{s.is_active ? "إيقاف" : "تفعيل"}</button>
-      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف المتخصص؟")) { try { await api.delete(`/admin/specialists/${s.id}`); load(); } catch (x) { setE(errorText(x)); } } }}><I n="trash" /></button></article>)}</div>);
+      <button className="btn sm sec" onClick={() => setOpen(open === s.id ? null : s.id)}><I n="clock" />المواعيد</button>
+      <button className="btn sm sec" onClick={() => setAcc(acc === s.id ? null : s.id)}><I n="key" />{s.has_login ? "الدخول ✓" : "حساب دخول"}</button>
+      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف المتخصص؟")) { try { await api.delete(`/admin/specialists/${s.id}`); load(); } catch (x) { setE(errorText(x)); } } }}><I n="trash" /></button>{acc === s.id ? <Account sp={s} done={() => { setAcc(null); load(); }} /> : null}{open === s.id ? <Hours sp={s} done={() => { setOpen(null); load(); }} /> : null}</article>)}</div>);
 }
 
 interface PaySet { pay_at_center: boolean; card_enabled: boolean; wallet_enabled: boolean; instapay_enabled: boolean; mode: string; payout_note: string | null; refund_fee_percent: number; merchant_id_saved: boolean; api_key_saved: boolean; secret_key_saved: boolean; online_ready: boolean }
@@ -201,7 +222,7 @@ export default function Admin() {
   const { link } = useCenter();
   const { tab } = useParams();
   if (!ready) return null;
-  if (!user || !(user.role === "admin" || user.role === "staff")) return <Navigate to={link("/login")} replace />;
+  if (!user || !(user.role === "admin" || user.role === "staff" || user.role === "specialist")) return <Navigate to={link("/login")} replace />;
   const mine = TABS.filter((t) => can(user, t[3]));
   const cur = mine.find((t) => t[0] === tab) || mine[0];
   const View = VIEW[cur[0]];

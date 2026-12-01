@@ -24,14 +24,13 @@ class ScheduleService
         return $c;
     }
 
-    /** The specialist's window for a weekday inside the center window, or null when he does not work that day. */
+    /** The specialist's window for a weekday inside the center window. A specialist with no working hours set is not bookable. */
     private function window(int $dow, string $start, string $end): ?array
     {
-        $hours = $this->specialist ? \App\Models\Specialist::find($this->specialist)?->hours : null;
-        if (! $hours) {
+        if (! $this->specialist) {
             return [$start, $end];
         }
-        $h = $hours[(string) $dow] ?? null;
+        $h = (\App\Models\Specialist::find($this->specialist)?->hours ?? [])[(string) $dow] ?? null;
         if (! $h) {
             return null;
         }
@@ -42,7 +41,7 @@ class ScheduleService
 
     private function activeSpecialists()
     {
-        return \App\Models\Specialist::active()->orderBy('sort_order')->orderBy('id')->get(['id', 'name']);
+        return \App\Models\Specialist::active()->orderBy('sort_order')->orderBy('id')->get(['id', 'name', 'hours']);
     }
 
     /** A time is free when at least one specialist works and is free then; it carries who will be there. */
@@ -310,7 +309,7 @@ class ScheduleService
         $startTs = strtotime($start);
         $endTs = strtotime($end);
 
-        if ($this->specialist && \App\Models\Specialist::find($this->specialist)?->hours) {
+        if ($this->specialist) {
             $sched = WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->first();
             $win = $sched ? $this->window(Carbon::parse($date)->dayOfWeek, $sched->start_time, $sched->end_time) : null;
             if (! $win || substr($start, 0, 5) < $win[0] || substr($end, 0, 5) > $win[1]) {

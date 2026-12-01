@@ -67,7 +67,7 @@ export function Profile() {
   useEffect(() => { if (user) setF({ name: user.name, phone: user.phone || "", bio: user.bio || "", age: user.age ? String(user.age) : "", weight: user.weight ? String(user.weight) : "", pw: "", cur: "" }); }, [user]);
   if (!ready) return null;
   if (!user) return <div className="narrow"><Empty icon="lock" t="سجّل دخول الأول" p="عشان تشوف بياناتك." /><div className="row" style={{ justifyContent: "center" }}><Link className="btn" to={link("/login")}>دخول</Link></div></div>;
-  const ROLE = { super_admin: "سوبر أدمن", admin: "أدمن المركز", staff: "فريق العمل", customer: "عميل" }[user.role];
+  const ROLE = { super_admin: "سوبر أدمن", admin: "أدمن المركز", staff: "فريق العمل", specialist: "متخصص", customer: "عميل" }[user.role];
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const photo = async (file: File | undefined) => {
     if (!file) return; setErr(""); setMsg(""); setBusy(true);

@@ -40,7 +40,7 @@ class SpecialistController extends Controller
     /** Public: the doctors a customer can pick. When there is exactly one, the app selects it automatically. */
     public function index()
     {
-        $list = Specialist::active()->orderBy('sort_order')->orderBy('id')->get(['id', 'name', 'title', 'bio', 'photo_path', 'hours']);
+        $list = Specialist::active()->whereNotNull('hours')->orderBy('sort_order')->orderBy('id')->get(['id', 'name', 'title', 'bio', 'photo_path', 'hours']);
         return response()->json(['specialists' => $list, 'auto' => $list->count() === 1 ? $list->first()->id : null]);
     }
 
@@ -65,6 +65,13 @@ class SpecialistController extends Controller
     {
         $cid = app(CurrentCenter::class)->id();
         abort_if(! $cid, 400, 'Pick a center.');
+        if ($r->boolean('self')) {   // the center admin is also this specialist: no new login, he keeps his admin role
+            $me = $r->user();
+            abort_unless($me && $me->isAdmin() && ($me->center_id === $cid || $me->isSuperAdmin()), 403);
+            Specialist::where('user_id', $me->id)->update(['user_id' => null]);
+            $specialist->forceFill(['user_id' => $me->id])->save();
+            return response()->json(['message' => 'ok', 'has_login' => true, 'is_admin' => true]);
+        }
         $r->merge(['phone' => \App\Support\Phone::normalize($r->input('phone'))]);
         $existing = $specialist->user_id ? \App\Models\User::find($specialist->user_id) : null;
         $d = $r->validate([
