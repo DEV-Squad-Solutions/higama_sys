@@ -26,7 +26,7 @@ export function SvcCard({ s }: { s: Service }) {
     <article className="card svc"><div className="svc-top"><div className="simgw"><SvcImg s={s} size={64} /></div><div className="svc-id">
       <h3><Link to={link(`/service/${s.id}`)}>{clean(s.name_ar || s.name)}</Link></h3>
       <div className="meta"><span className="tag mute">{catName(s.category)}</span><span><I n="clock" /> {num(s.duration_minutes)} دقيقة</span></div></div></div>
-      <p className="muted clamp svc-d">{(s.description || "").split("\n")[0]}</p>
+      {(s.description || "").trim() ? <p className="muted clamp svc-d">{(s.description || "").split("\n")[0]}</p> : null}
       <div className="svc-foot"><span className="price">{money(s.price)}</span><div className="row">
         <Link className="btn sm ghost" to={link(`/service/${s.id}`)}>التفاصيل</Link><Link className="btn sm" to={link(`/book?s=${s.id}`)}>احجز الآن</Link></div></div></article>
   );

@@ -980,3 +980,12 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
 .ins-ed{display:grid;gap:4px}
 .ins-ed-g{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
 .ins-ed-i{background:var(--bg,#f3f7f8);border-radius:var(--r-sm,10px);padding:10px;margin:8px 0}
+/* services cards: no empty gap, bigger book button, clear of the bottom bar */
+.svc-d{min-height:0!important}
+@media(max-width:759px){
+  body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+  .svc{gap:12px}
+  .svc-foot{padding-top:12px}
+  .svc-foot .btn{min-height:46px}
+  .svc-foot .btn:not(.ghost){padding:0 22px;font-size:16px}
+}
