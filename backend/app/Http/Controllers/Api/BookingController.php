@@ -58,6 +58,9 @@ $request->merge([
         FILTER_VALIDATE_BOOLEAN
     )
 ]);
+    if ($user && config('app.require_email_verification') && $user->email && ! $user->email_verified_at) {
+        return response()->json(['message' => 'أكّد إيميلك الأول عشان تحجز. بعتنالك رابط التأكيد.', 'error' => 'EMAIL_NOT_VERIFIED'], 403);
+    }
     $guest = ! $user;
     if ($guest) $request->merge(['guest_phone' => \App\Support\Phone::normalize($request->input('guest_phone'))]);
     $data = $request->validate([

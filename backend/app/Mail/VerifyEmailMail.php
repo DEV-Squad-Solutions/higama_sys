@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Mail;
+
+use App\Models\User;
+use Illuminate\Mail\Mailable;
+
+class VerifyEmailMail extends Mailable
+{
+    public function __construct(public User $user, public ?string $slug = null) {}
+
+    public static function token(User $user, int $expires): string
+    {
+        return hash_hmac('sha256', $user->id . '|' . $user->email . '|' . $expires, config('app.key'));
+    }
+
+    public function build()
+    {
+        $expires = now()->addDay()->timestamp;
+        $base = rtrim(config('app.frontend_url'), '/') . ($this->slug ? '/c/' . rawurlencode($this->slug) : '');
+        $url = $base . '/verify-email?' . http_build_query(['id' => $this->user->id, 'expires' => $expires, 'token' => self::token($this->user, $expires)]);
+        return $this->subject('أكّد بريدك الإلكتروني')->view('emails.verify-email')->with(['url' => $url, 'name' => $this->user->name]);
+    }
+}

@@ -34,11 +34,14 @@ class RegisterController extends Controller
         ]);
         $user->forceFill(['role' => 'customer'])->save(); // role is never taken from input
 
+        $mailSent = EmailVerificationController::send($user);
+
         $token = $user->createToken('auth-token')->plainTextToken;
 
         return response()->json([
             'user' => $user->fresh()->toSelf(),
-            'token' => $token
+            'token' => $token,
+            'verification_sent' => $mailSent,
         ]);
     }
 }

@@ -90,7 +90,12 @@ class User extends Authenticatable
 
     public function toSelf(): array
     {
-        return $this->only(self::SELF_FIELDS) + ['bio' => $this->bio, 'avatar_url' => $this->avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar_path) : null];
+        return $this->only(self::SELF_FIELDS) + ['bio' => $this->bio, 'email_verified' => (bool) $this->email_verified_at, 'avatar_url' => $this->avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar_path) : null];
+    }
+
+    public function center()
+    {
+        return $this->belongsTo(Center::class);
     }
 
     // Helpers

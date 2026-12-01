@@ -70,7 +70,7 @@ class BehaviourSecurityTest extends ApiTestCase
         $token = null;
         Mail::assertSent(ResetPasswordMail::class, function ($m) use (&$token) { $token = $m->token; return true; });
         // token is stored hashed, never plain
-        $this->assertNotSame($token, DB::table('password_reset_tokens')->where('email', $u->email)->value('token'));
+        $this->assertNotSame($token, DB::table('password_reset_tokens')->where('email', $u->center_id . ':' . strtolower($u->email))->value('token'));
 
         $old = $u->createToken('old')->plainTextToken;
         $this->postJson('/api/auth/reset-password', ['email' => $u->email, 'token' => 'wrong', 'password' => 'NewPassword123!', 'password_confirmation' => 'NewPassword123!'])->assertStatus(400);

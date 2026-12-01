@@ -49,6 +49,7 @@ Route::prefix('auth')->group(function () {
     Route::post('/register', RegisterController::class)->middleware('throttle:10,1');
 
     Route::post('/login', LoginController::class)->middleware('throttle:5,1');
+    Route::post('/email/verify', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'verify'])->middleware('throttle:20,1');
 
     Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:5,1');
 
@@ -64,6 +65,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
     Route::get('/me',      [UserController::class, 'me']);
     Route::put('/me',      [UserController::class, 'update']);
+    Route::post('/auth/email/resend', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'resend'])->middleware('throttle:3,1');
     Route::post('/me/avatar', [UserController::class, 'avatar'])->middleware('throttle:20,1');
     Route::delete('/me/avatar', [UserController::class, 'removeAvatar']);
     Route::get('/me/next-session', [TherapySessionController::class, 'nextSession']);

@@ -123,4 +123,10 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    // Where the React app lives (links inside emails). Must be the exact origin the customers open.
+    'frontend_url' => env('FRONTEND_URL', env('APP_URL', 'http://localhost')),
+
+    // When true, an account with an email address must confirm it before booking. Keep false until mail is configured.
+    'require_email_verification' => (bool) env('REQUIRE_EMAIL_VERIFICATION', false),
+
 ];

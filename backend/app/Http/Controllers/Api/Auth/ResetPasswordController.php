@@ -18,8 +18,10 @@ class ResetPasswordController extends Controller
             'password' => 'required|string|min:8|max:128|confirmed'
         ]);
 
+        $center = app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default();
+        $key = ForgotPasswordController::key($center->id, $request->email);
         $record = DB::table('password_reset_tokens')
-            ->where('email', $request->email)
+            ->where('email', $key)
             ->first();
 
         if (
@@ -37,7 +39,7 @@ class ResetPasswordController extends Controller
             ], 400);
         }
 
-        $user = User::where('email', $request->email)->first();
+        $user = User::withoutGlobalScopes()->where('center_id', $center->id)->where('email', $request->email)->first();
 
         if (!$user) {
             return response()->json([
@@ -51,7 +53,7 @@ class ResetPasswordController extends Controller
         $user->tokens()->delete(); // sign out every existing session/token
 
         DB::table('password_reset_tokens')
-            ->where('email', $request->email)
+            ->where('email', $key)
             ->delete();
 
         return response()->json([
