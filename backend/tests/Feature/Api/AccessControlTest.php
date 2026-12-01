@@ -9,7 +9,7 @@ class AccessControlTest extends ApiTestCase
 {
     private const PUBLIC = [
         'GET api/sessions', 'GET api/setup/status', 'POST api/setup', 'GET api/slots', 'POST api/slots/batch',
-        'POST api/auth/register', 'POST api/auth/login', 'POST api/auth/forgot-password',
+        'GET api/centers', 'GET api/centers/{slug}', 'POST api/auth/register', 'POST api/auth/login', 'POST api/auth/forgot-password',
         'POST api/auth/reset-password', 'GET api/auth/google/redirect', 'GET api/auth/google/callback',
     ];
 

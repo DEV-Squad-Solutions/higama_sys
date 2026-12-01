@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         // Global per-user/IP rate limit on the API (limiter defined in AppServiceProvider).
         $middleware->throttleApi('api');
+        $middleware->api(append: [\App\Http\Middleware\ResolveCenter::class]);
         // No web login page exists: guests are never redirected, they get a JSON 401.
         $middleware->redirectGuestsTo(fn () => null);
         // Authorize (can:admin) must run BEFORE route-model binding so that a

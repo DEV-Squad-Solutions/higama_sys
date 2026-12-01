@@ -6,7 +6,7 @@ use Laravel\Sanctum\Sanctum;
 
 class ProjectionTest extends ApiTestCase
 {
-    private const SELF = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'created_at', 'updated_at'];
+    private const SELF = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'created_at', 'updated_at'];
 
     private function assertOnlyKeys(array $obj, array $allowed, string $where): void
     {

@@ -1,0 +1,129 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Center;
+use App\Models\TherapySession;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rules\Password;
+
+class CenterController extends Controller
+{
+    // ---- public -------------------------------------------------------
+    public function index()
+    {
+        return response()->json(Center::where('is_active', true)->orderBy('id')->get()
+            ->map(fn ($c) => $c->only(['id', 'slug', 'name', 'name_ar', 'logo_path']))->values());
+    }
+
+    public function show(string $slug)
+    {
+        $c = Center::where('slug', $slug)->where('is_active', true)->firstOrFail();
+        return response()->json($c->toPublic());
+    }
+
+    // ---- center admin: own profile -----------------------------------
+    private const PROFILE = [
+        'name' => 'sometimes|string|min:2|max:255',
+        'name_ar' => 'nullable|string|max:255',
+        'tagline' => 'nullable|string|max:255',
+        'description' => 'nullable|string|max:5000',
+        'phone' => 'nullable|string|max:30',
+        'whatsapp' => 'nullable|string|max:30',
+        'email' => 'nullable|email|max:255',
+        'address' => 'nullable|string|max:255',
+        'city' => 'nullable|string|max:120',
+        'lat' => 'nullable|numeric|between:-90,90',
+        'lng' => 'nullable|numeric|between:-180,180',
+        'map_url' => 'nullable|url|max:500',
+        'theme' => 'nullable|array',
+        'socials' => 'nullable|array|max:12',
+        'socials.*.type' => 'required_with:socials|string|max:30',
+        'socials.*.url' => 'required_with:socials|url|max:500',
+    ];
+
+    public function mine(Request $request)
+    {
+        $c = app(\App\Support\CurrentCenter::class)->get();
+        abort_if(! $c, 400, 'Pick a center with the X-Center header.');
+        return response()->json($c->toPublic());
+    }
+
+    public function updateMine(Request $request)
+    {
+        $c = app(\App\Support\CurrentCenter::class)->get();
+        abort_if(! $c, 400, 'Pick a center with the X-Center header.');
+        $c->update($request->validate(self::PROFILE));
+        return response()->json($c->fresh()->toPublic());
+    }
+
+    // ---- super admin: platform ---------------------------------------
+    public function platformIndex()
+    {
+        $rows = Center::orderBy('id')->get()->map(function ($c) {
+            return $c->toPublic() + [
+                'is_active' => $c->is_active,
+                'customers' => User::withoutGlobalScopes()->where('center_id', $c->id)->where('role', 'customer')->count(),
+                'admins' => User::withoutGlobalScopes()->where('center_id', $c->id)->where('role', 'admin')->count(),
+                'bookings' => Booking::withoutGlobalScopes()->where('center_id', $c->id)->count(),
+                'services' => TherapySession::withoutGlobalScopes()->where('center_id', $c->id)->count(),
+            ];
+        });
+        return response()->json($rows->values());
+    }
+
+    public function platformStore(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|min:2|max:255',
+            'name_ar' => 'nullable|string|max:255',
+            'slug' => 'nullable|string|max:60|regex:/^[\p{L}\p{N}-]+$/u|unique:centers,slug',
+            'admin_name' => 'required|string|min:2|max:255',
+            'admin_email' => 'nullable|required_without:admin_phone|email|max:255',
+            'admin_phone' => 'nullable|required_without:admin_email|string|max:20',
+            'admin_password' => ['required', 'string', 'max:128', Password::min(8)->mixedCase()->numbers()],
+        ]);
+
+        $center = DB::transaction(function () use ($data) {
+            $c = Center::create([
+                'name' => $data['name'], 'name_ar' => $data['name_ar'] ?? null,
+                'slug' => $data['slug'] ?? Center::makeSlug($data['name']),
+            ]);
+            $a = new User([
+                'name' => $data['admin_name'], 'email' => $data['admin_email'] ?? null,
+                'phone' => \App\Support\Phone::normalize($data['admin_phone'] ?? null),
+                'password' => $data['admin_password'],
+            ]);
+            $a->forceFill(['role' => 'admin', 'center_id' => $c->id])->save();
+            return $c;
+        });
+
+        return response()->json($center->toPublic(), 201);
+    }
+
+    public function platformUpdate(Request $request, int $id)
+    {
+        $c = Center::findOrFail($id);
+        $rules = self::PROFILE + [
+            'slug' => ['sometimes', 'string', 'max:60', 'regex:/^[\p{L}\p{N}-]+$/u', \Illuminate\Validation\Rule::unique('centers', 'slug')->ignore($c->id)],
+            'is_active' => 'sometimes|boolean',
+        ];
+        $c->update($request->validate($rules));
+        return response()->json($c->fresh()->toPublic() + ['is_active' => $c->is_active]);
+    }
+
+    public function platformUsers(Request $request)
+    {
+        $q = User::withoutGlobalScopes()->leftJoin('centers', 'centers.id', '=', 'users.center_id')
+            ->select(['users.id', 'users.name', 'users.email', 'users.phone', 'users.role', 'users.center_id',
+                'centers.name as center_name', 'users.created_at'])
+            ->when($request->query('center_id'), fn ($q, $v) => $q->where('users.center_id', $v))
+            ->when($request->query('role'), fn ($q, $v) => $q->where('users.role', $v))
+            ->orderByDesc('users.id');
+        return response()->json($q->paginate(30));
+    }
+}

@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Consultation extends Model
 {
+    use \App\Models\Concerns\BelongsToCenter;
     protected $fillable = [
         'type',
         'name',

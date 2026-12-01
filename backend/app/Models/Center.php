@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+class Center extends Model
+{
+    protected $fillable = [
+        'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp', 'email',
+        'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'is_active',
+    ];
+
+    protected function casts(): array
+    {
+        return ['theme' => 'array', 'socials' => 'array', 'is_active' => 'boolean'];
+    }
+
+    /** Public fields of a center (safe for anonymous visitors). */
+    public function toPublic(): array
+    {
+        return $this->only(['id', 'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp',
+            'email', 'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials']);
+    }
+
+    /** Readable, unique, URL-safe name: "Elsharawy Recovery" -> elsharawy-recovery. Arabic is kept. */
+    public static function makeSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = trim(preg_replace('/[^\p{L}\p{N}]+/u', '-', mb_strtolower($name)), '-') ?: 'center';
+        $base = Str::limit($base, 60, '');
+        $slug = $base;
+        $i = 2;
+        while (static::where('slug', $slug)->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+            $slug = $base . '-' . $i++;
+        }
+        return $slug;
+    }
+
+    /** The first center: used when a request names none (keeps pre-multi-center clients working). */
+    public static function default(): self
+    {
+        return static::orderBy('id')->first()
+            ?? static::create(['slug' => 'elsharawy-recovery', 'name' => 'ELSHARAWY RECOVERY', 'name_ar' => 'الشراوي ريكفري']);
+    }
+}

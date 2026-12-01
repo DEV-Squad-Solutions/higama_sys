@@ -11,20 +11,22 @@ class RegisterController extends Controller
 {
     public function __invoke(Request $request)
     {
+        $center = app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default();
+        $request->merge(['phone' => \App\Support\Phone::normalize($request->input('phone'))]);
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email',
+            'email' => ['nullable', 'required_without:phone', 'email', 'max:255',
+                \Illuminate\Validation\Rule::unique('users', 'email')->where('center_id', $center->id)],
+            'phone' => ['nullable', 'required_without:email', 'string', 'max:20',
+                \Illuminate\Validation\Rule::unique('users', 'phone')->where('center_id', $center->id)],
             'password' => 'required|string|min:8|max:128|confirmed',
-            'password_confirmation' => 'required|min:8',
-            'phone' => 'nullable|string|max:20',
-            'age' => 'required|integer|min:1|max:120',
-            'weight' => 'nullable|numeric|min:1|max:500'
-
+            'age' => 'nullable|integer|min:1|max:120',
+            'weight' => 'nullable|numeric|min:1|max:500',
         ]);
 
         $user = new User([
             'name' => $request->name,
-            'email' => $request->email,
+            'email' => $request->email ?: null,
             'password' => $request->password,
             'phone' => $request->phone,
             'age' => $request->age,

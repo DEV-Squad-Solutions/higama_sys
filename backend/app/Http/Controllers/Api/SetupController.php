@@ -16,7 +16,7 @@ class SetupController extends Controller
 {
     public function status()
     {
-        return response()->json(['installed' => User::where('role', 'admin')->exists()]);
+        return response()->json(['installed' => User::withoutGlobalScopes()->whereIn('role', ['admin', 'super_admin'])->exists()]);
     }
 
     public function store(Request $request)
@@ -29,7 +29,7 @@ class SetupController extends Controller
 
         $user = DB::transaction(function () use ($data) {
             // Lock the admin rows so two simultaneous requests cannot both pass the check.
-            if (User::where('role', 'admin')->lockForUpdate()->exists()) {
+            if (User::withoutGlobalScopes()->whereIn('role', ['admin', 'super_admin'])->lockForUpdate()->exists()) {
                 return null;
             }
             $u = new User(['name' => $data['name'], 'email' => $data['email'], 'password' => $data['password']]);

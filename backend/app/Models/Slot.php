@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Slot extends Model
 {
+    use \App\Models\Concerns\BelongsToCenter;
     use HasFactory;
 
     protected $fillable = [

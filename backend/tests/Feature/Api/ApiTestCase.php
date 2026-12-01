@@ -20,6 +20,8 @@ abstract class ApiTestCase extends TestCase
     {
         static $n = 0;
         $n++;
+        $cid = array_key_exists('center_id', $extra) ? $extra['center_id'] : false;
+        unset($extra['center_id']);
         $u = new User(array_merge([
             'name' => "User $n",
             'email' => "user{$n}@example.test",
@@ -29,6 +31,7 @@ abstract class ApiTestCase extends TestCase
             'weight' => 80,
         ], $extra));
         $u->role = $role;
+        if ($cid !== false) { $u->center_id = $cid; }
         $u->google_id = "gid-$n";
         $u->email_verified_at = now();
         $u->save();

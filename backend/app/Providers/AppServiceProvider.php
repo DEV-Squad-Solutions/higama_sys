@@ -17,8 +17,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(\App\Support\CurrentCenter::class);
     Gate::define('admin', [AdminPolicy::class, 'admin']);
+    Gate::define('super', fn ($u) => $u->role === 'super_admin');
 
     }
 

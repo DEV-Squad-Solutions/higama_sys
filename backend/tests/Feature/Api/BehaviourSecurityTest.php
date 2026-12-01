@@ -337,7 +337,7 @@ class BehaviourSecurityTest extends ApiTestCase
     public function test_sql_injection_probes_do_not_break_queries(): void
     {
         $u = $this->makeUser();
-        $this->postJson('/api/auth/login', ['email' => "' OR 1=1 --@x.com", 'password' => "' OR '1'='1"])->assertStatus(422);
+        $this->postJson('/api/auth/login', ['email' => "' OR 1=1 --@x.com", 'password' => "' OR '1'='1"])->assertStatus(401);
         Sanctum::actingAs($this->admin());
         $this->getJson('/api/users/' . urlencode("1 OR 1=1"))->assertStatus(404);
         $this->getJson('/api/bookings?page=' . urlencode("1;DROP TABLE users"))->assertOk();

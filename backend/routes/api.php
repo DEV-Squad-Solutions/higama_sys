@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\WorkScheduleController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SetupController;
+use App\Http\Controllers\Api\CenterController;
 
 
 Route::get('/user', function (Request $request) {
@@ -28,6 +29,8 @@ Route::get('/user', function (Request $request) {
 // Public
 Route::get('/setup/status', [SetupController::class, 'status'])->middleware('throttle:30,1');
 Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:5,1');
+Route::get('/centers', [CenterController::class, 'index']);
+Route::get('/centers/{slug}', [CenterController::class, 'show']);
 Route::get('/sessions',      [TherapySessionController::class, 'index']);
 Route::get('/slots',         [SlotController::class, 'index']);
 Route::post('/slots/batch',  [SlotController::class, 'batch'])->middleware('throttle:30,1');
@@ -62,7 +65,16 @@ Route::middleware('auth:sanctum')->group(function () {
      // ============================================================
     // Admin-only routes
     // ============================================================
+    Route::middleware('can:super')->prefix('platform')->group(function () {
+        Route::get('/centers', [CenterController::class, 'platformIndex']);
+        Route::post('/centers', [CenterController::class, 'platformStore']);
+        Route::put('/centers/{id}', [CenterController::class, 'platformUpdate']);
+        Route::get('/users', [CenterController::class, 'platformUsers']);
+    });
+
     Route::middleware('can:admin')->group(function () {
+        Route::get('/admin/center', [CenterController::class, 'mine']);
+        Route::put('/admin/center', [CenterController::class, 'updateMine']);
         Route::get('/all-sessions',            [TherapySessionController::class, 'all']);
         Route::post('/sessions',           [TherapySessionController::class, 'store']);
         Route::put('/sessions/{therapySession}',    [TherapySessionController::class, 'update']);

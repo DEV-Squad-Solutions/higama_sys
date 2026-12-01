@@ -34,6 +34,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $hidden = [
+        'center_id',
         'password',
         'remember_token',
         'google_id',
@@ -52,6 +53,28 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+    protected static function booted(): void
+    {
+        // Center admins only ever see users of their own center. Auth/login lookups
+        // pass through withoutGlobalScopes() explicitly.
+        static::addGlobalScope('center', function ($q) {
+            $id = app(\App\Support\CurrentCenter::class)->id();
+            if ($id !== null) {
+                $q->where('users.center_id', $id);
+            }
+        });
+        static::creating(function (User $u) {
+            if ($u->center_id === null && $u->role !== 'super_admin') {
+                $u->center_id = app(\App\Support\CurrentCenter::class)->id() ?? \App\Models\Center::default()->id;
+            }
+        });
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->role === 'super_admin';
+    }
+
     // Relations
     public function bookings()
     {
@@ -59,7 +82,7 @@ class User extends Authenticatable
     }
 
     /** Fields a user may see about THEIR OWN account (login, /me, profile update). */
-    public const SELF_FIELDS = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'created_at', 'updated_at'];
+    public const SELF_FIELDS = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'created_at', 'updated_at'];
 
     public function toSelf(): array
     {
@@ -69,7 +92,7 @@ class User extends Authenticatable
     // Helpers
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        return in_array($this->role, ['admin', 'super_admin'], true);
     }
     public function consultations()
 {
