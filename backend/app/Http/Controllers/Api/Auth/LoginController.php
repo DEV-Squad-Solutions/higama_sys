@@ -36,13 +36,15 @@ class LoginController extends Controller
 
         $users = User::withoutGlobalScopes()
             ->where(function ($q) use ($id, $phone) {
-                $q->where('email', $id);
+                $q->whereRaw('lower(email) = ?', [mb_strtolower($id)]);
                 if ($phone) $q->orWhere('phone', $phone);
             })
             ->where(fn ($q) => $q->where('center_id', $center->id)->orWhere('role', 'super_admin'))
             ->get();
 
-        $user = $users->first(fn ($u) => Hash::check($data['password'], $u->password));
+        $user = $users->first(fn ($u) => Hash::check($data['password'], $u->password))
+            // Pasted passwords often carry a stray space or newline at the end.
+            ?? $users->first(fn ($u) => trim($data['password']) !== $data['password'] && Hash::check(trim($data['password']), $u->password));
         if (! $user) {
             RateLimiter::hit($lockKey, 900);
             return response()->json(['message' => 'Invalid credentials'], 401);
