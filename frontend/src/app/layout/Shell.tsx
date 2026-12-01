@@ -1,5 +1,6 @@
 import { waLink } from "../lib/wa";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCenter } from "../lib/center";
 import { useAuth, homeFor } from "../lib/auth";
@@ -18,10 +19,12 @@ function Header() {
   const { center, link } = useCenter();
   const { user, logout } = useAuth();
   const nav = useNavigate();
+  const [firstSlug, setFirstSlug] = useState<string | null>(null);
+  useEffect(() => { if (user?.role === "super_admin") api.get<{ slug: string }[]>("/centers").then((r) => setFirstSlug(r.data[0]?.slug || null)).catch(() => undefined); }, [user?.role]);
   if (user?.role === "super_admin") return (
     <header className="hdr"><div className="wrap in">
       <Link className="logo" to="/platform"><span><b>المنصة</b><small>إدارة المراكز والمستخدمين</small></span></Link>
-      <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/platform">المنصة</NavLink></nav>
+      <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/platform">المنصة</NavLink><a href={firstSlug ? `/c/${firstSlug}` : "/"} target="_blank" rel="noopener noreferrer">واجهة العميل <I n="arrow-up-right-from-square" /></a></nav>
       <div className="acc">
         <Link className="avatar" to="/profile" aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
         <button className="btn sm ghost logout" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={async () => { await logout(); nav("/"); }}><I n="right-from-bracket" /></button>

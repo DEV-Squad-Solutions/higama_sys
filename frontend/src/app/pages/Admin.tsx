@@ -10,9 +10,9 @@ import { own } from "./Public";
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
   ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
-  ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
+  ["myhours", "مواعيدي", "calendar-days", "specialist"], ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
-const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
+const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "specialist" ? u.role === "specialist" : k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
 
 function useLoad<T>(path: string) {
   const [d, setD] = useState<T | null>(null); const [err, setErr] = useState("");
@@ -30,12 +30,15 @@ async function upload(file: File): Promise<string> {
 }
 
 function Bookings() {
-  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>("/bookings");
+  const { user } = useAuth();
+  const [scope, setScope] = useState(user?.role === "specialist" ? "today" : "");
+  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>(`/bookings${scope ? `?scope=${scope}` : ""}`);
   const [e2, setE] = useState("");
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />;
   if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  return (<div className="bk"><Msg err={e2} />{!d.data.length ? <div className="state"><h3>مفيش حجوزات لسه</h3></div> : d.data.map((b) => (
+  const SC: [string, string][] = [["today", "النهارده"], ["upcoming", "القادمة"], ["past", "السابقة"], ["", "الكل"]];
+  return (<div className="bk"><div className="pills" role="tablist" aria-label="عرض الحجوزات">{SC.map(([k, l]) => <button key={k} className={`pill-b ${scope === k ? "on" : ""}`} aria-selected={scope === k} onClick={() => setScope(k)}>{l}</button>)}</div><Msg err={e2} />{!d.data.length ? <div className="state"><h3>{scope === "today" ? "مفيش حجوزات النهارده" : scope === "upcoming" ? "مفيش حجوزات قادمة" : "مفيش حجوزات لسه"}</h3></div> : d.data.map((b) => (
     <article className="card bk" key={b.id}><div className="h"><h3>{b.user?.name || b.guest_name}</h3><span className="tag mute">{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · {fmtTime(b.appointment_start.slice(0, 5))}</span><span dir="ltr">{b.user?.phone || b.guest_phone}</span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr">{b.booking_ref}</span></div>
       {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {money(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
@@ -219,7 +222,37 @@ function Consults() {
     {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : <><textarea className="inp" placeholder="الرد" value={r[c.id] || ""} onChange={(x) => setR({ ...r, [c.id]: x.target.value })} /><button className="btn sm" disabled={!r[c.id]} onClick={async () => { await api.put(`/consultations/${c.id}`, { doctor_reply: r[c.id] }); load(); }}>إرسال الرد</button></>}</article>)}</div>);
 }
 
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
+
+const DOW_ORDER = [6, 0, 1, 2, 3, 4, 5];
+function MyHours() {
+  const { d, err, load } = useLoad<{ name: string; hours: Record<string, { start: string; end: string }> | null; days_off: string[]; today_count: number; upcoming_count: number }>("/specialist/me");
+  const [h, setH] = useState<Record<string, { on: boolean; start: string; end: string }> | null>(null);
+  const [off, setOff] = useState<string[]>([]); const [nd, setNd] = useState(""); const [m, setM] = useState(""); const [e, setE] = useState("");
+  useEffect(() => { if (!d) return; const x: Record<string, { on: boolean; start: string; end: string }> = {}; for (let i = 0; i < 7; i++) { const v = d.hours?.[String(i)]; x[String(i)] = { on: !!v, start: v?.start || "10:00", end: v?.end || "18:00" }; } setH(x); setOff(d.days_off || []); }, [d]);
+  if (err) return <Msg err={err} />;
+  if (!d || !h) return <div className="card sk" style={{ height: 160 }} />;
+  const save = async () => {
+    setM(""); setE("");
+    const hours: Record<string, { start: string; end: string }> = {};
+    for (const k of Object.keys(h)) if (h[k].on) hours[k] = { start: h[k].start, end: h[k].end };
+    try { await api.put("/specialist/me", { hours, days_off: off }); setM("اتحفظت مواعيدك. العملاء هيشوفوا الأوقات دي بس."); load(); } catch (x) { setE(errorText(x)); }
+  };
+  return (<div className="stack">
+    <div className="pl-stats" style={{ gap: 10 }}><span className="tag ok">النهارده: {d.today_count} حجز</span><span className="tag mute">القادمة: {d.upcoming_count} حجز</span></div>
+    <section className="card"><h3 style={{ marginTop: 0 }}>أيام وساعات تواجدي</h3><p className="muted" style={{ marginTop: 4 }}>اختار الأيام اللي بتكون موجود فيها وحدد الساعات. العميل بيحجز في الأوقات دي بس.</p>
+      <div className="myh">{DOW_ORDER.map((i) => { const k = String(i); const v = h[k]; return (
+        <div className={`myh-row ${v.on ? "on" : ""}`} key={k}>
+          <label className="myh-d"><input type="checkbox" checked={v.on} onChange={(ev) => setH({ ...h, [k]: { ...v, on: ev.target.checked } })} /><b>{DAYN[i]}</b></label>
+          {v.on ? <div className="myh-t"><input aria-label={`من - ${DAYN[i]}`} className="inp" type="time" dir="ltr" value={v.start} onChange={(ev) => setH({ ...h, [k]: { ...v, start: ev.target.value } })} /><span>إلى</span><input aria-label={`إلى - ${DAYN[i]}`} className="inp" type="time" dir="ltr" value={v.end} onChange={(ev) => setH({ ...h, [k]: { ...v, end: ev.target.value } })} /></div> : <span className="muted">إجازة</span>}
+        </div>); })}</div></section>
+    <section className="card"><h3 style={{ marginTop: 0 }}>أيام إجازة محددة</h3><p className="muted" style={{ marginTop: 4 }}>أي يوم تضيفه هنا مش هيظهر للحجز حتى لو من أيامك العادية.</p>
+      <div className="myh-add"><input aria-label="تاريخ الإجازة" className="inp" type="date" dir="ltr" min={new Date().toISOString().slice(0, 10)} value={nd} onChange={(ev) => setNd(ev.target.value)} /><button className="btn sm" onClick={() => { if (nd && !off.includes(nd)) setOff([...off, nd].sort()); setNd(""); }}><I n="plus" />إضافة</button></div>
+      <div className="myh-chips">{off.length ? off.map((x) => <span className="tag mute" key={x}>{fmtDate(x)}<button aria-label="حذف" onClick={() => setOff(off.filter((y) => y !== x))}><I n="xmark" /></button></span>) : <span className="muted">مفيش أيام إجازة.</span>}</div></section>
+    <Msg ok={m} err={e} />
+    <div><button className="btn" onClick={save}><I n="floppy-disk" />حفظ المواعيد</button></div>
+  </div>);
+}
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, myhours: MyHours, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
 
 export default function Admin() {
   const { user, ready } = useAuth();
@@ -231,7 +264,7 @@ export default function Admin() {
   const cur = mine.find((t) => t[0] === tab) || mine[0];
   const View = VIEW[cur[0]];
   return (
-    <div className="wrap"><div className="page-h"><h1>لوحة الإدارة</h1></div>
+    <div className="wrap"><div className="page-h adm-h"><h1>{user.role === "specialist" ? "لوحة الدكتور" : "لوحة الإدارة"}</h1><Link className="btn sm sec" to={link("/")}><I n="eye" />واجهة العميل</Link></div>
       <nav className="atabs" aria-label="أقسام الإدارة">{mine.map((t) => <Link key={t[0]} to={link(`/admin/${t[0]}`)} aria-selected={cur[0] === t[0]}><I n={t[2]} />{t[1]}</Link>)}</nav>
       <div style={{ marginTop: 12, paddingBottom: 90 }}><View /></div></div>
   );

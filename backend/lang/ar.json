@@ -1,0 +1,4 @@
+{
+  "(and :count more error)": "(وفيه :count خطأ تاني)",
+  "(and :count more errors)": "(وفيه :count أخطاء تانية)"
+}

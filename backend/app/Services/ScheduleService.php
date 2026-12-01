@@ -25,12 +25,16 @@ class ScheduleService
     }
 
     /** The specialist's window for a weekday inside the center window. A specialist with no working hours set is not bookable. */
-    private function window(int $dow, string $start, string $end): ?array
+    private function window(int $dow, string $start, string $end, ?string $date = null): ?array
     {
         if (! $this->specialist) {
             return [$start, $end];
         }
-        $h = (\App\Models\Specialist::find($this->specialist)?->hours ?? [])[(string) $dow] ?? null;
+        $sp = \App\Models\Specialist::find($this->specialist);
+        if ($date && in_array(substr($date, 0, 10), $sp?->days_off ?? [], true)) {
+            return null;   // a day off
+        }
+        $h = ($sp?->hours ?? [])[(string) $dow] ?? null;
         if (! $h) {
             return null;
         }
@@ -95,7 +99,7 @@ class ScheduleService
             return [];
         }
 
-        $win = $this->window($carbon->dayOfWeek, $schedule->start_time, $schedule->end_time);
+        $win = $this->window($carbon->dayOfWeek, $schedule->start_time, $schedule->end_time, $date);
         if (! $win) {
             return [];
         }
@@ -212,7 +216,7 @@ class ScheduleService
             if (!$schedule) {
                 continue;
             }
-            $win = $this->window($dayOfWeek, $schedule->start_time, $schedule->end_time);
+            $win = $this->window($dayOfWeek, $schedule->start_time, $schedule->end_time, $date);
             if (! $win) {
                 continue;
             }
@@ -322,7 +326,7 @@ class ScheduleService
 
         if ($this->specialist) {
             $sched = WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->first();
-            $win = $sched ? $this->window(Carbon::parse($date)->dayOfWeek, $sched->start_time, $sched->end_time) : null;
+            $win = $sched ? $this->window(Carbon::parse($date)->dayOfWeek, $sched->start_time, $sched->end_time, $date) : null;
             if (! $win || substr($start, 0, 5) < $win[0] || substr($end, 0, 5) > $win[1]) {
                 return false;
             }
