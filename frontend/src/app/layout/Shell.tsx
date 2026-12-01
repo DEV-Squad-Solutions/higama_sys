@@ -1,0 +1,93 @@
+import { useEffect } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useCenter } from "../lib/center";
+import { useAuth, homeFor } from "../lib/auth";
+import { I } from "../lib/ui";
+import "../lib/bars.js";
+
+export function Logo({ size = 44 }: { size?: number }) {
+  const { center, slug } = useCenter();
+  const src = center?.logo_path ? (center.logo_path.startsWith("http") || center.logo_path.startsWith("/") ? center.logo_path : `/v2/storage/${center.logo_path}`) : !slug ? "/assets/logo-er.webp" : null;
+  return src
+    ? <img src={src} alt="" width={size} height={size} style={{ height: size, width: "auto" }} />
+    : <span className="lmark" style={{ width: size, height: size }}>{(center?.name || "?")[0]}</span>;
+}
+
+function Header() {
+  const { center, link } = useCenter();
+  const { user, logout } = useAuth();
+  const nav = useNavigate();
+  return (
+    <header className="hdr"><div className="wrap in">
+      <Link className="logo" to={link("/")}><Logo /><span><b dir="ltr">{center?.name}</b>{center?.name_ar ? <small>{center.name_ar}</small> : null}</span></Link>
+      <nav className="nav" aria-label="التنقل الرئيسي">
+        <NavLink to={link("/")} end>الرئيسية</NavLink>
+        <NavLink to={link("/services")}>الخدمات</NavLink>
+        <NavLink to={link("/gallery")}>معرض الأعمال</NavLink>
+        <NavLink to={link("/works")}>سابقة الأعمال</NavLink>
+        <NavLink to={link("/bookings")}>حجوزاتي</NavLink>
+      </nav>
+      <div className="acc">
+        <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
+        {user ? (<>
+          <Link className="avatar" to={link(homeFor(user))} aria-label="حسابي">{(user.name || "أ")[0]}</Link>
+          <button className="btn sm ghost" aria-label="تسجيل الخروج" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" /></button>
+        </>) : <Link className="btn sm sec" to={link("/login")}><I n="right-to-bracket" />دخول</Link>}
+      </div>
+    </div></header>
+  );
+}
+
+function TabBar() {
+  const { link } = useCenter();
+  return (
+    <nav className="tabbar" aria-label="التنقل">
+      <NavLink to={link("/")} end><I n="house" /><span>الرئيسية</span></NavLink>
+      <NavLink to={link("/services")}><I n="list" /><span>الخدمات</span></NavLink>
+      <NavLink className="cta" to={link("/book")}><span className="pill"><I n="calendar-plus" /><span>احجز</span></span></NavLink>
+      <NavLink to={link("/bookings")}><I n="clipboard-list" /><span>حجوزاتي</span></NavLink>
+    </nav>
+  );
+}
+
+function Footer() {
+  const { center, link } = useCenter();
+  if (!center) return null;
+  const wa = center.whatsapp ? `https://wa.me/${center.whatsapp.replace(/^0/, "20")}` : null;
+  const soc: Record<string, string> = { facebook: "facebook-f", tiktok: "tiktok", instagram: "instagram", youtube: "youtube", x: "x-twitter" };
+  return (
+    <footer className="site-foot"><div className="wrap">
+      <div className="fgrid">
+        <div className="fbrand"><Link className="logo" to={link("/")}><Logo size={52} /><span><b dir="ltr">{center.name}</b></span></Link>
+          {center.tagline ? <p className="ftag">{center.tagline}</p> : null}
+          {center.content?.footer_about ? <p className="fabout">{center.content.footer_about}</p> : null}
+          <div className="row fcta"><Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك</Link>{wa ? <a className="btn sm sec" href={wa} target="_blank" rel="noopener noreferrer"><I n="comments" />كلمنا واتساب</a> : null}</div></div>
+        <nav className="fcol" aria-label="روابط مهمة"><h4>روابط مهمة</h4><ul>
+          <li><Link to={link("/about")}>من نحن</Link></li><li><Link to={link("/gallery")}>معرض الأعمال</Link></li><li><Link to={link("/works")}>سابقة الأعمال</Link></li></ul></nav>
+        <div className="fcol"><h4>تواصل معنا</h4><ul>
+          {center.phone ? <li><a href={`tel:${center.phone}`}><i className="fa-solid fa-phone" /><span dir="ltr">{center.phone}</span></a></li> : null}
+          {center.map_url ? <li><a href={center.map_url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-map-location-dot" /><span>الموقع على الخريطة</span></a></li> : null}
+          {center.address ? <li className="fadr"><i className="fa-solid fa-location-dot" /><span>{center.address}</span></li> : null}
+        </ul><div className="socials">
+          {wa ? <a href={wa} aria-label="واتساب" target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-whatsapp" /></a> : null}
+          {(center.socials || []).map((s) => <a key={s.url} href={s.url} aria-label={s.type} target="_blank" rel="noopener noreferrer"><i className={`fa-brands fa-${soc[s.type] || "link"}`} /></a>)}
+        </div></div>
+      </div></div>
+      <div className="wrap fcopy"><span>جميع الحقوق محفوظة © {new Date().getFullYear()} · {center.name}</span><Link to={link("/admin")}>لوحة الإدارة</Link></div>
+    </footer>
+  );
+}
+
+/** Customer-facing frame: header, page, footer, mobile tab bar. */
+export default function Shell() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
+  const flow = /\/book(\/|$)/.test(pathname);
+  useEffect(() => { document.documentElement.classList.toggle("flow", flow); }, [flow]);
+  return (<>
+    <Header />
+    <main id="app" className="page" tabIndex={-1}><Outlet /></main>
+    {flow ? null : <Footer />}
+    <TabBar />
+  </>);
+}

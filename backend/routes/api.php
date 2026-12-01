@@ -32,6 +32,7 @@ Route::get('/user', function (Request $request) {
 Route::get('/setup/status', [SetupController::class, 'status'])->middleware('throttle:30,1');
 Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:5,1');
 Route::get('/centers', [CenterController::class, 'index']);
+Route::get('/center', [CenterController::class, 'current']);
 Route::get('/centers/{slug}', [CenterController::class, 'show']);
 Route::get('/branches', [ContentController::class, 'branches']);
 Route::get('/works', [ContentController::class, 'works']);

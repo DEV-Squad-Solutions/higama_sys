@@ -1,0 +1,22 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { api, setCenterSlug, type Center } from "./api";
+import { applyBrand } from "./brand";
+
+interface Ctx { center: Center | null; slug: string | null; base: string; link: (p: string) => string; missing: boolean }
+const C = createContext<Ctx>({ center: null, slug: null, base: "", link: (p) => p, missing: false });
+export const useCenter = () => useContext(C);
+
+/** slug === null is the main site (first center); /c/<name> selects another center. */
+export function CenterProvider({ slug, children }: { slug: string | null; children: ReactNode }) {
+  const [center, setCenter] = useState<Center | null>(null);
+  const [missing, setMissing] = useState(false);
+  setCenterSlug(slug);
+  useEffect(() => {
+    setMissing(false);
+    api.get<Center>(slug ? `/centers/${encodeURIComponent(slug)}` : "/center")
+      .then((r) => { setCenter(r.data); applyBrand(r.data.theme?.color); document.title = r.data.name; })
+      .catch(() => setMissing(true));
+  }, [slug]);
+  const base = slug ? `/c/${slug}` : "";
+  return <C.Provider value={{ center, slug, base, link: (p) => base + p, missing }}>{children}</C.Provider>;
+}

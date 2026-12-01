@@ -1,0 +1,47 @@
+import axios, { AxiosError } from "axios";
+
+const baseURL = import.meta.env.VITE_API_URL || "/v2/api";
+export const api = axios.create({ baseURL, headers: { Accept: "application/json" } });
+
+let centerSlug: string | null = null;
+export const setCenterSlug = (s: string | null) => { centerSlug = s; };
+export const getCenterSlug = () => centerSlug;
+
+export const TOKEN_KEY = "er_token";
+export const GUEST_KEY = "er_guest_tokens";
+
+api.interceptors.request.use((cfg) => {
+  const t = localStorage.getItem(TOKEN_KEY);
+  if (t) cfg.headers.Authorization = `Bearer ${t}`;
+  if (centerSlug) cfg.headers["X-Center"] = centerSlug;
+  return cfg;
+});
+
+/** The guest tokens this browser holds, per center. A guest sees only bookings made from this browser. */
+export const guestToken = (): string | null => {
+  try { return (JSON.parse(localStorage.getItem(GUEST_KEY) || "{}") as Record<string, string>)[centerSlug || "_"] || null; } catch { return null; }
+};
+export const saveGuestToken = (t: string) => {
+  let m: Record<string, string> = {};
+  try { m = JSON.parse(localStorage.getItem(GUEST_KEY) || "{}"); } catch { /* ignore */ }
+  m[centerSlug || "_"] = t;
+  localStorage.setItem(GUEST_KEY, JSON.stringify(m));
+};
+
+export const errorText = (err: unknown): string => {
+  const e = err as AxiosError<{ message?: string; errors?: Record<string, string[]> }>;
+  const first = e.response?.data?.errors && Object.values(e.response.data.errors)[0]?.[0];
+  return first || e.response?.data?.message || "حصلت مشكلة غير متوقعة، جرّب تاني.";
+};
+
+export interface Center {
+  id: number; slug: string; name: string; name_ar: string | null; tagline: string | null; description: string | null;
+  phone: string | null; whatsapp: string | null; email: string | null; address: string | null; city: string | null;
+  lat: number | null; lng: number | null; map_url: string | null; logo_path: string | null;
+  theme: { color?: string } | null; socials: { type: string; url: string }[] | null; content: Record<string, string> | null;
+}
+export interface Service {
+  id: number; name: string; name_ar: string; name_en: string | null; description: string | null; description_en: string | null;
+  duration_minutes: number; price: number; category: string | null; image_url: string | null; icon_url: string | null; sort_order: number;
+}
+export interface Me { id: number; name: string; email: string | null; phone: string | null; role: "super_admin" | "admin" | "staff" | "customer"; center_id: number | null; perms: string[] | null }

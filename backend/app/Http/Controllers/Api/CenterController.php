@@ -20,6 +20,13 @@ class CenterController extends Controller
             ->map(fn ($c) => $c->only(['id', 'slug', 'name', 'name_ar', 'logo_path']))->values());
     }
 
+    /** The center this request works in (header, own center, or the first center). */
+    public function current()
+    {
+        $c = app(\App\Support\CurrentCenter::class)->get() ?? Center::default();
+        return response()->json($c->toPublic());
+    }
+
     public function show(string $slug)
     {
         $c = Center::where('slug', $slug)->where('is_active', true)->firstOrFail();
