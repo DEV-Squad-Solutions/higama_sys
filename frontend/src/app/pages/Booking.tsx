@@ -43,8 +43,13 @@ export default function Booking() {
   useEffect(() => { api.get("/payments/options").then((r) => { setPopts(r.data); setPay(r.data.pay_at_center ? "center" : r.data.online[0] || "center"); }).catch(() => {}); }, []);
   const s: Service | undefined = list?.find((x) => x.id === sid);
 
+  const loadSlots = () => api.post<Record<string, Slot[]>>("/slots/batch", { dates: days.map(iso), ...(sid ? { therapy_session_id: sid } : {}) }).then((r) => setSlots(r.data)).catch(() => setSlots({}));
+  // Slots are re-read whenever the service changes, step 2 is opened, or the page comes back to the foreground, so a stale list can't offer a taken time.
+  useEffect(() => { loadSlots(); }, [days, sid, step]);
   useEffect(() => {
-    api.post<Record<string, Slot[]>>("/slots/batch", { dates: days.map(iso), ...(sid ? { therapy_session_id: sid } : {}) }).then((r) => setSlots(r.data)).catch(() => setSlots({}));
+    const back = () => { if (document.visibilityState === "visible") loadSlots(); };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
   }, [days, sid]);
   const dayData = (d: string) => (slots[d] as unknown as Slot[] | undefined) ?? (slots as unknown as { slots?: Record<string, Slot[]> }).slots?.[d];
   const toggle = (arr: string[], set: (a: string[]) => void, v: string) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
@@ -72,7 +77,12 @@ export default function Booking() {
       if (r.data.guest_token && !onBehalf) saveGuestToken(r.data.guest_token);
       if (r.data.payment_url) { window.location.href = r.data.payment_url; return; }
       nav(link("/book/done"), { state: { b: r.data, s }, replace: true });
-    } catch (x) { setErrs({ form: errorText(x) }); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    } catch (x) {
+      const taken = (x as { response?: { data?: { error?: string } } })?.response?.data?.error === "TIME_SLOT_NOT_AVAILABLE";
+      setErrs({ form: taken ? "الموعد ده اتحجز من شوية. اختر وقت تاني من المتاح." : errorText(x) });
+      if (taken) { setTime(null); setStep(2); loadSlots(); }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
     finally { setBusy(false); }
   };
 
@@ -97,7 +107,7 @@ export default function Booking() {
   const chosen = today.find((x) => x.start_time === time);
   if (step === 2) {
     return (
-      <div className="narrow"><Steps n={2} /><button className="back" onClick={() => setStep(1)}><I n="arrow-right" /> تغيير الخدمة</button>
+      <div className="narrow"><Steps n={2} />{errs.form ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{errs.form}</span></div> : null}<button className="back" onClick={() => setStep(1)}><I n="arrow-right" /> تغيير الخدمة</button>
         <h1 className="bh">اختر الموعد</h1><p className="muted">{clean(s.name_ar)} · {num(s.duration_minutes)} دقيقة</p>
         {hasSplit ? <div className="fld who-for"><span className="flbl">الجلسة لـ</span>
           <div className="seg" role="radiogroup">{[["m", "رجال"], ["f", "سيدات"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.gender === v} onClick={() => { setF({ ...f, gender: v }); setTime(null); const bad = (k: string) => aud(k) !== "all" && aud(k) !== (v === "m" ? "men" : "women"); if (bad(date)) { const ok = days.map(iso).find((k) => !bad(k) && (dayData(k) || []).some((x) => x.is_available)); if (ok) setDate(ok); } }}>{l}</button>)}</div>
