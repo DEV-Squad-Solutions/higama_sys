@@ -49,30 +49,54 @@ class SpecialistsTest extends ApiTestCase
         $this->book($s->id)->assertStatus(422);
     }
 
-    public function test_with_several_specialists_the_customer_must_choose_and_each_has_own_calendar(): void
+    public function test_customer_picks_a_time_and_the_free_specialist_is_assigned(): void
     {
         $this->openWeek();
         $s = $this->therapy();
         $a = Specialist::create(['name' => 'د. أحمد']);
         $b = Specialist::create(['name' => 'د. منى']);
-        $off = Specialist::create(['name' => 'متوقف', 'is_active' => false]);
+        Specialist::create(['name' => 'متوقف', 'is_active' => false]);
         $this->getJson('/api/specialists')->assertOk()->assertJsonPath('auto', null)->assertJsonCount(2, 'specialists');
+        $date = now()->addDays(2)->toDateString();
+        $slot = fn () => collect($this->getJson("/api/slots?date=$date")->json('slots'))->firstWhere('start_time', '10:00');
 
-        $this->book($s->id)->assertStatus(422)->assertJsonPath('error', 'SPECIALIST_REQUIRED');
-        $this->book($s->id, ['specialist_id' => $off->id])->assertStatus(422)->assertJsonPath('error', 'SPECIALIST_REQUIRED');
-        $this->book($s->id, ['specialist_id' => 99999])->assertStatus(422);
+        $this->assertSame($a->id, $slot()['specialist_id']);
+        $r1 = $this->book($s->id)->assertCreated();                       // no choice sent: first free specialist
+        $this->assertSame($a->id, $r1->json('specialist_id'));
+        $this->assertTrue($slot()['is_available']);                       // Mona is still free at 10:00
+        $this->assertSame($b->id, $slot()['specialist_id']);
+        $r2 = $this->book($s->id, ['guest_name' => 'Omar', 'guest_phone' => '01088888888'])->assertCreated();
+        $this->assertSame($b->id, $r2->json('specialist_id'));
+        $this->assertFalse($slot()['is_available']);                      // both busy: time is full
+        $this->book($s->id, ['guest_name' => 'Sara', 'guest_phone' => '01099999999'])->assertStatus(422)->assertJsonPath('error', 'TIME_SLOT_NOT_AVAILABLE');
 
-        $first = $this->book($s->id, ['specialist_id' => $a->id])->assertCreated();
-        $this->assertFalse($this->free($a->id));
-        $this->assertTrue($this->free($b->id));                       // the other doctor is still free at 10:00
-        $this->book($s->id, ['specialist_id' => $a->id, 'guest_name' => 'Sara', 'guest_phone' => '01099999999'])->assertStatus(422);
-        $this->book($s->id, ['specialist_id' => $b->id, 'guest_name' => 'Omar', 'guest_phone' => '01088888888'])->assertCreated();
-        $this->assertFalse($this->free($b->id));
+        // cancelling frees that specialist's time again
+        $this->deleteJson('/api/guest/bookings/' . $r1->json('id'), [], ['X-Guest-Token' => $r1->json('guest_token')])->assertOk();
+        $this->assertTrue($slot()['is_available']);
+        $this->assertSame($a->id, $slot()['specialist_id']);
+    }
 
-        // cancelling frees only that doctor's slot
-        $this->deleteJson('/api/guest/bookings/' . $first->json('id'), [], ['X-Guest-Token' => $first->json('guest_token')])->assertOk();
+    public function test_each_specialist_has_own_hours(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy();
+        $dow = now()->addDays(2)->dayOfWeek;
+        $a = Specialist::create(['name' => 'A', 'hours' => [(string) $dow => ['start' => '10:00', 'end' => '12:00']]]);
+        $b = Specialist::create(['name' => 'B', 'hours' => [(string) $dow => ['start' => '15:00', 'end' => '18:00']]]);
+        $c = Specialist::create(['name' => 'C']); // no own hours: follows the center
         $this->assertTrue($this->free($a->id));
-        $this->assertFalse($this->free($b->id));
+        $this->assertFalse($this->free($b->id));   // 10:00 is outside B's hours
+        $date = now()->addDays(2)->toDateString();
+        $at = fn ($t) => collect($this->getJson("/api/slots?date=$date")->json('slots'))->firstWhere('start_time', $t);
+        $this->assertSame($a->id, $at('10:00')['specialist_id']);   // customer sees who is there at that time
+        $this->assertSame($b->id, $at('15:00')['specialist_id']);
+        $this->assertTrue($this->free($c->id));
+        $this->book($s->id, ['specialist_id' => $b->id])->assertStatus(422)->assertJsonPath('error', 'TIME_SLOT_NOT_AVAILABLE');
+        $this->book($s->id, ['specialist_id' => $a->id])->assertCreated();
+        // a day he does not work
+        $other = Specialist::create(['name' => 'D', 'hours' => [(string) (($dow + 1) % 7) => ['start' => '10:00', 'end' => '12:00']]]);
+        $this->assertFalse($this->free($other->id));
+        $this->getJson('/api/specialists')->assertJsonPath('specialists.0.hours.' . $dow . '.start', '10:00');
     }
 
     public function test_specialists_of_another_center_are_not_usable(): void
@@ -84,7 +108,9 @@ class SpecialistsTest extends ApiTestCase
         $foreign->save();
         Specialist::create(['name' => 'د. أحمد']);
         Specialist::create(['name' => 'د. منى']);
-        $this->book($s->id, ['specialist_id' => $foreign->id])->assertStatus(422)->assertJsonPath('error', 'SPECIALIST_REQUIRED');
+        $r = $this->book($s->id, ['specialist_id' => $foreign->id])->assertCreated();   // foreign id is ignored, a local one is assigned
+        $this->assertNotSame($foreign->id, $r->json('specialist_id'));
+        $this->assertNotNull($r->json('specialist_id'));
         $this->assertSame(2, count($this->getJson('/api/specialists')->json('specialists')));
     }
 
@@ -111,5 +137,45 @@ class SpecialistsTest extends ApiTestCase
         $this->deleteJson("/api/admin/specialists/$id")->assertStatus(422)->assertJsonPath('error', 'HAS_UPCOMING_BOOKINGS');
         Booking::query()->update(['status' => 'cancelled']);
         $this->deleteJson("/api/admin/specialists/$id")->assertOk();
+    }
+
+    public function test_a_specialist_is_a_user_who_manages_bookings_like_the_admin_but_nothing_else(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy();
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+        $sp = Specialist::create(['name' => 'د. أحمد']);
+        $this->postJson("/api/admin/specialists/{$sp->id}/account", ['phone' => '01011112222', 'password' => 'weak'])->assertStatus(422);
+        $this->postJson("/api/admin/specialists/{$sp->id}/account", ['phone' => '01011112222', 'password' => 'Passw0rd!x'])->assertCreated();
+        $u = \App\Models\User::where('phone', '01011112222')->first();
+        $this->assertSame('specialist', $u->role);
+        $this->assertSame($admin->center_id, $u->center_id);
+
+        $guest = $this->book($s->id)->assertCreated();                      // a client books as a guest
+        app('auth')->forgetGuards();
+        Sanctum::actingAs($u);
+        $list = $this->getJson('/api/bookings')->assertOk();                // sees the center's bookings
+        $this->assertSame($guest->json('id'), $list->json('data.0.id'));
+        // adds a booking for a client
+        $add = $this->postJson('/api/bookings', $this->body($s->id, ['appointment_start' => '11:00', 'guest_name' => 'Client', 'guest_phone' => '01077778888']))->assertCreated();
+        $this->assertNull($add->json('user_id'));
+        $this->assertSame('Client', $add->json('guest_name'));
+        // cancels / deletes
+        $this->putJson('/api/bookings/' . $guest->json('id'), ['status' => 'cancelled'])->assertOk();
+        $this->deleteJson('/api/bookings/' . $add->json('id'))->assertOk();
+        $this->assertDatabaseMissing('bookings', ['id' => $add->json('id')]);
+        $this->getJson('/api/admin/bookings/' . $guest->json('id'))->assertOk();
+        // but cannot run the center
+        $this->getJson('/api/admin/specialists')->assertForbidden();
+        $this->getJson('/api/admin/payments')->assertForbidden();
+        $this->getJson('/api/admin/staff')->assertForbidden();
+        $this->getJson('/api/users')->assertForbidden();
+
+        // deleting the specialist removes his login
+        app('auth')->forgetGuards();
+        Sanctum::actingAs($admin);
+        $this->deleteJson("/api/admin/specialists/{$sp->id}")->assertOk();
+        $this->assertDatabaseMissing('users', ['id' => $u->id]);
     }
 }

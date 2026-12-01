@@ -103,6 +103,11 @@ class User extends Authenticatable
     {
         return in_array($this->role, ['admin', 'super_admin'], true);
     }
+    /** Who manages bookings of the center: admins and the center's specialists. */
+    public function isBookingStaff(): bool
+    {
+        return in_array($this->role, ['admin', 'super_admin', 'specialist'], true);
+    }
     public function consultations()
 {
     return $this->hasMany(Consultation::class);

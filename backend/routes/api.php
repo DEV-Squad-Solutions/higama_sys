@@ -115,6 +115,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/admin/staff/{id}', [StaffController::class, 'update']);
     });
 
+    Route::get('/admin/bookings/{booking}', [BookingController::class, 'show'])->middleware('can:bookings');
+
     Route::middleware('can:super')->prefix('platform')->group(function () {
         Route::get('/centers', [CenterController::class, 'platformIndex']);
         Route::post('/centers', [CenterController::class, 'platformStore']);
@@ -129,6 +131,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/specialists', [\App\Http\Controllers\Api\SpecialistController::class, 'store']);
         Route::put('/admin/specialists/{specialist}', [\App\Http\Controllers\Api\SpecialistController::class, 'update']);
         Route::delete('/admin/specialists/{specialist}', [\App\Http\Controllers\Api\SpecialistController::class, 'destroy']);
+        Route::post('/admin/specialists/{specialist}/account', [\App\Http\Controllers\Api\SpecialistController::class, 'account']);
         Route::get('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'show']);
         Route::put('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'update']);
         Route::get('/admin/center', [CenterController::class, 'mine']);
@@ -143,7 +146,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/users',        [UserController::class, 'index']);
         Route::get('/users/{user}', [UserController::class, 'show']);
         Route::delete('/users/{user}', [UserController::class, 'deleteUser']);
-        Route::get('/admin/bookings/{booking}', [BookingController::class, 'show']);
 
         // Reports & Analytics (admin only)
         Route::prefix('admin/reports')->group(function () {

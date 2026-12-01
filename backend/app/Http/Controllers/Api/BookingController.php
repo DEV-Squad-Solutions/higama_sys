@@ -21,7 +21,7 @@ class BookingController extends Controller
     {
         $user = $request->user();
 
-        $bookings = $user->isAdmin()
+        $bookings = $user->isBookingStaff()
             ? Booking::with(['user:id,name,phone,email,age,weight', 'therapySession', 'specialist:id,name,title'])
                      ->latest()->paginate(20)
             : Booking::with(['therapySession'])
@@ -52,6 +52,8 @@ class BookingController extends Controller
 public function store(Request $request): JsonResponse
 {
 $user = auth('sanctum')->user();
+// An admin or specialist adds a booking for a client by sending the client's name and phone: it is stored like a guest booking.
+if ($user && $user->isBookingStaff() && $request->filled('guest_phone')) $user = null;
 $request->merge([
     'blood_thinner' => filter_var(
         $request->blood_thinner,
@@ -110,17 +112,6 @@ $request->merge([
 
 
     \App\Models\Booking::releaseExpiredPayments();
-    // Specialist: none in the center = as before; exactly one = chosen automatically; several = the customer must pick.
-    $active = \App\Models\Specialist::active()->pluck('id');
-    if ($active->count() === 1) {
-        $data['specialist_id'] = $active->first();
-    } elseif ($active->count() > 1) {
-        if (empty($data['specialist_id']) || ! $active->contains((int) $data['specialist_id'])) {
-            return response()->json(['message' => 'اختار المتخصص اللي هتحجز معاه.', 'error' => 'SPECIALIST_REQUIRED'], 422);
-        }
-    } else {
-        $data['specialist_id'] = null;
-    }
     $session = \App\Models\TherapySession::findOrFail($data['therapy_session_id']);
     $online = ($data['payment_method'] ?? 'center') === 'online';
     $channel = $data['payment_channel'] ?? null;
@@ -147,6 +138,21 @@ $request->merge([
 
     $data['appointment_end'] = $end->format('H:i');
     $data['appointment_time'] = $data['appointment_start']; // NOT NULL column, mirrors the start time
+
+    // The customer picks a time, not a person: the first specialist who works and is free then is assigned.
+    // (An explicit specialist_id is still honoured for API clients.) No specialists in the center = as before.
+    $active = \App\Models\Specialist::active()->orderBy('sort_order')->orderBy('id')->pluck('id');
+    if ($active->isEmpty()) {
+        $data['specialist_id'] = null;
+    } else {
+        $wanted = $active->contains((int) ($data['specialist_id'] ?? 0)) ? collect([(int) $data['specialist_id']]) : $active;
+        $data['specialist_id'] = $wanted->first(fn ($id) => $this->scheduleService->forSpecialist($id)->isRangeAvailable(
+            $data['appointment_date'], $data['appointment_start'], $data['appointment_end']
+        ));
+        if (! $data['specialist_id']) {
+            return response()->json(['message' => 'الوقت المختار غير متاح، اختر وقت آخر.', 'error' => 'TIME_SLOT_NOT_AVAILABLE'], 422);
+        }
+    }
 
     if (!$this->scheduleService->forSpecialist($data['specialist_id'] ?? null)->isRangeAvailable(
         $data['appointment_date'],
@@ -238,7 +244,7 @@ $request->merge([
         ]);
 
         // العميل يقدر يلغي حجزه فقط - تغيير الحالة لأي قيمة تانية للأدمن بس
-        if (!$request->user()->isAdmin() && isset($data['status'])) {
+        if (!$request->user()->isBookingStaff() && isset($data['status'])) {
             if ($data['status'] !== 'cancelled') {
                 return response()->json(['message' => 'غير مصرح بتغيير حالة الحجز'], 403);
             }
@@ -257,7 +263,7 @@ $request->merge([
         $this->authorize($request->user(), $booking);
 
         // العميل يقدر يلغي فقط لو pending أو confirmed
-        if (!$request->user()->isAdmin()) {
+        if (!$request->user()->isBookingStaff()) {
             if (!in_array($booking->status, ['pending', 'confirmed'])) {
                 return response()->json(['message' => 'لا يمكن إلغاء هذا الحجز'], 422);
             }
@@ -272,7 +278,7 @@ $request->merge([
     // ─────────────────────────────────────────────────────
     private function authorize($user, Booking $booking): void
     {
-        if (!$user->isAdmin() && $booking->user_id !== $user->id) {
+        if (!$user->isBookingStaff() && $booking->user_id !== $user->id) {
             abort(403, 'غير مصرح');
         }
     }

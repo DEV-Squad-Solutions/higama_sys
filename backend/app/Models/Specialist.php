@@ -8,9 +8,11 @@ use Illuminate\Support\Facades\Storage;
 class Specialist extends Model
 {
     use Concerns\BelongsToCenter;
-    protected $fillable = ['name', 'title', 'bio', 'photo_path', 'is_active', 'sort_order'];
-    protected $appends = ['photo_url'];
-    protected function casts(): array { return ['is_active' => 'boolean']; }
+    protected $fillable = ['name', 'title', 'bio', 'photo_path', 'is_active', 'sort_order', 'hours'];
+    protected $hidden = ['user_id'];
+    protected $appends = ['photo_url', 'has_login'];
+    public function getHasLoginAttribute(): bool { return (bool) $this->user_id; }
+    protected function casts(): array { return ['is_active' => 'boolean', 'hours' => 'array']; }
     public function getPhotoUrlAttribute(): ?string { return $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null; }
 
     public function scopeActive($q) { return $q->where('is_active', true); }

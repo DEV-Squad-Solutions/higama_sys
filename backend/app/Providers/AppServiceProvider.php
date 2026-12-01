@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(\App\Support\CurrentCenter::class);
     Gate::define('admin', [AdminPolicy::class, 'admin']);
+    Gate::define('bookings', fn ($u) => $u->isBookingStaff());
     Gate::define('super', fn ($u) => $u->role === 'super_admin');
 
     }

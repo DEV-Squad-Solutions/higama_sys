@@ -24,6 +24,51 @@ class ScheduleService
         return $c;
     }
 
+    /** The specialist's window for a weekday inside the center window, or null when he does not work that day. */
+    private function window(int $dow, string $start, string $end): ?array
+    {
+        $hours = $this->specialist ? \App\Models\Specialist::find($this->specialist)?->hours : null;
+        if (! $hours) {
+            return [$start, $end];
+        }
+        $h = $hours[(string) $dow] ?? null;
+        if (! $h) {
+            return null;
+        }
+        $s = max(substr($start, 0, 5), $h['start']);
+        $e = min(substr($end, 0, 5), $h['end']);
+        return $s < $e ? [$s, $e] : null;
+    }
+
+    private function activeSpecialists()
+    {
+        return \App\Models\Specialist::active()->orderBy('sort_order')->orderBy('id')->get(['id', 'name']);
+    }
+
+    /** A time is free when at least one specialist works and is free then; it carries who will be there. */
+    private function merge($specialists, callable $get): array
+    {
+        $out = [];
+        foreach ($specialists as $sp) {
+            foreach ($get($this->forSpecialist($sp->id)) as $date => $slots) {
+                foreach ($slots as $slot) {
+                    $k = $slot['start_time'];
+                    $cur = $out[$date][$k] ?? null;
+                    if (! $cur) {
+                        $out[$date][$k] = $slot + ['specialist_id' => $slot['is_available'] ? $sp->id : null, 'specialist_name' => $slot['is_available'] ? $sp->name : null];
+                    } elseif (! $cur['is_available'] && $slot['is_available']) {
+                        $out[$date][$k] = $slot + ['specialist_id' => $sp->id, 'specialist_name' => $sp->name];
+                    }
+                }
+            }
+        }
+        foreach ($out as $date => $m) {
+            ksort($m);
+            $out[$date] = array_values($m);
+        }
+        return $out;
+    }
+
     private function activeBookings()
     {
         $q = Booking::whereIn('status', ['pending', 'confirmed']);
@@ -38,6 +83,9 @@ class ScheduleService
      */
     public function getSlotsForDate(string $date): array
     {
+        if ($this->specialist === null && ($ids = $this->activeSpecialists())->isNotEmpty()) {
+            return $this->merge($ids, fn ($svc) => [$date => $svc->getSlotsForDate($date)])[$date] ?? [];
+        }
         $carbon = Carbon::parse($date);
 
         $schedule = WorkSchedule::where('day_of_week', $carbon->dayOfWeek)
@@ -47,6 +95,12 @@ class ScheduleService
         if (!$schedule) {
             return [];
         }
+
+        $win = $this->window($carbon->dayOfWeek, $schedule->start_time, $schedule->end_time);
+        if (! $win) {
+            return [];
+        }
+        $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $schedule->slot_duration];
 
         $blocked = BlockedSlots::where('date', $date)->get();
         $bookings = $this->activeBookings()
@@ -130,6 +184,9 @@ class ScheduleService
         if (empty($dates)) {
             return [];
         }
+        if ($this->specialist === null && ($ids = $this->activeSpecialists())->isNotEmpty()) {
+            return $this->merge($ids, fn ($svc) => $svc->getSlotsForDates($dates));
+        }
 
         // ── جلب كل البيانات بثلاث استعلامات فقط بدل N+1 ───
         $schedules = WorkSchedule::where('is_active', true)
@@ -156,6 +213,11 @@ class ScheduleService
             if (!$schedule) {
                 continue;
             }
+            $win = $this->window($dayOfWeek, $schedule->start_time, $schedule->end_time);
+            if (! $win) {
+                continue;
+            }
+            $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $schedule->slot_duration];
 
             $slots = $this->buildSlotsForDate(
                 $date,
@@ -247,6 +309,14 @@ class ScheduleService
 
         $startTs = strtotime($start);
         $endTs = strtotime($end);
+
+        if ($this->specialist && \App\Models\Specialist::find($this->specialist)?->hours) {
+            $sched = WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->first();
+            $win = $sched ? $this->window(Carbon::parse($date)->dayOfWeek, $sched->start_time, $sched->end_time) : null;
+            if (! $win || substr($start, 0, 5) < $win[0] || substr($end, 0, 5) > $win[1]) {
+                return false;
+            }
+        }
 
         $bookings = $this->activeBookings()
             ->whereDate('appointment_date', $date)

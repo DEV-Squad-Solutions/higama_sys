@@ -52,11 +52,11 @@ class SlotController extends Controller
         return response()->json($data);
     }
 
-    /** The specialist whose calendar is asked for. Only one of this center's active specialists counts; a single one is the default. */
+    /** The specialist whose calendar is asked for. Only an explicit, active one of this center's specialists counts; otherwise all specialists are merged. */
     private function specialist(Request $request): ?int
     {
         $ids = \App\Models\Specialist::active()->pluck('id');
         if ($request->filled('specialist_id') && $ids->contains((int) $request->specialist_id)) return (int) $request->specialist_id;
-        return $ids->count() === 1 ? $ids->first() : null;
+        return null;
     }
 }
