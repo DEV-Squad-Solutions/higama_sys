@@ -43,9 +43,9 @@ Route::post('/payments/kashier/webhook', [\App\Http\Controllers\Api\PaymentContr
 Route::post('/payments/stub/{booking}/{result}', [\App\Http\Controllers\Api\PaymentController::class, 'stub'])->withoutScopedBindings()->middleware('throttle:20,1');
 Route::get('/payments/stub/{booking}', [\App\Http\Controllers\Api\PaymentController::class, 'stubInfo']);
 Route::post('/bookings/guest', [BookingController::class, 'store'])->middleware('throttle:10,1');
-Route::get('/guest/bookings', [BookingController::class, 'guestBookings']);
-Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCancel']);
-Route::post('/guest/bookings/{booking}/feedback', [BookingController::class, 'guestFeedback']);
+Route::get('/guest/bookings', [BookingController::class, 'guestBookings'])->middleware('throttle:60,1');
+Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCancel'])->middleware('throttle:20,1');
+Route::post('/guest/bookings/{booking}/feedback', [BookingController::class, 'guestFeedback'])->middleware('throttle:20,1');
 Route::get('/sessions',      [TherapySessionController::class, 'index']);
 Route::get('/slots',         [SlotController::class, 'index']);
 Route::post('/slots/batch',  [SlotController::class, 'batch'])->middleware('throttle:30,1');

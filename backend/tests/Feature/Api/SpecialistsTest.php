@@ -222,4 +222,18 @@ class SpecialistsTest extends ApiTestCase
         $this->putJson('/api/admin/center', ['content' => ['hero_image' => null]])->assertOk();
         $this->assertArrayNotHasKey('hero_image_url', (array) $this->getJson('/api/admin/center')->json('content'));
     }
+
+    public function test_a_time_that_already_passed_is_not_offered_or_bookable(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy();
+        $this->travelTo(\Carbon\Carbon::parse('2030-01-02 12:00:00', 'Africa/Cairo')->utc());
+        $date = '2030-01-02';
+        $slots = collect($this->getJson("/api/slots?date=$date")->json('slots'));
+        $this->assertFalse($slots->contains(fn ($x) => $x['start_time'] === '10:00' && $x['is_available']));
+        $this->postJson('/api/bookings/guest', ['therapy_session_id' => $s->id, 'appointment_date' => $date, 'appointment_start' => '10:00',
+            'conditions' => ['none'], 'goals' => ['relax'], 'gender' => 'male', 'blood_thinner' => false,
+            'guest_name' => 'Ali', 'guest_phone' => '01012345678'])->assertStatus(422);
+        $this->travelBack();
+    }
 }

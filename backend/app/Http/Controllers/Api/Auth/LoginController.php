@@ -9,6 +9,7 @@ use App\Support\CurrentCenter;
 use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * One login for everyone: the identifier is an email or a phone number.
@@ -27,6 +28,12 @@ class LoginController extends Controller
         $phone = Phone::normalize($id);
         $center = app(CurrentCenter::class)->get() ?? Center::default();
 
+        // Per-account lockout on top of the per-IP throttle, so a spread-out guessing attack stops too.
+        $lockKey = 'login:' . $center->id . ':' . mb_strtolower($id);
+        if (RateLimiter::tooManyAttempts($lockKey, 10)) {
+            return response()->json(['message' => 'Too many attempts. Try again later.'], 429);
+        }
+
         $users = User::withoutGlobalScopes()
             ->where(function ($q) use ($id, $phone) {
                 $q->where('email', $id);
@@ -37,9 +44,11 @@ class LoginController extends Controller
 
         $user = $users->first(fn ($u) => Hash::check($data['password'], $u->password));
         if (! $user) {
+            RateLimiter::hit($lockKey, 900);
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
 
+        RateLimiter::clear($lockKey);
         $user->forceFill(['last_login_at' => now()])->save();
 
         return response()->json([

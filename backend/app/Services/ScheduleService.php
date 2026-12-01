@@ -136,7 +136,7 @@ class ScheduleService
                     'date' => $date,
                     'start_time' => $slot['start'],
                     'end_time' => $slot['end'],
-                    'is_available' => !$this->isOverlapping(
+                    'is_available' => !$this->isPast($date, $slot['start']) && !$this->isOverlapping(
                         $slot['start'],
                         $slot['end'],
                         $blockedTimes,
@@ -300,6 +300,13 @@ class ScheduleService
     /**
      * التحقق من توفر فترة زمنية كاملة
      */
+    /** A time that has already started (center local time) can't be booked. */
+    private function isPast(string $date, string $start): bool
+    {
+        $tz = config('app.business_timezone', 'Africa/Cairo');
+        return Carbon::parse($date.' '.substr($start, 0, 5), $tz)->isPast();
+    }
+
     public function isRangeAvailable(
         string $date,
         string $start,
@@ -308,6 +315,10 @@ class ScheduleService
 
         $startTs = strtotime($start);
         $endTs = strtotime($end);
+
+        if ($this->isPast($date, $start)) {
+            return false;
+        }
 
         if ($this->specialist) {
             $sched = WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->first();

@@ -20,7 +20,7 @@ class ContentController extends Controller
         $c = app(CurrentCenter::class)->get();
         abort_if(! $c, 400, 'Pick a center with the X-Center header.');
         $request->validate([
-            'file' => 'required|file|max:51200|mimetypes:image/jpeg,image/png,image/webp,image/svg+xml,video/mp4,video/webm,video/quicktime',
+            'file' => 'required|file|max:51200|mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime',
         ]);
         $f = $request->file('file');
         abort_if(str_starts_with((string) $f->getMimeType(), 'image/') && $f->getSize() > 5 * 1024 * 1024, 422, 'الصورة أكبر من 5 ميجا');

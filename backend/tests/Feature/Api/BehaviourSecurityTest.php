@@ -360,4 +360,19 @@ class BehaviourSecurityTest extends ApiTestCase
         $this->assertNotEmpty($res->headers->get('X-Frame-Options'));
         $this->assertNotEmpty($res->headers->get('Referrer-Policy'));
     }
+
+    public function test_an_account_is_locked_after_ten_wrong_passwords_from_any_address(): void
+    {
+        \App\Models\User::forceCreate(['name' => 'A', 'email' => 'lock@t.test', 'password' => 'Passw0rd!x', 'role' => 'customer', 'center_id' => \App\Models\Center::default()->id]);
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson('/api/auth/login', ['identifier' => 'lock@t.test', 'password' => 'wrong-' . $i])->assertStatus(401);
+        }
+        $this->postJson('/api/auth/login', ['identifier' => 'lock@t.test', 'password' => 'Passw0rd!x'])->assertStatus(429);
+    }
+
+    public function test_svg_uploads_are_refused(): void
+    {
+        $this->assertStringNotContainsString('svg', file_get_contents(app_path('Http/Controllers/Api/ContentController.php')));
+    }
 }
