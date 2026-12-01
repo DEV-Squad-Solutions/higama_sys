@@ -12,6 +12,9 @@ class ScheduleService
     /** When set, only this specialist's bookings (and bookings with no specialist) block a slot. */
     private ?int $specialist = null;
 
+    /** The booked service's length in minutes. When set it replaces the weekly slot length: slots are this long and block this much of the doctor's time. */
+    private ?int $duration = null;
+
     public function __construct()
     {
         Booking::releaseExpiredPayments();
@@ -21,6 +24,13 @@ class ScheduleService
     {
         $c = clone $this;
         $c->specialist = $id;
+        return $c;
+    }
+
+    public function forDuration(?int $minutes): static
+    {
+        $c = clone $this;
+        $c->duration = $minutes && $minutes > 0 ? $minutes : null;
         return $c;
     }
 
@@ -103,7 +113,7 @@ class ScheduleService
         if (! $win) {
             return [];
         }
-        $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $schedule->slot_duration];
+        $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $this->duration ?? $schedule->slot_duration, 'block_len' => $schedule->slot_duration];
 
         $blocked = BlockedSlots::where('date', $date)->get();
         $bookings = $this->activeBookings()
@@ -122,10 +132,12 @@ class ScheduleService
             return [];
         }
 
+        // A block names a start time; it holds one weekly slot length from there.
+        $blockLen = (int) ($schedule->block_len ?? $schedule->slot_duration);
         $blockedTimes = $blocked
             ->filter(fn($b) => $b->start_time !== null)
-            ->pluck('start_time')
-            ->map(fn($time) => substr($time, 0, 5))
+            ->map(fn($b) => [substr($b->start_time, 0, 5), date('H:i', strtotime(substr($b->start_time, 0, 5)) + $blockLen * 60)])
+            ->values()
             ->toArray();
 
         $slots = $this->generateTimeSlots(
@@ -220,7 +232,7 @@ class ScheduleService
             if (! $win) {
                 continue;
             }
-            $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $schedule->slot_duration];
+            $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $this->duration ?? $schedule->slot_duration, 'block_len' => $schedule->slot_duration];
 
             $slots = $this->buildSlotsForDate(
                 $date,
@@ -278,8 +290,10 @@ class ScheduleService
         $bookings
     ): bool {
 
-        if (in_array($slotStart, $blockedTimes)) {
-            return true;
+        foreach ($blockedTimes as [$bs, $be]) {
+            if ($slotStart < $be && $slotEnd > $bs) {
+                return true;
+            }
         }
 
         $slotStartTs = strtotime($slotStart);
@@ -328,6 +342,19 @@ class ScheduleService
             $sched = WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->first();
             $win = $sched ? $this->window(Carbon::parse($date)->dayOfWeek, $sched->start_time, $sched->end_time, $date) : null;
             if (! $win || substr($start, 0, 5) < $win[0] || substr($end, 0, 5) > $win[1]) {
+                return false;
+            }
+        }
+
+        $blocked = BlockedSlots::where('date', $date)->get();
+        if ($blocked->contains(fn($b) => $b->start_time === null)) {
+            return false;
+        }
+        $base = (int) (WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->value('slot_duration') ?: 60);
+        foreach ($blocked as $b) {
+            $bs = substr($b->start_time, 0, 5);
+            $be = date('H:i', strtotime($bs) + $base * 60);
+            if (substr($start, 0, 5) < $be && substr($end, 0, 5) > $bs) {
                 return false;
             }
         }

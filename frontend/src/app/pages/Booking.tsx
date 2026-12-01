@@ -44,8 +44,8 @@ export default function Booking() {
   const s: Service | undefined = list?.find((x) => x.id === sid);
 
   useEffect(() => {
-    api.post<Record<string, Slot[]>>("/slots/batch", { dates: days.map(iso) }).then((r) => setSlots(r.data)).catch(() => setSlots({}));
-  }, [days]);
+    api.post<Record<string, Slot[]>>("/slots/batch", { dates: days.map(iso), ...(sid ? { therapy_session_id: sid } : {}) }).then((r) => setSlots(r.data)).catch(() => setSlots({}));
+  }, [days, sid]);
   const dayData = (d: string) => (slots[d] as unknown as Slot[] | undefined) ?? (slots as unknown as { slots?: Record<string, Slot[]> }).slots?.[d];
   const toggle = (arr: string[], set: (a: string[]) => void, v: string) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
