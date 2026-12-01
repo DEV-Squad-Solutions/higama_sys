@@ -4,8 +4,9 @@ import { api, errorText, saveGuestToken, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
 import { I, money, num, clean } from "../lib/ui";
-import { SvcImg, useServices } from "./Public";
+import { SvcImg, useServices, own } from "./Public";
 
+interface Doc { id: number; name: string; title: string | null; bio: string | null; photo_url: string | null }
 interface Slot { start_time: string; end_time: string; is_available: boolean }
 const COMPLAINTS = ["آلام الظهر", "آلام الرقبة", "الصداع والشقيقة", "الإرهاق وضعف المناعة", "ضعف الدورة الدموية", "مشاكل النوم", "التوتر والقلق", "مشاكل الهضم"];
 const CONDITIONS = ["ضغط دم", "سكر", "أمراض قلب", "أنيميا", "لا يوجد"];
@@ -39,11 +40,16 @@ export default function Booking() {
   const [popts, setPopts] = useState<{ pay_at_center: boolean; online: string[]; refund_fee_percent?: number }>({ pay_at_center: true, online: [] });
   const [pay, setPay] = useState<string>("center");
   useEffect(() => { api.get("/payments/options").then((r) => { setPopts(r.data); setPay(r.data.pay_at_center ? "center" : r.data.online[0] || "center"); }).catch(() => {}); }, []);
+  const [docs, setDocs] = useState<Doc[] | null>(null);
+  const [doc, setDoc] = useState<number | null>(null);
+  useEffect(() => { api.get<{ specialists: Doc[]; auto: number | null }>("/specialists").then((r) => { setDocs(r.data.specialists); if (r.data.auto) setDoc(r.data.auto); }).catch(() => setDocs([])); }, []);
+  const needDoc = !!docs && docs.length > 1 && !doc;   // several doctors: the customer must pick one
   const s: Service | undefined = list?.find((x) => x.id === sid);
 
   useEffect(() => {
-    api.post<Record<string, Slot[]>>("/slots/batch", { dates: days.map(iso) }).then((r) => setSlots(r.data)).catch(() => setSlots({}));
-  }, [days]);
+    if (docs === null || (docs.length > 1 && !doc)) { setSlots({}); return; }
+    api.post<Record<string, Slot[]>>("/slots/batch", { dates: days.map(iso), specialist_id: doc || undefined }).then((r) => setSlots(r.data)).catch(() => setSlots({}));
+  }, [days, doc, docs]);
   const dayData = (d: string) => (slots[d] as unknown as Slot[] | undefined) ?? (slots as unknown as { slots?: Record<string, Slot[]> }).slots?.[d];
   const toggle = (arr: string[], set: (a: string[]) => void, v: string) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
@@ -60,7 +66,7 @@ export default function Booking() {
     try {
       const r = await api.post("/bookings" + (user ? "" : "/guest"), {
         ...(user ? {} : { guest_name: f.name.trim(), guest_phone: f.phone }),
-        therapy_session_id: s.id, appointment_date: date, appointment_start: time,
+        therapy_session_id: s.id, specialist_id: doc || undefined, appointment_date: date, appointment_start: time,
         gender: f.gender === "m" ? "male" : "female", blood_thinner: f.thinner,
         complaints, conditions: conditions.length ? conditions : ["لا يوجد"], goals: complaints.length ? complaints : ["عام"],
         payment_method: pay === "center" ? "center" : "online", return_base: pay === "center" ? undefined : location.origin + link("/").replace(/\/$/, ""), payment_channel: pay === "center" ? undefined : pay,
@@ -90,11 +96,15 @@ export default function Booking() {
     return (
       <div className="narrow"><Steps n={2} /><button className="back" onClick={() => setStep(1)}><I n="arrow-right" /> تغيير الخدمة</button>
         <h1 className="bh">اختر الموعد</h1><p className="muted">{clean(s.name_ar)} · {num(s.duration_minutes)} دقيقة</p>
+        {docs && docs.length > 1 ? <div className="fld"><span className="flbl">اختر المتخصص <span className="req">*</span></span>
+          <div className="docs" role="radiogroup" aria-label="اختر المتخصص">{docs.map((d) => <button key={d.id} type="button" role="radio" className="doc" aria-checked={doc === d.id} onClick={() => { setDoc(d.id); setTime(null); }}>
+            <span className="avatar">{d.photo_url ? <img src={own(d.photo_url) || ""} alt="" /> : d.name.slice(0, 1)}</span><span className="t"><b>{d.name}</b>{d.title ? <small>{d.title}</small> : null}</span></button>)}</div></div>
+          : docs && docs.length === 1 ? <p className="muted"><I n="user-doctor" /> مع {docs[0].name}{docs[0].title ? ` · ${docs[0].title}` : ""}</p> : null}
         <div className="days" role="group" aria-label="اختر اليوم">
           {days.map((d) => { const k = iso(d); const n = (dayData(k) || []).filter((x) => x.is_available).length;
             return <button key={k} className="day" aria-pressed={date === k} disabled={dayData(k) && !n} onClick={() => { setDate(k); setTime(null); }}><small>{DAY[d.getDay()]}</small><b>{num(d.getDate())}</b>{dayData(k) && !n ? <span className="st">مكتمل</span> : null}</button>; })}
         </div>
-        {!dayData(date) ? <div className="card sk" style={{ height: 140 }} /> : !today.length
+        {needDoc ? <div className="state"><h3>اختار المتخصص الأول</h3><p className="muted">هتظهرلك مواعيده المتاحة.</p></div> : !dayData(date) ? <div className="card sk" style={{ height: 140 }} /> : !today.length
           ? <div className="state"><h3>لا مواعيد في اليوم ده</h3><p className="muted">جرّب يوم تاني.</p></div>
           : <div className="slots">{today.map((x) => <button key={x.start_time} className="slot" disabled={!x.is_available} aria-pressed={time === x.start_time} onClick={() => setTime(x.start_time)}>{fmtTime(x.start_time)}</button>)}</div>}
         <div style={{ height: 100 }} />
@@ -110,6 +120,7 @@ export default function Booking() {
       {errs.form ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{errs.form}</span></div> : null}
       <div className="card"><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div>
         <div className="sumline"><span>الموعد</span><b>{fmtDate(date)} · {fmtTime(time || "00:00")} <button className="muted" style={{ fontWeight: 400, fontSize: 13 }} onClick={() => setStep(2)}>(تغيير)</button></b></div>
+        {doc && docs ? <div className="sumline"><span>المتخصص</span><b>{docs.find((d) => d.id === doc)?.name}</b></div> : null}
         {user ? <div className="sumline"><span>باسم</span><b>{user.name}</b></div> : null}</div>
       {!user ? <div className="card" style={{ marginTop: 12 }}><h3 style={{ margin: "0 0 4px" }}>بياناتك</h3>
         <p className="muted" style={{ margin: "0 0 12px", fontSize: 14 }}>اكتب اسمك ورقم موبايلك، أو <Link to={link("/login")}>سجّل دخول</Link> / <Link to={link("/signup")}>أنشئ حساب</Link>.</p>

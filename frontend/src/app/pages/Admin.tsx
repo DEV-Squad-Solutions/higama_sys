@@ -10,7 +10,7 @@ import { own } from "./Public";
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "admin"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
   ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
-  ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
+  ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
 const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
 
@@ -30,14 +30,14 @@ async function upload(file: File): Promise<string> {
 }
 
 function Bookings() {
-  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>("/bookings");
+  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>("/bookings");
   const [e2, setE] = useState("");
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />;
   if (!d) return <div className="card sk" style={{ height: 160 }} />;
   return (<div className="bk"><Msg err={e2} />{!d.data.length ? <div className="state"><h3>مفيش حجوزات لسه</h3></div> : d.data.map((b) => (
     <article className="card bk" key={b.id}><div className="h"><h3>{b.user?.name || b.guest_name}</h3><span className="tag mute">{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
-      <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · {fmtTime(b.appointment_start.slice(0, 5))}</span><span dir="ltr">{b.user?.phone || b.guest_phone}</span><span dir="ltr">{b.booking_ref}</span></div>
+      <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · {fmtTime(b.appointment_start.slice(0, 5))}</span><span dir="ltr">{b.user?.phone || b.guest_phone}</span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr">{b.booking_ref}</span></div>
       {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {money(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
       {b.refund_status === "due" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>استرداد مستحق للعميل: {money(Number(b.refund_amount))} <button className="btn sm" onClick={async () => { try { await api.post(`/admin/bookings/${b.id}/refund-done`); load(); } catch (x) { setE(errorText(x)); } }}>تم الاسترداد</button></span></div> : b.refund_status === "refunded" ? <p className="muted" style={{ fontSize: 14 }}>تم استرداد {money(Number(b.refund_amount))}</p> : null}
       <div className="act">{b.status === "pending" ? <button className="btn sm" onClick={() => set(b.id, "confirmed")}>تأكيد</button> : null}{b.status === "confirmed" ? <button className="btn sm" onClick={() => set(b.id, "completed")}>تمت الجلسة</button> : null}
@@ -119,6 +119,25 @@ function Gallery() {
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف الصورة؟")) { await api.delete(`/admin/gallery/${g.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
 
+interface Spec { id: number; name: string; title: string | null; bio: string | null; photo_url: string | null; is_active: boolean }
+function Specialists() {
+  const { d, err, load } = useLoad<Spec[]>("/admin/specialists");
+  const [f, setF] = useState({ name: "", title: "", bio: "" }); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
+  const add = async () => { setE(""); try { await api.post("/admin/specialists", { name: f.name.trim(), title: f.title.trim() || null, bio: f.bio.trim() || null, photo_path: file ? await upload(file) : null }); setF({ name: "", title: "", bio: "" }); setFile(null); load(); } catch (x) { setE(errorText(x)); } };
+  if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
+  return (<div className="bk"><div className="card"><h2 style={{ marginTop: 0 }}>المتخصصين / الدكاترة</h2>
+    <p className="muted" style={{ fontSize: 14 }}>لو أضفت أكتر من متخصص العميل بيختار واحد وقت الحجز، ولكل واحد مواعيده. لو في واحد بس بيتحدد تلقائي.</p><Msg err={e} />
+    <Fld id="sp-n" label="الاسم" v={f.name} set={(v) => setF({ ...f, name: v })} maxLength={120} /><Fld id="sp-t" label="التخصص (اختياري)" v={f.title} set={(v) => setF({ ...f, title: v })} maxLength={120} />
+    <Fld id="sp-b" label="نبذة (اختياري)" v={f.bio} set={(v) => setF({ ...f, bio: v })} maxLength={600} />
+    <div className="fld"><input type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} aria-label="صورة" /></div>
+    <button className="btn" disabled={f.name.trim().length < 2} onClick={add}><I n="plus" />إضافة</button></div>
+    {d.map((s) => <article className="card" key={s.id} style={{ display: "flex", gap: 12, alignItems: "center", opacity: s.is_active ? 1 : 0.6 }}>
+      {own(s.photo_url) ? <img className="simg" src={own(s.photo_url)!} width={48} height={48} alt="" /> : <span className="avatar">{s.name.slice(0, 1)}</span>}
+      <span style={{ flex: 1 }}><b>{s.name}</b>{s.title ? <><br /><small className="muted">{s.title}</small></> : null}{!s.is_active ? <><br /><small className="muted">موقوف</small></> : null}</span>
+      <button className="btn sm sec" onClick={async () => { try { await api.put(`/admin/specialists/${s.id}`, { is_active: !s.is_active }); load(); } catch (x) { setE(errorText(x)); } }}>{s.is_active ? "إيقاف" : "تفعيل"}</button>
+      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف المتخصص؟")) { try { await api.delete(`/admin/specialists/${s.id}`); load(); } catch (x) { setE(errorText(x)); } } }}><I n="trash" /></button></article>)}</div>);
+}
+
 interface PaySet { pay_at_center: boolean; card_enabled: boolean; wallet_enabled: boolean; instapay_enabled: boolean; mode: string; payout_note: string | null; refund_fee_percent: number; merchant_id_saved: boolean; api_key_saved: boolean; secret_key_saved: boolean; online_ready: boolean }
 function Payments() {
   const { d, err, load } = useLoad<PaySet>("/admin/payments");
@@ -175,7 +194,7 @@ function Consults() {
     {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : <><textarea className="inp" placeholder="الرد" value={r[c.id] || ""} onChange={(x) => setR({ ...r, [c.id]: x.target.value })} /><button className="btn sm" disabled={!r[c.id]} onClick={async () => { await api.put(`/consultations/${c.id}`, { doctor_reply: r[c.id] }); load(); }}>إرسال الرد</button></>}</article>)}</div>);
 }
 
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, payments: Payments, staff: Staff, consults: Consults };
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
 
 export default function Admin() {
   const { user, ready } = useAuth();

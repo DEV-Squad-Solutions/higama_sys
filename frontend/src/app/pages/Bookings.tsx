@@ -6,7 +6,7 @@ import { useCenter } from "../lib/center";
 import { I, money, clean } from "../lib/ui";
 import { fmtDate, fmtTime } from "./Booking";
 
-interface B { id: number; booking_ref: string; appointment_date: string; appointment_start: string; status: string; therapy_session: { name_ar: string; name: string; price: number } | null; feedback: { rating: number; comment: string | null } | null }
+interface B { id: number; booking_ref: string; appointment_date: string; appointment_start: string; status: string; therapy_session: { name_ar: string; name: string; price: number } | null; specialist?: { name: string } | null; feedback: { rating: number; comment: string | null } | null }
 const TAG: Record<string, [string, string, string]> = { pending: ["warn", "hourglass-half", "قيد المراجعة"], confirmed: ["ok", "circle-check", "مؤكد"], completed: ["mute", "flag-checkered", "مكتملة"], cancelled: ["danger", "ban", "ملغي"] };
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -54,7 +54,7 @@ export function Bookings() {
         ? <div className="state"><span className="ic"><I n="calendar-plus" /></span><h3>{tab === "up" ? "مفيش حجوزات قادمة" : "مفيش حاجة هنا"}</h3><p className="muted">{tab === "up" ? "احجز جلستك الأولى في أقل من دقيقة." : "الحجوزات هتظهر هنا."}</p>{tab === "up" ? <Link className="btn" to={link("/book")}>احجز الآن</Link> : null}</div>
         : <div className="bk">{shown.map((b) => { const t = TAG[b.status] || TAG.pending; const act = ["pending", "confirmed"].includes(b.status); const past = b.appointment_date.slice(0, 10) < today();
           return (<article className="card bk" key={b.id}><div className="h"><h3>{clean(b.therapy_session?.name_ar || b.therapy_session?.name)}</h3><span className={`tag ${t[0]}`}><I n={t[1]} /> {t[2]}</span></div>
-            <div className="meta"><span><I n="calendar-days" />{fmtDate(b.appointment_date.slice(0, 10))}</span><span><I n="clock" />{fmtTime(b.appointment_start.slice(0, 5))}</span><span dir="ltr"><I n="tag" />{b.booking_ref}</span>{b.therapy_session ? <span>{money(b.therapy_session.price)}</span> : null}</div>
+            <div className="meta"><span><I n="calendar-days" />{fmtDate(b.appointment_date.slice(0, 10))}</span><span><I n="clock" />{fmtTime(b.appointment_start.slice(0, 5))}</span>{b.specialist ? <span><I n="user-doctor" />{b.specialist.name}</span> : null}<span dir="ltr"><I n="tag" />{b.booking_ref}</span>{b.therapy_session ? <span>{money(b.therapy_session.price)}</span> : null}</div>
             {b.feedback ? <div className="notice fbview" style={{ padding: "10px 14px" }}><span className="stars">{"★".repeat(b.feedback.rating)}{"☆".repeat(5 - b.feedback.rating)}</span>{b.feedback.comment ? <span>{b.feedback.comment}</span> : null}</div> : null}
             <div className="act">{act && !past ? <button className="btn sm ghost" onClick={() => cancel(b)}><I n="xmark" />إلغاء</button> : null}
               {b.status === "completed" ? <button className="btn sm sec" onClick={() => setRate(b)}><I n="star" />{b.feedback ? "تعديل تقييمك" : "قيّم الجلسة"}</button> : null}</div></article>); })}</div>}
