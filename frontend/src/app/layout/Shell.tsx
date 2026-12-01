@@ -26,11 +26,12 @@ function Header() {
         <NavLink to={link("/gallery")}>معرض الأعمال</NavLink>
         <NavLink to={link("/works")}>سابقة الأعمال</NavLink>
         <NavLink to={link("/bookings")}>حجوزاتي</NavLink>
+        {user && user.role !== "customer" ? <NavLink to={link(homeFor(user))}>{user.role === "super_admin" ? "المنصة" : "الإدارة"}</NavLink> : null}
       </nav>
       <div className="acc">
         <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
         {user ? (<>
-          <Link className="avatar" to={link(user.role === "customer" ? "/profile" : homeFor(user))} aria-label="حسابي">{(user.name || "أ")[0]}</Link>
+          <Link className="avatar" to={link("/profile")} aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
           <button className="btn sm ghost" aria-label="تسجيل الخروج" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" /></button>
         </>) : <Link className="btn sm sec" to={link("/login")}><I n="right-to-bracket" />دخول</Link>}
       </div>

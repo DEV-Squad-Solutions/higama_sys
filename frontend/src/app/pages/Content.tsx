@@ -59,18 +59,45 @@ export function Gallery() {
 }
 
 export function Profile() {
-  const { user, ready, logout } = useAuth();
+  const { user, ready, logout, setUser } = useAuth();
   const { link } = useCenter();
-  const [f, setF] = useState({ name: "", phone: "" }); const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
-  useEffect(() => { if (user) setF({ name: user.name, phone: user.phone || "" }); }, [user]);
+  const [f, setF] = useState({ name: "", phone: "", bio: "", age: "", weight: "", pw: "", cur: "" });
+  const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  useEffect(() => { if (user) setF({ name: user.name, phone: user.phone || "", bio: user.bio || "", age: user.age ? String(user.age) : "", weight: user.weight ? String(user.weight) : "", pw: "", cur: "" }); }, [user]);
   if (!ready) return null;
   if (!user) return <div className="narrow"><Empty icon="lock" t="سجّل دخول الأول" p="عشان تشوف بياناتك." /><div className="row" style={{ justifyContent: "center" }}><Link className="btn" to={link("/login")}>دخول</Link></div></div>;
-  const save = async (e: FormEvent) => { e.preventDefault(); setMsg(""); setErr(""); try { await api.put("/me", { name: f.name, phone: f.phone || null }); setMsg("تم الحفظ."); } catch (x) { setErr(errorText(x)); } };
+  const ROLE = { super_admin: "سوبر أدمن", admin: "أدمن المركز", staff: "فريق العمل", customer: "عميل" }[user.role];
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  const photo = async (file: File | undefined) => {
+    if (!file) return; setErr(""); setMsg(""); setBusy(true);
+    try { const fd = new FormData(); fd.append("photo", file); setUser((await api.post("/me/avatar", fd)).data.user); setMsg("تم تحديث الصورة."); } catch (x) { setErr(errorText(x)); } finally { setBusy(false); }
+  };
+  const removePhoto = async () => { setErr(""); try { setUser((await api.delete("/me/avatar")).data.user); setMsg("تم حذف الصورة."); } catch (x) { setErr(errorText(x)); } };
+  const save = async (e: FormEvent) => {
+    e.preventDefault(); setMsg(""); setErr("");
+    if (f.pw && f.pw.length < 8) { setErr("الباسورد الجديد 8 حروف على الأقل."); return; }
+    try {
+      const body: Record<string, unknown> = { name: f.name, phone: f.phone || null, bio: f.bio || null };
+      if (user.role === "customer") { body.age = f.age ? Number(f.age) : null; body.weight = f.weight ? Number(f.weight) : null; }
+      if (f.pw) { body.password = f.pw; body.password_confirmation = f.pw; body.current_password = f.cur; }
+      setUser((await api.put("/me", body)).data.user); setMsg("تم الحفظ.");
+    } catch (x) { setErr(errorText(x)); }
+  };
+  const src = user.avatar_url ? new URL(user.avatar_url, location.origin).pathname : null;
   return (
-    <div className="narrow"><div className="page-h"><h1>حسابي</h1><p className="muted">{user.email || user.phone}</p></div>
-      <form className="card" onSubmit={save}>{msg ? <div className="notice ok">{msg}</div> : null}{err ? <div className="notice err">{err}</div> : null}
-        <div className="fld"><label htmlFor="p-n">الاسم</label><input id="p-n" className="inp" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
-        <div className="fld"><label htmlFor="p-p">الموبايل</label><input id="p-p" className="inp" dir="ltr" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
-        <div className="row"><button className="btn" type="submit">حفظ</button><button className="btn ghost" type="button" onClick={() => logout()}>تسجيل خروج</button></div></form></div>
+    <div className="narrow"><div className="page-h" style={{ textAlign: "center" }}>
+      <span className="avatar" style={{ width: 110, height: 110, fontSize: 44, margin: "0 auto 10px", overflow: "hidden", display: "grid", placeItems: "center" }}>{src ? <img src={src} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</span>
+      <h1 style={{ fontSize: 28 }}>{user.name}</h1><p className="muted">{ROLE} · <span dir="ltr">{user.email || user.phone}</span></p>
+      <div className="row" style={{ justifyContent: "center", marginTop: 8 }}>
+        <label className="btn sm sec" style={{ cursor: "pointer" }}><I n="camera" />{busy ? "جارٍ الرفع..." : src ? "غيّر الصورة" : "أضف صورة"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { photo(e.target.files?.[0]); e.target.value = ""; }} /></label>
+        {src ? <button className="btn sm ghost" type="button" onClick={removePhoto}><I n="trash" />حذف الصورة</button> : null}</div></div>
+      <form className="card" onSubmit={save}>{msg ? <div className="notice ok"><I n="circle-check" /><span>{msg}</span></div> : null}{err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span></div> : null}
+        <div className="fld"><label htmlFor="p-n">الاسم</label><input id="p-n" className="inp" value={f.name} onChange={set("name")} /></div>
+        <div className="fld"><label htmlFor="p-p">الموبايل</label><input id="p-p" className="inp" dir="ltr" value={f.phone} onChange={set("phone")} /></div>
+        <div className="fld"><label htmlFor="p-b">نبذة عني</label><textarea id="p-b" className="inp" maxLength={600} value={f.bio} onChange={set("bio")} placeholder="اكتب نبذة قصيرة عن نفسك..." /></div>
+        {user.role === "customer" ? <div className="row"><div className="fld" style={{ flex: 1 }}><label htmlFor="p-a">السن</label><input id="p-a" className="inp" inputMode="numeric" dir="ltr" value={f.age} onChange={set("age")} /></div><div className="fld" style={{ flex: 1 }}><label htmlFor="p-w">الوزن (كجم)</label><input id="p-w" className="inp" inputMode="numeric" dir="ltr" value={f.weight} onChange={set("weight")} /></div></div> : null}
+        <details className="more"><summary><I n="key" /> تغيير الباسورد (اختياري)</summary><div className="bd"><div className="fld"><label htmlFor="p-c">الباسورد الحالي</label><input id="p-c" type="password" className="inp" value={f.cur} onChange={set("cur")} autoComplete="current-password" /></div>
+          <div className="fld"><label htmlFor="p-pw">الباسورد الجديد</label><input id="p-pw" type="password" className="inp" value={f.pw} onChange={set("pw")} autoComplete="new-password" /></div></div></details>
+        <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ</button><button className="btn ghost" type="button" onClick={() => logout()}>تسجيل خروج</button></div></form></div>
   );
 }

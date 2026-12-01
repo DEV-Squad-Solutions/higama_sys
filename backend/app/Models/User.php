@@ -25,6 +25,7 @@ class User extends Authenticatable
     'phone',
     'age',
     'weight',
+    'bio',
 
 ];
 
@@ -38,6 +39,8 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'google_id',
+        'avatar_path',
+        'bio',
         'email_verified_at',
     ];
 
@@ -87,7 +90,7 @@ class User extends Authenticatable
 
     public function toSelf(): array
     {
-        return $this->only(self::SELF_FIELDS);
+        return $this->only(self::SELF_FIELDS) + ['bio' => $this->bio, 'avatar_url' => $this->avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar_path) : null];
     }
 
     // Helpers

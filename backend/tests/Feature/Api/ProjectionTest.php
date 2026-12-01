@@ -6,7 +6,7 @@ use Laravel\Sanctum\Sanctum;
 
 class ProjectionTest extends ApiTestCase
 {
-    private const SELF = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'perms', 'created_at', 'updated_at'];
+    private const SELF = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'perms', 'created_at', 'updated_at', 'bio', 'avatar_url'];
 
     private function assertOnlyKeys(array $obj, array $allowed, string $where): void
     {
@@ -31,6 +31,29 @@ class ProjectionTest extends ApiTestCase
         $this->assertOnlyKeys($this->getJson('/api/user')->assertOk()->json(), self::SELF, 'GET /user');
         $res = $this->putJson('/api/me', ['name' => 'Renamed'])->assertOk();
         $this->assertOnlyKeys($res->json('user'), self::SELF, 'PUT /me');
+    }
+
+    public function test_every_role_can_set_a_profile_photo_and_bio(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        foreach (['customer', 'admin', 'super_admin'] as $role) {
+            $u = $this->makeUser($role, $role === 'super_admin' ? ['center_id' => null] : []);
+            Sanctum::actingAs($u);
+            $res = $this->putJson('/api/me', ['bio' => 'نبذة عني ' . $role])->assertOk();
+            $this->assertSame('نبذة عني ' . $role, $res->json('user.bio'));
+            $res = $this->post('/api/me/avatar', ['photo' => \Illuminate\Http\UploadedFile::fake()->image('me.png', 200, 200)], ['Accept' => 'application/json'])->assertOk();
+            $this->assertNotEmpty($res->json('user.avatar_url'));
+            $path = $u->fresh()->avatar_path;
+            $this->assertStringStartsWith('avatars/' . $u->id . '-', $path);
+            \Illuminate\Support\Facades\Storage::disk('public')->assertExists($path);
+            $this->assertOnlyKeys($this->getJson('/api/me')->json(), self::SELF, 'GET /me');
+            // replacing removes the old file; a non-image is refused
+            $this->post('/api/me/avatar', ['photo' => \Illuminate\Http\UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertStatus(422);
+            $this->post('/api/me/avatar', ['photo' => \Illuminate\Http\UploadedFile::fake()->image('b.jpg')], ['Accept' => 'application/json'])->assertOk();
+            \Illuminate\Support\Facades\Storage::disk('public')->assertMissing($path);
+            $this->deleteJson('/api/me/avatar')->assertOk()->assertJsonPath('user.avatar_url', null);
+            $this->putJson('/api/me', ['bio' => str_repeat('x', 601)])->assertStatus(422);
+        }
     }
 
     public function test_admin_user_list_and_detail_are_projected(): void

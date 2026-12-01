@@ -64,6 +64,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
     Route::get('/me',      [UserController::class, 'me']);
     Route::put('/me',      [UserController::class, 'update']);
+    Route::post('/me/avatar', [UserController::class, 'avatar'])->middleware('throttle:20,1');
+    Route::delete('/me/avatar', [UserController::class, 'removeAvatar']);
     Route::get('/me/next-session', [TherapySessionController::class, 'nextSession']);
     Route::get('/my-bookings',          [BookingController::class, 'myBookings']);
     Route::apiResource('/bookings',      BookingController::class);

@@ -6,6 +6,7 @@ interface Ctx {
   login: (identifier: string, password: string) => Promise<Me>;
   signup: (d: { name: string; phone?: string; email?: string; password: string }) => Promise<Me>;
   logout: () => Promise<void>;
+  setUser: (u: Me) => void;
 }
 const A = createContext<Ctx>(null as unknown as Ctx);
 export const useAuth = () => useContext(A);
@@ -30,5 +31,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { await api.post("/logout"); } catch { /* token may already be gone */ }
     localStorage.removeItem(TOKEN_KEY); setUser(null);
   }, []);
-  return <A.Provider value={{ user, ready, login, signup, logout }}>{children}</A.Provider>;
+  return <A.Provider value={{ user, ready, login, signup, logout, setUser }}>{children}</A.Provider>;
 }

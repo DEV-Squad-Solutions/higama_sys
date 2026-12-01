@@ -43,6 +43,7 @@ public function update(Request $request)
         'phone'  => 'nullable|string|max:20',
         'age'    => 'nullable|integer|min:1|max:120',
         'weight' => 'nullable|numeric|min:1|max:500',
+        'bio'    => 'nullable|string|max:600',
         // changing the password requires the current one
         'password' => 'nullable|string|min:8|max:128|confirmed|required_with:current_password',
         'current_password' => 'required_with:password|nullable|string|current_password:sanctum',
@@ -61,6 +62,25 @@ public function update(Request $request)
     ]);
 
 }
+public function avatar(Request $request)
+{
+    $request->validate(['photo' => 'required|file|mimes:jpg,jpeg,png,webp|max:3072'], ['photo.max' => 'الصورة أكبر من 3 ميجا.', 'photo.mimes' => 'الصورة لازم تكون JPG أو PNG أو WebP.']);
+    $user = $request->user();
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+    $path = $request->file('photo')->storeAs('avatars', $user->id . '-' . \Illuminate\Support\Str::random(12) . '.' . $request->file('photo')->extension(), 'public');
+    if ($user->avatar_path) $disk->delete($user->avatar_path);
+    $user->forceFill(['avatar_path' => $path])->save();
+    return response()->json(['user' => $user->fresh()->toSelf()]);
+}
+
+public function removeAvatar(Request $request)
+{
+    $user = $request->user();
+    if ($user->avatar_path) \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar_path);
+    $user->forceFill(['avatar_path' => null])->save();
+    return response()->json(['user' => $user->fresh()->toSelf()]);
+}
+
 public function deleteUser($id)
 {
     $user = User::findOrFail($id);
