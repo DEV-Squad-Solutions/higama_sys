@@ -51,6 +51,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'perms' => 'array',
         ];
     }
     protected static function booted(): void
@@ -82,7 +83,7 @@ class User extends Authenticatable
     }
 
     /** Fields a user may see about THEIR OWN account (login, /me, profile update). */
-    public const SELF_FIELDS = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'created_at', 'updated_at'];
+    public const SELF_FIELDS = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'perms', 'created_at', 'updated_at'];
 
     public function toSelf(): array
     {

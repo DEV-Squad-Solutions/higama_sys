@@ -20,6 +20,8 @@ use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SetupController;
 use App\Http\Controllers\Api\CenterController;
+use App\Http\Controllers\Api\ContentController;
+use App\Http\Controllers\Api\StaffController;
 
 
 Route::get('/user', function (Request $request) {
@@ -31,6 +33,13 @@ Route::get('/setup/status', [SetupController::class, 'status'])->middleware('thr
 Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:5,1');
 Route::get('/centers', [CenterController::class, 'index']);
 Route::get('/centers/{slug}', [CenterController::class, 'show']);
+Route::get('/branches', [ContentController::class, 'branches']);
+Route::get('/works', [ContentController::class, 'works']);
+Route::get('/gallery', [ContentController::class, 'gallery']);
+Route::post('/bookings/guest', [BookingController::class, 'store'])->middleware('throttle:10,1');
+Route::get('/guest/bookings', [BookingController::class, 'guestBookings']);
+Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCancel']);
+Route::post('/guest/bookings/{booking}/feedback', [BookingController::class, 'guestFeedback']);
 Route::get('/sessions',      [TherapySessionController::class, 'index']);
 Route::get('/slots',         [SlotController::class, 'index']);
 Route::post('/slots/batch',  [SlotController::class, 'batch'])->middleware('throttle:30,1');
@@ -65,6 +74,37 @@ Route::middleware('auth:sanctum')->group(function () {
      // ============================================================
     // Admin-only routes
     // ============================================================
+    Route::post('/admin/upload', [ContentController::class, 'upload'])->middleware('throttle:60,1');
+    Route::post('/bookings/{booking}/feedback', [BookingController::class, 'feedback']);
+    Route::middleware('perm:services')->group(function () {
+        Route::get('/all-sessions', [TherapySessionController::class, 'all']);
+        Route::post('/sessions', [TherapySessionController::class, 'store']);
+        Route::put('/sessions/{therapySession}', [TherapySessionController::class, 'update']);
+        Route::delete('/sessions/{therapySession}', [TherapySessionController::class, 'destroy']);
+    });
+    Route::middleware('perm:settings')->group(function () {
+        Route::post('/admin/branches', [ContentController::class, 'branchStore']);
+        Route::put('/admin/branches/{branch}', [ContentController::class, 'branchUpdate']);
+        Route::delete('/admin/branches/{branch}', [ContentController::class, 'branchDestroy']);
+    });
+    Route::middleware('perm:works')->group(function () {
+        Route::get('/admin/works', [ContentController::class, 'worksAll']);
+        Route::post('/admin/works', [ContentController::class, 'workStore']);
+        Route::put('/admin/works/{work}', [ContentController::class, 'workUpdate']);
+        Route::delete('/admin/works/{work}', [ContentController::class, 'workDestroy']);
+    });
+    Route::middleware('perm:gallery')->group(function () {
+        Route::get('/admin/gallery', [ContentController::class, 'galleryAll']);
+        Route::post('/admin/gallery', [ContentController::class, 'galleryStore']);
+        Route::put('/admin/gallery/{item}', [ContentController::class, 'galleryUpdate']);
+        Route::delete('/admin/gallery/{item}', [ContentController::class, 'galleryDestroy']);
+    });
+    Route::middleware('can:admin')->group(function () {
+        Route::get('/admin/staff', [StaffController::class, 'index']);
+        Route::post('/admin/staff', [StaffController::class, 'store']);
+        Route::put('/admin/staff/{id}', [StaffController::class, 'update']);
+    });
+
     Route::middleware('can:super')->prefix('platform')->group(function () {
         Route::get('/centers', [CenterController::class, 'platformIndex']);
         Route::post('/centers', [CenterController::class, 'platformStore']);
@@ -75,10 +115,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('can:admin')->group(function () {
         Route::get('/admin/center', [CenterController::class, 'mine']);
         Route::put('/admin/center', [CenterController::class, 'updateMine']);
-        Route::get('/all-sessions',            [TherapySessionController::class, 'all']);
-        Route::post('/sessions',           [TherapySessionController::class, 'store']);
-        Route::put('/sessions/{therapySession}',    [TherapySessionController::class, 'update']);
-        Route::delete('/sessions/{therapySession}', [TherapySessionController::class, 'destroy']);
         Route::get ('/admin/work-schedule',       [ScheduleController::class, 'getWorkSchedule']);
         Route::put ('/admin/work-schedule',       [ScheduleController::class, 'updateWorkSchedule']);
         Route::get ('admin/slots/stats',         [ScheduleController::class, 'slotsStats']);

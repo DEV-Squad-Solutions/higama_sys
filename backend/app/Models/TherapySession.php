@@ -12,16 +12,21 @@ class TherapySession extends Model
 
     protected $fillable = [
         'name', 'name_ar', 'description',
-        'duration_minutes', 'price', 'is_active',"icon"
+        'duration_minutes', 'price', 'is_active', "icon",
+        'name_en', 'description_en', 'category', 'image_path', 'sort_order'
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'price'     => 'float',
     ];
-    protected $appends = ['icon_url'];
+    protected $appends = ['icon_url', 'image_url'];
 
 
+public function getImageUrlAttribute()
+{
+    return $this->image_path ? Storage::disk('public')->url($this->image_path) : null;
+}
 public function getIconUrlAttribute()
 {
     return $this->icon ? Storage::disk('public')->url($this->icon) : null;

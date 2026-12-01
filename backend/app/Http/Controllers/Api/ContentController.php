@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Branch;
+use App\Models\GalleryItem;
+use App\Models\Work;
+use App\Support\CurrentCenter;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+
+/** Branches, past work, gallery and file uploads of the current center. */
+class ContentController extends Controller
+{
+    // ---- uploads -----------------------------------------------------
+    public function upload(Request $request)
+    {
+        $c = app(CurrentCenter::class)->get();
+        abort_if(! $c, 400, 'Pick a center with the X-Center header.');
+        $request->validate([
+            'file' => 'required|file|max:51200|mimetypes:image/jpeg,image/png,image/webp,image/svg+xml,video/mp4,video/webm,video/quicktime',
+        ]);
+        $f = $request->file('file');
+        abort_if(str_starts_with((string) $f->getMimeType(), 'image/') && $f->getSize() > 5 * 1024 * 1024, 422, 'الصورة أكبر من 5 ميجا');
+        $path = $f->store("centers/{$c->id}", 'public');
+        return response()->json(['path' => $path, 'url' => Storage::disk('public')->url($path)], 201);
+    }
+
+    /** An uploaded path may only point inside this center's own folder. */
+    private function pathRule(): array
+    {
+        $id = app(CurrentCenter::class)->id();
+        return ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) $id . '/[A-Za-z0-9._-]+$#'];
+    }
+
+    // ---- branches ----------------------------------------------------
+    public function branches() { return response()->json(Branch::orderByDesc('is_primary')->orderBy('id')->get()); }
+
+    private function branchRules(): array
+    {
+        return ['name' => 'required|string|max:255', 'address' => 'nullable|string|max:255',
+            'lat' => 'nullable|numeric|between:-90,90', 'lng' => 'nullable|numeric|between:-180,180',
+            'maps_url' => 'nullable|url|max:500', 'is_primary' => 'sometimes|boolean'];
+    }
+
+    public function branchStore(Request $r)
+    {
+        $d = $r->validate($this->branchRules());
+        if (! empty($d['is_primary'])) Branch::query()->update(['is_primary' => false]);
+        return response()->json(Branch::create($d), 201);
+    }
+
+    public function branchUpdate(Request $r, Branch $branch)
+    {
+        $d = $r->validate(array_map(fn ($v) => is_string($v) ? str_replace('required|', 'sometimes|', $v) : $v, $this->branchRules()));
+        if (! empty($d['is_primary'])) Branch::where('id', '!=', $branch->id)->update(['is_primary' => false]);
+        $branch->update($d);
+        return response()->json($branch);
+    }
+
+    public function branchDestroy(Branch $branch) { $branch->delete(); return response()->json(['message' => 'ok']); }
+
+    // ---- works -------------------------------------------------------
+    public function works(Request $r)
+    {
+        return response()->json(Work::where('is_published', true)->orderByDesc('work_date')->orderByDesc('id')->paginate(min((int) $r->query('per_page', 6), 24)));
+    }
+
+    public function worksAll() { return response()->json(Work::orderByDesc('work_date')->orderByDesc('id')->get()); }
+
+    private function workRules(bool $new): array
+    {
+        $req = $new ? 'required' : 'sometimes';
+        return ['title' => "$req|string|max:255", 'client' => 'nullable|string|max:255', 'work_date' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
+            'category' => 'sometimes|in:team,event,corp,case,course', 'description' => 'nullable|string|max:3000', 'result' => 'nullable|string|max:255',
+            'image_path' => $this->pathRule(), 'is_published' => 'sometimes|boolean'];
+    }
+
+    public function workStore(Request $r) { return response()->json(Work::create($r->validate($this->workRules(true))), 201); }
+    public function workUpdate(Request $r, Work $work) { $work->update($r->validate($this->workRules(false))); return response()->json($work); }
+    public function workDestroy(Work $work) { $work->delete(); return response()->json(['message' => 'ok']); }
+
+    // ---- gallery -----------------------------------------------------
+    public function gallery() { return response()->json(GalleryItem::where('is_published', true)->orderByDesc('id')->get()); }
+    public function galleryAll() { return response()->json(GalleryItem::orderByDesc('id')->get()); }
+
+    private function galleryRules(bool $new): array
+    {
+        return ['type' => ($new ? 'required' : 'sometimes') . '|in:one,ba,video',
+            'image_path' => $this->pathRule(), 'before_path' => $this->pathRule(), 'after_path' => $this->pathRule(),
+            'video_path' => $this->pathRule(), 'poster_path' => $this->pathRule(), 'duration' => 'nullable|integer|min:1|max:600',
+            'caption' => 'nullable|string|max:255', 'category' => 'nullable|string|max:40', 'description' => 'nullable|string|max:2000',
+            'consent' => 'sometimes|boolean', 'is_published' => 'sometimes|boolean'];
+    }
+
+    /** Patient photos need consent before they can be shown publicly. */
+    private function checkPublish(array $d, ?GalleryItem $cur = null): void
+    {
+        $consent = $d['consent'] ?? $cur?->consent ?? false;
+        $pub = $d['is_published'] ?? $cur?->is_published ?? false;
+        abort_if($pub && ! $consent, 422, 'لازم موافقة صاحب الصورة قبل النشر');
+    }
+
+    public function galleryStore(Request $r)
+    {
+        $d = $r->validate($this->galleryRules(true));
+        $this->checkPublish($d);
+        return response()->json(GalleryItem::create($d), 201);
+    }
+
+    public function galleryUpdate(Request $r, GalleryItem $item)
+    {
+        $d = $r->validate($this->galleryRules(false));
+        $this->checkPublish($d, $item);
+        $item->update($d);
+        return response()->json($item);
+    }
+
+    public function galleryDestroy(GalleryItem $item) { $item->delete(); return response()->json(['message' => 'ok']); }
+}

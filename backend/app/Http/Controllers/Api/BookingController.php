@@ -39,7 +39,7 @@ class BookingController extends Controller
                 'appointment_date', 'appointment_start', 'appointment_end',
                 'appointment_time', 'status', 'notes', 'created_at',
             ])
-            ->with(['therapySession:id,name,name_ar,price,duration_minutes'])
+            ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'feedback:id,booking_id,rating,comment'])
             ->where('user_id', $request->user()->id)
             ->orderByDesc('appointment_date')
             ->orderByDesc('appointment_time')
@@ -51,14 +51,19 @@ class BookingController extends Controller
     // ── POST /api/bookings ────────────────────────────────
 public function store(Request $request): JsonResponse
 {
+$user = auth('sanctum')->user();
 $request->merge([
     'blood_thinner' => filter_var(
         $request->blood_thinner,
         FILTER_VALIDATE_BOOLEAN
     )
 ]);
+    $guest = ! $user;
+    if ($guest) $request->merge(['guest_phone' => \App\Support\Phone::normalize($request->input('guest_phone'))]);
     $data = $request->validate([
-        'therapy_session_id' => 'required|exists:therapy_sessions,id',
+        'guest_name'         => $guest ? 'required|string|min:2|max:255' : 'prohibited',
+        'guest_phone'        => $guest ? 'required|string|min:8|max:20' : 'prohibited',
+        'therapy_session_id' => ['required', \Illuminate\Validation\Rule::exists('therapy_sessions', 'id')->where('center_id', app(\App\Support\CurrentCenter::class)->id() ?? \App\Models\Center::default()->id)],
         'appointment_date'   => 'required|date|after_or_equal:today',
         'appointment_start'  => 'required|date_format:H:i',
         'notes'              => 'nullable|string|max:500',
@@ -117,7 +122,8 @@ $request->merge([
         ], 422);
     }
 
-    $booking = DB::transaction(function () use ($data, $request) {
+    $guestToken = $guest ? \Illuminate\Support\Str::random(40) : null;
+    $booking = DB::transaction(function () use ($data, $request, $user, $guestToken) {
         $exists = Booking::whereIn('status', ['pending', 'confirmed'])
             ->whereDate('appointment_date', $data['appointment_date'])
             ->where(function ($q) use ($data) {
@@ -133,11 +139,15 @@ $request->merge([
             ], 409);
         }
 
-        return Booking::create([
+        $b = Booking::create([
             ...$data,
-            'user_id' => $request->user()->id,
+            'user_id' => $user?->id,
             'status'  => 'pending',
         ]);
+        if ($guestToken) {
+            $b->forceFill(['guest_token_hash' => hash('sha256', $guestToken)])->save();
+        }
+        return $b;
     });
 
     if ($booking instanceof JsonResponse) {
@@ -145,7 +155,7 @@ $request->merge([
     }
 
     return response()->json(
-        $booking->load('therapySession'),
+        $booking->load('therapySession')->toArray() + ($guestToken ? ['guest_token' => $guestToken] : []),
         201
     );
 }
@@ -205,5 +215,51 @@ $request->merge([
         if (!$user->isAdmin() && $booking->user_id !== $user->id) {
             abort(403, 'غير مصرح');
         }
+    }
+
+    // ── guests: a random token returned at booking time is the only key ──
+    private function guestBooking(Request $request, ?int $id = null)
+    {
+        $t = (string) $request->header('X-Guest-Token');
+        abort_if(strlen($t) < 20, 401, 'غير مصرح');
+        $q = Booking::where('guest_token_hash', hash('sha256', $t))->whereNull('user_id');
+        return $id ? $q->where('id', $id)->firstOrFail() : $q;
+    }
+
+    public function guestBookings(Request $request): JsonResponse
+    {
+        return response()->json($this->guestBooking($request)
+            ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'feedback:id,booking_id,rating,comment'])
+            ->orderByDesc('appointment_date')->orderByDesc('appointment_time')->get());
+    }
+
+    public function guestCancel(Request $request, int $booking): JsonResponse
+    {
+        $b = $this->guestBooking($request, $booking);
+        abort_unless(in_array($b->status, ['pending', 'confirmed']), 422, 'لا يمكن إلغاء هذا الحجز');
+        $b->update(['status' => 'cancelled']);
+        return response()->json(['message' => 'تم بنجاح']);
+    }
+
+    public function guestFeedback(Request $request, int $booking): JsonResponse
+    {
+        return $this->saveFeedback($request, $this->guestBooking($request, $booking));
+    }
+
+    public function feedback(Request $request, Booking $booking): JsonResponse
+    {
+        abort_unless($booking->user_id === $request->user()->id, 403, 'غير مصرح');
+        return $this->saveFeedback($request, $booking);
+    }
+
+    /** 1-5 stars + optional comment, only for a finished (past, not cancelled) session; one per booking, editable. */
+    private function saveFeedback(Request $request, Booking $booking): JsonResponse
+    {
+        $d = $request->validate(['rating' => 'required|integer|between:1,5', 'comment' => 'nullable|string|max:500']);
+        abort_if($booking->status === 'cancelled', 422, 'لا يمكن تقييم حجز ملغي');
+        $ends = Carbon::parse($booking->appointment_date->format('Y-m-d') . ' ' . ($booking->appointment_start ?? $booking->appointment_time));
+        abort_if($booking->status !== 'completed' && $ends->isFuture(), 422, 'التقييم بعد الجلسة');
+        $f = \App\Models\BookingFeedback::updateOrCreate(['booking_id' => $booking->id], $d);
+        return response()->json($f->only(['id', 'booking_id', 'rating', 'comment']));
     }
 }

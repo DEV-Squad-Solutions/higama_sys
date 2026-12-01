@@ -19,8 +19,10 @@ class Booking extends Model
          'gender',
         'rehab_timing',
         'blood_thinner',
-
+        'guest_name', 'guest_phone',
     ];
+    protected $hidden = ['guest_token_hash'];
+    public function feedback() { return $this->hasOne(BookingFeedback::class); }
 
     protected $casts = [
         'complaints'       => 'array',

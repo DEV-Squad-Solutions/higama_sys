@@ -6,7 +6,7 @@ use Laravel\Sanctum\Sanctum;
 
 class ProjectionTest extends ApiTestCase
 {
-    private const SELF = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'created_at', 'updated_at'];
+    private const SELF = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'perms', 'created_at', 'updated_at'];
 
     private function assertOnlyKeys(array $obj, array $allowed, string $where): void
     {
@@ -44,7 +44,7 @@ class ProjectionTest extends ApiTestCase
         $this->booking($u);
         $res = $this->getJson('/api/users/' . $u->id)->assertOk();
         $this->assertNoSecrets($res->json());
-        $this->assertOnlyKeys($res->json(), ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'created_at', 'updated_at', 'last_login_at', 'bookings'], 'GET /users/{id}');
+        $this->assertOnlyKeys($res->json(), ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'created_at', 'updated_at', 'perms', 'last_login_at', 'bookings'], 'GET /users/{id}');
         $this->assertOnlyKeys($res->json('bookings.0'), ['id', 'booking_ref', 'therapy_session_id', 'appointment_date', 'appointment_start', 'appointment_end', 'status', 'created_at', 'therapy_session'], 'user.bookings');
     }
 
@@ -92,7 +92,7 @@ class ProjectionTest extends ApiTestCase
         $this->therapy(['name' => 'Hidden', 'is_active' => false]);
         $res = $this->getJson('/api/sessions')->assertOk();
         $this->assertCount(1, $res->json());
-        $this->assertOnlyKeys($res->json('0'), ['id', 'name', 'name_ar', 'description', 'duration_minutes', 'price', 'icon', 'icon_url', 'is_active', 'created_at', 'updated_at'], 'GET /sessions');
+        $this->assertOnlyKeys($res->json('0'), ['id', 'name', 'name_ar', 'description', 'duration_minutes', 'price', 'icon', 'icon_url', 'name_en', 'description_en', 'category', 'image_path', 'sort_order', 'image_url', 'is_active', 'created_at', 'updated_at'], 'GET /sessions');
     }
 
     public function test_public_slots_do_not_reveal_who_booked(): void

@@ -12,7 +12,7 @@ class TherapySessionController extends Controller
     public function index()
     {
         return response()->json(
-            TherapySession::where('is_active', true)->get()
+            TherapySession::where('is_active', true)->orderBy('sort_order')->orderBy('id')->get()
         );
     }
     public function all()
@@ -32,6 +32,12 @@ class TherapySessionController extends Controller
     'duration_minutes' => 'integer|min:15|max:480',
     'price'            => 'numeric|min:0|max:1000000',
     'icon'             => 'nullable|file|mimes:png,jpg,jpeg,webp|max:2048',
+    'name_en'          => 'nullable|string|max:255',
+    'description_en'   => 'nullable|string|max:2000',
+    'category'         => 'nullable|string|max:40',
+    'image_path'       => ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) app(\App\Support\CurrentCenter::class)->id() . '/[A-Za-z0-9._-]+$#'],
+    'sort_order'       => 'nullable|integer|min:0|max:100000',
+    'is_active'        => 'sometimes|boolean',
 ]);
         if ($request->hasFile('icon')) {
     $path = $request->file('icon')->store('sessions', 'public');
@@ -51,6 +57,12 @@ class TherapySessionController extends Controller
         'price'            => 'sometimes|numeric|min:0|max:1000000',
         'is_active'        => 'sometimes|boolean',
         'icon'             => 'nullable|file|mimes:png,jpg,jpeg,webp|max:2048',
+        'name_en'          => 'nullable|string|max:255',
+        'description_en'   => 'nullable|string|max:2000',
+        'category'         => 'nullable|string|max:40',
+        'image_path'       => ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) app(\App\Support\CurrentCenter::class)->id() . '/[A-Za-z0-9._-]+$#'],
+        'sort_order'       => 'nullable|integer|min:0|max:100000',
+        'is_active'        => 'sometimes|boolean',
     ]);
 
     if ($request->hasFile('icon')) {
