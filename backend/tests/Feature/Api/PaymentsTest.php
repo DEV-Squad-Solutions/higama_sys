@@ -205,6 +205,40 @@ class PaymentsTest extends ApiTestCase
         $this->assertSame('none', $c->fresh()->refund_status);
     }
 
+    public function test_a_cancelled_slot_can_be_booked_by_someone_else_paid_or_not(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy(['price' => 300]);
+        $this->enableOnline();
+        $date = now()->addDays(2)->toDateString();
+        $guest = fn (array $x = []) => $this->postJson('/api/bookings/guest', $this->body($s->id, $x + ['guest_name' => 'Ali', 'guest_phone' => '01012345678']));
+        $free = fn () => collect($this->getJson('/api/slots?date=' . $date)->json('slots') ?? $this->getJson('/api/slots?date=' . $date)->json())
+            ->contains(fn ($x) => ($x['start_time'] ?? null) === '10:00' && ($x['is_available'] ?? false));
+
+        // 1) pay-at-center booking cancelled by the customer (guest token)
+        $a = $guest()->assertCreated();
+        $this->assertFalse($free());
+        $this->deleteJson('/api/guest/bookings/' . $a->json('id'), [], ['X-Guest-Token' => $a->json('guest_token')])->assertOk();
+        $this->assertTrue($free());
+        // 2) someone else takes it; the admin cancels it
+        $b = $guest(['guest_name' => 'Sara', 'guest_phone' => '01099999999'])->assertCreated();
+        $this->assertFalse($free());
+        $this->asAdminAgain();
+        $this->putJson('/api/bookings/' . $b->json('id'), ['status' => 'cancelled'])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->assertTrue($free());
+        // 3) a PAID online booking is cancelled: the slot is free again, and the refund is recorded
+        $c = $guest(['payment_method' => 'online', 'payment_channel' => 'card'])->assertCreated();
+        $row = Booking::withoutGlobalScopes()->find($c->json('id'));
+        $this->postJson("/api/payments/stub/{$row->id}/pay", ['s' => $row->payment_session])->assertOk();
+        $this->assertFalse($free());
+        $this->deleteJson('/api/guest/bookings/' . $row->id, [], ['X-Guest-Token' => $c->json('guest_token')])->assertOk();
+        $this->assertTrue($free());
+        $this->assertSame('due', $row->fresh()->refund_status);
+        $d = $guest(['guest_name' => 'Omar', 'guest_phone' => '01088888888'])->assertCreated();   // someone else books it
+        $this->assertSame('pending', $d->json('status'));
+    }
+
     public function test_each_center_uses_its_own_keys(): void
     {
         $this->enableOnline();
