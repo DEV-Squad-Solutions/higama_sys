@@ -33,6 +33,13 @@ class ProjectionTest extends ApiTestCase
         $this->assertOnlyKeys($res->json('user'), self::SELF, 'PUT /me');
     }
 
+    public function test_login_tolerates_email_case_and_a_trailing_space_in_the_password(): void
+    {
+        $this->postJson('/api/auth/register', ['name' => 'Case Test', 'email' => 'case@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!']);
+        $this->postJson('/api/auth/login', ['email' => 'CASE@Example.com', 'password' => 'Password123! '])->assertOk();
+        $this->postJson('/api/auth/login', ['email' => 'case@example.com', 'password' => 'Wrong123!'])->assertStatus(401);
+    }
+
     public function test_every_role_can_set_a_profile_photo_and_bio(): void
     {
         \Illuminate\Support\Facades\Storage::fake('public');
