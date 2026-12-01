@@ -40,6 +40,48 @@ class ProjectionTest extends ApiTestCase
         $this->postJson('/api/auth/login', ['email' => 'case@example.com', 'password' => 'Wrong123!'])->assertStatus(401);
     }
 
+    public function test_change_password_needs_current_one_enforces_strength_and_signs_out_other_sessions(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->postJson('/api/auth/register', ['name' => 'Pw Test', 'email' => 'pw@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!']);
+        $a = $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->json('token');
+        $b = $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->json('token');
+        $call = function (string $tok, array $body) {
+            $this->app['auth']->forgetGuards();
+            return $this->withHeader('Authorization', 'Bearer ' . $tok)->postJson('/api/me/password', $body);
+        };
+        $call($a, ['current_password' => 'nope', 'password' => 'NewPassw0rd9', 'password_confirmation' => 'NewPassw0rd9'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'short1', 'password_confirmation' => 'short1'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'onlyletterspw', 'password_confirmation' => 'onlyletterspw'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'Password123!', 'password_confirmation' => 'Password123!'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'NewPassw0rd9', 'password_confirmation' => 'Other1234567'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'NewPassw0rd9', 'password_confirmation' => 'NewPassw0rd9'])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer ' . $b)->getJson('/api/me')->assertStatus(401);
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer ' . $a)->getJson('/api/me')->assertOk();
+        $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->assertStatus(401);
+        $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'NewPassw0rd9'])->assertOk();
+    }
+
+    public function test_deactivated_specialist_cannot_sign_in_or_be_booked_and_can_return(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $admin = $this->makeUser('admin');
+        $sp = \App\Models\Specialist::create(['name' => 'Dr X', 'hours' => array_fill_keys(range(0, 6), ['start' => '10:00', 'end' => '18:00'])]);
+        $u = $this->makeUser('specialist', ['email' => 'drx@example.com', 'password' => 'Password123!']);
+        $sp->forceFill(['user_id' => $u->id])->save();
+        $tok = $this->postJson('/api/auth/login', ['email' => 'drx@example.com', 'password' => 'Password123!'])->assertOk()->json('token');
+        Sanctum::actingAs($admin);
+        $this->putJson('/api/admin/specialists/' . $sp->id, ['is_active' => false])->assertOk();
+        $this->assertSame(0, $u->tokens()->count());
+        $this->postJson('/api/auth/login', ['email' => 'drx@example.com', 'password' => 'Password123!'])->assertStatus(403);
+        $this->assertNotContains($sp->id, collect($this->getJson('/api/specialists')->json())->pluck('id')->all());
+        $this->putJson('/api/admin/specialists/' . $sp->id, ['is_active' => true])->assertOk();
+        $this->postJson('/api/auth/login', ['email' => 'drx@example.com', 'password' => 'Password123!'])->assertOk();
+        $this->assertDatabaseHas('specialists', ['id' => $sp->id, 'name' => 'Dr X']);
+    }
+
     public function test_every_role_can_set_a_profile_photo_and_bio(): void
     {
         \Illuminate\Support\Facades\Storage::fake('public');

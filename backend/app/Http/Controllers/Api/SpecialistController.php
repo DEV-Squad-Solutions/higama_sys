@@ -57,6 +57,10 @@ class SpecialistController extends Controller
     public function update(Request $r, Specialist $specialist)
     {
         $specialist->update($this->cleanHours($r->validate($this->rules(false))));
+        // A deactivated specialist is signed out everywhere; the login is blocked until re-activated.
+        if ($specialist->user_id && ! $specialist->is_active) {
+            \App\Models\User::withoutGlobalScopes()->where('role', 'specialist')->find($specialist->user_id)?->tokens()->delete();
+        }
         return response()->json($specialist);
     }
 

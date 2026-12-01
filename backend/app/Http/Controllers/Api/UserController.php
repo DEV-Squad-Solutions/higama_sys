@@ -62,6 +62,21 @@ public function update(Request $request)
     ]);
 
 }
+public function changePassword(Request $request)
+{
+    $data = $request->validate([
+        'current_password' => 'required|string|max:128|current_password:sanctum',
+        'password' => ['required', 'string', 'max:128', 'confirmed', 'different:current_password',
+            \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers()],
+    ]);
+    $user = $request->user();
+    $user->update(['password' => $data['password']]); // 'hashed' cast
+    // Sign out every other session; keep the one that just changed the password.
+    $keep = $request->user()->currentAccessToken();
+    $user->tokens()->when($keep && isset($keep->id), fn ($q) => $q->where('id', '!=', $keep->id))->delete();
+    return response()->json(['message' => 'Password changed']);
+}
+
 public function avatar(Request $request)
 {
     $request->validate(['photo' => 'required|file|mimes:jpg,jpeg,png,webp|max:3072'], ['photo.max' => 'الصورة أكبر من 3 ميجا.', 'photo.mimes' => 'الصورة لازم تكون JPG أو PNG أو WebP.']);

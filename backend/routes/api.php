@@ -70,6 +70,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
     Route::get('/me',      [UserController::class, 'me']);
     Route::put('/me',      [UserController::class, 'update']);
+    Route::post('/me/password', [UserController::class, 'changePassword'])->middleware('throttle:6,1');
     Route::post('/auth/email/resend', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'resend'])->middleware('throttle:3,1');
     Route::post('/me/avatar', [UserController::class, 'avatar'])->middleware('throttle:20,1');
     Route::delete('/me/avatar', [UserController::class, 'removeAvatar']);
