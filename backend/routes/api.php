@@ -75,6 +75,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/me/avatar', [UserController::class, 'avatar'])->middleware('throttle:20,1');
     Route::delete('/me/avatar', [UserController::class, 'removeAvatar']);
     Route::get('/me/next-session', [TherapySessionController::class, 'nextSession']);
+    Route::get('/specialist/me', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'show']);   // 404 unless the account is linked to a specialist
+    Route::put('/specialist/me', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'update']);
     Route::get('/my-bookings',          [BookingController::class, 'myBookings']);
     Route::apiResource('/bookings',      BookingController::class);
     Route::post('/consultations', [ConsultationController::class, 'store']);

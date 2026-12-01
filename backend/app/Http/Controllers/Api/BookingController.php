@@ -21,9 +21,15 @@ class BookingController extends Controller
     {
         $user = $request->user();
 
+        $scope = $request->query('scope');
         $bookings = $user->isBookingStaff()
             ? Booking::with(['user:id,name,phone,email,age,weight', 'therapySession', 'specialist:id,name,title'])
-                     ->latest()->paginate(20)
+                     ->when($user->role === 'specialist', fn ($q) => $q->where('specialist_id', $this->mySpecialistId($user) ?: 0))   // a specialist sees only his own bookings
+                     ->when($scope === 'today', fn ($q) => $q->whereDate('appointment_date', now()->toDateString())->orderBy('appointment_start'))
+                     ->when($scope === 'upcoming', fn ($q) => $q->whereDate('appointment_date', '>=', now()->toDateString())->whereIn('status', ['pending', 'confirmed'])->orderBy('appointment_date')->orderBy('appointment_start'))
+                     ->when($scope === 'past', fn ($q) => $q->whereDate('appointment_date', '<', now()->toDateString())->orderByDesc('appointment_date'))
+                     ->when(! in_array($scope, ['today', 'upcoming', 'past'], true), fn ($q) => $q->latest())
+                     ->paginate(20)
             : Booking::with(['therapySession'])
                      ->where('user_id', $user->id)
                      ->latest()->paginate(20);
@@ -276,10 +282,18 @@ $request->merge([
     }
 
     // ─────────────────────────────────────────────────────
+    private function mySpecialistId($user): ?int
+    {
+        return \App\Models\Specialist::where('user_id', $user->id)->value('id');
+    }
+
     private function authorize($user, Booking $booking): void
     {
         if (!$user->isBookingStaff() && $booking->user_id !== $user->id) {
             abort(403, 'غير مصرح');
+        }
+        if ($user->role === 'specialist' && (! $booking->specialist_id || $booking->specialist_id !== $this->mySpecialistId($user))) {
+            abort(403, 'غير مصرح');   // a specialist only handles his own bookings
         }
     }
 
