@@ -56,6 +56,7 @@ export default function Booking() {
       if (f.phone.replace(/\D/g, "").length < 8) e.phone = "اكتب رقم موبايل صحيح.";
     }
     if (!f.gender) e.gender = "اختر الجنس.";
+    else if (blocked(date)) e.gender = aud(date) === "men" ? "اليوم ده للرجال فقط. ارجع وغيّر اليوم أو الجنس." : "اليوم ده للسيدات فقط. ارجع وغيّر اليوم أو الجنس.";
     setErrs(e);
     if (Object.keys(e).length || !s || !time) return;
     setBusy(true);
@@ -107,7 +108,7 @@ export default function Booking() {
         </div>
         {!dayData(date) ? <div className="card sk" style={{ height: 140 }} /> : blocked(date) ? <div className="state"><h3>اليوم ده {aud(date) === "men" ? "للرجال" : "للسيدات"} فقط</h3><p className="muted">اختر يوم تاني.</p></div> : !today.length
           ? <div className="state"><h3>لا مواعيد في اليوم ده</h3><p className="muted">جرّب يوم تاني.</p></div>
-          : <div className="slots">{today.map((x) => <button key={x.start_time} className="slot" disabled={!x.is_available} aria-pressed={time === x.start_time} onClick={() => setTime(x.start_time)}>{fmtTime(x.start_time)}{x.specialist_name ? <small className="who">{x.specialist_name}</small> : null}</button>)}</div>}
+          : <div className="slots">{today.map((x) => <button key={x.start_time} className="slot" disabled={!x.is_available} aria-pressed={time === x.start_time} onClick={() => { setTime(x.start_time); if (!f.gender && aud(date) !== "all") setF({ ...f, gender: aud(date) === "men" ? "m" : "f" }); }}>{fmtTime(x.start_time)}{x.specialist_name ? <small className="who">{x.specialist_name}</small> : null}</button>)}</div>}
         <div style={{ height: 100 }} />
         <div className="sticky-act"><div className="in"><div className="sum">{ok ? <><b>{fmtDate(date)} · {fmtTime(time!)}</b><span className="muted">{clean(s.name_ar)}</span></> : <span className="muted">اختر وقتاً متاحاً للمتابعة</span>}</div>
           <button className="btn" disabled={!ok} onClick={() => setStep(3)}>التالي <I n="arrow-left" /></button></div></div></div>
