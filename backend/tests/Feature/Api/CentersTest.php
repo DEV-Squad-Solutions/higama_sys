@@ -129,6 +129,32 @@ class CentersTest extends ApiTestCase
         $this->getJson('/api/centers/cairo-cupping')->assertNotFound();
     }
 
+    public function test_super_admin_deactivates_reactivates_and_deletes_a_center(): void
+    {
+        $a = $this->center('A'); $b = $this->center('B');
+        $adminB = $this->adminOf($b);
+        TherapySession::withoutGlobalScopes()->forceCreate(['name' => 'Y', 'name_ar' => 'ص', 'duration_minutes' => 60, 'price' => 1, 'is_active' => true, 'center_id' => $b->id]);
+        Sanctum::actingAs($adminB);
+        $this->deleteJson('/api/platform/centers/' . $b->id, ['confirm' => $b->slug])->assertForbidden();
+
+        Sanctum::actingAs($this->makeUser('super_admin', ['center_id' => null]));
+        $this->putJson('/api/platform/centers/' . $b->id, ['is_active' => false])->assertOk();
+        $this->getJson('/api/centers/' . $b->slug)->assertNotFound();
+        $this->putJson('/api/platform/centers/' . $b->id, ['is_active' => true])->assertOk();
+        $this->getJson('/api/centers/' . $b->slug)->assertOk();
+
+        $this->deleteJson('/api/platform/centers/' . $b->id)->assertStatus(422);
+        $this->deleteJson('/api/platform/centers/' . $b->id, ['confirm' => 'wrong'])->assertStatus(422);
+        $this->assertNotNull(Center::find($b->id));
+        $this->deleteJson('/api/platform/centers/' . $b->id, ['confirm' => $b->slug])->assertOk();
+        $this->assertNull(Center::find($b->id));
+        $this->assertSame(0, User::withoutGlobalScopes()->where('center_id', $b->id)->count());
+        $this->assertSame(0, TherapySession::withoutGlobalScopes()->where('center_id', $b->id)->count());
+        $this->assertNotNull(Center::find($a->id));
+        Center::where('id', '!=', $a->id)->delete();
+        $this->deleteJson('/api/platform/centers/' . $a->id, ['confirm' => $a->slug])->assertStatus(422); // last center stays
+    }
+
     public function test_center_admin_edits_only_own_profile(): void
     {
         $a = $this->center('A'); $b = $this->center('B');

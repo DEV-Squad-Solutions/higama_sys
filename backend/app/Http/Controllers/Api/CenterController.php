@@ -124,6 +124,17 @@ class CenterController extends Controller
         return response()->json($c->fresh()->toPublic() + ['is_active' => $c->is_active]);
     }
 
+    /** Deletes a center with everything in it (users, bookings, services, content). The caller must type the slug. */
+    public function platformDestroy(Request $request, int $id)
+    {
+        $c = Center::findOrFail($id);
+        $request->validate(['confirm' => ['required', 'string', \Illuminate\Validation\Rule::in([$c->slug])]], ['confirm.in' => 'اكتب رابط المركز بالظبط عشان تأكد الحذف.']);
+        abort_if(Center::count() <= 1, 422, 'مينفعش تحذف آخر مركز.');
+        DB::transaction(fn () => $c->delete());
+        \Illuminate\Support\Facades\Storage::disk('public')->deleteDirectory('centers/' . $c->id);
+        return response()->json(['message' => 'ok']);
+    }
+
     public function platformUsers(Request $request)
     {
         $q = User::withoutGlobalScopes()->leftJoin('centers', 'centers.id', '=', 'users.center_id')

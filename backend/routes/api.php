@@ -110,6 +110,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/centers', [CenterController::class, 'platformIndex']);
         Route::post('/centers', [CenterController::class, 'platformStore']);
         Route::put('/centers/{id}', [CenterController::class, 'platformUpdate']);
+        Route::delete('/centers/{id}', [CenterController::class, 'platformDestroy']);
         Route::get('/users', [CenterController::class, 'platformUsers']);
     });
 

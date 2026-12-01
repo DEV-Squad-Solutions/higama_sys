@@ -16,13 +16,19 @@ export default function Platform() {
   if (user?.role !== "super_admin") return <Navigate to="/login" replace />;
   const set = (k: keyof typeof f) => (x: { target: { value: string } }) => setF({ ...f, [k]: x.target.value });
   const add = async () => { setE(""); setM(""); try { await api.post("/platform/centers", { ...f, name_ar: f.name_ar || null, slug: f.slug || null, admin_email: f.admin_email || null, admin_phone: f.admin_phone || null }); setM("تم إنشاء المركز."); load(); } catch (x) { setE(errorText(x)); } };
+  const del = async (c: C) => {
+    const typed = window.prompt(`ده هيحذف "${c.name_ar || c.name}" بكل حجوزاته وعملائه وخدماته نهائياً.\nاكتب رابط المركز (${c.slug}) للتأكيد:`);
+    if (typed === null) return;
+    setE(""); setM("");
+    try { await api.delete(`/platform/centers/${c.id}`, { data: { confirm: typed.trim() } }); setM("تم حذف المركز."); load(); } catch (x) { setE(errorText(x)); }
+  };
   const toggle = async (c: C) => { await api.put(`/platform/centers/${c.id}`, { is_active: !c.is_active }); load(); };
   return (
     <div className="wrap"><div className="page-h"><h1>المنصة</h1><p className="muted">المراكز والمستخدمين. للسوبر أدمن فقط.</p></div>
       <Msg ok={m} err={e} />
       <div className="bk">{(d || []).map((c) => <article className="card" key={c.id}><div className="h"><h3>{c.name_ar || c.name}</h3><span className={`tag ${c.is_active ? "ok" : "danger"}`}>{c.is_active ? "شغال" : "متوقف"}</span></div>
         <div className="meta"><span dir="ltr">/c/{c.slug}</span><span>{c.customers} عميل</span><span>{c.bookings} حجز</span><span>{c.services} خدمة</span></div>
-        <div className="act"><button className="btn sm sec" onClick={() => toggle(c)}>{c.is_active ? "إيقاف" : "تفعيل"}</button></div></article>)}</div>
+        <div className="act"><button className="btn sm sec" onClick={() => toggle(c)}>{c.is_active ? "إيقاف" : "تفعيل"}</button><button className="btn sm ghost" onClick={() => del(c)}><I n="trash" />حذف</button></div></article>)}</div>
       <div className="card" style={{ marginTop: 16 }}><h3>مركز جديد</h3>
         {([["name", "اسم المركز"], ["name_ar", "الاسم بالعربي"], ["slug", "رابط المركز (اختياري)"], ["admin_name", "اسم الأدمن"], ["admin_email", "إيميل الأدمن"], ["admin_phone", "موبايل الأدمن"], ["admin_password", "باسورد الأدمن"]] as [keyof typeof f, string][]).map(([k, l]) =>
           <div className="fld" key={k}><label htmlFor={`pf-${k}`}>{l}</label><input id={`pf-${k}`} className="inp" type={k === "admin_password" ? "password" : "text"} dir={k === "name_ar" || k === "name" || k === "admin_name" ? undefined : "ltr"} value={f[k]} onChange={set(k)} /></div>)}
