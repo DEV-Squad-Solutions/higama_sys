@@ -10,9 +10,9 @@ import { own } from "./Public";
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
   ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
-  ["myhours", "مواعيدي", "calendar-days", "specialist"], ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
+  ["mybookings", "حجوزاتي كدكتور", "user-doctor", "dual"], ["myhours", "مواعيدي", "calendar-days", "specialist"], ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
-const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "specialist" ? u.role === "specialist" : k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
+const can = (u: { role: string; perms: string[] | null; is_specialist?: boolean }, k: string | null) => !k || (k === "dual" ? u.role === "admin" && !!u.is_specialist : k === "specialist" ? u.role === "specialist" || !!u.is_specialist : k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
 
 function useLoad<T>(path: string) {
   const [d, setD] = useState<T | null>(null); const [err, setErr] = useState("");
@@ -29,10 +29,10 @@ async function upload(file: File): Promise<string> {
   return (await api.post<{ path: string }>("/admin/upload", fd)).data.path;
 }
 
-function Bookings() {
+function Bookings({ mine = false }: { mine?: boolean } = {}) {
   const { user } = useAuth();
-  const [scope, setScope] = useState(user?.role === "specialist" ? "today" : "");
-  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>(`/bookings${scope ? `?scope=${scope}` : ""}`);
+  const [scope, setScope] = useState(user?.role === "specialist" || mine ? "today" : "");
+  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>(`/bookings?${[scope ? `scope=${scope}` : "", mine ? "mine=1" : ""].filter(Boolean).join("&")}`);
   const [e2, setE] = useState("");
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />;
@@ -252,7 +252,7 @@ function MyHours() {
     <div><button className="btn" onClick={save}><I n="floppy-disk" />حفظ المواعيد</button></div>
   </div>);
 }
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, myhours: MyHours, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, myhours: MyHours, mybookings: () => <Bookings mine />, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
 
 export default function Admin() {
   const { user, ready } = useAuth();
@@ -260,11 +260,16 @@ export default function Admin() {
   const { tab } = useParams();
   if (!ready) return null;
   if (!user || !(user.role === "admin" || user.role === "staff" || user.role === "specialist")) return <Navigate to={link("/login")} replace />;
-  const mine = TABS.filter((t) => can(user, t[3]));
+  const all = TABS.filter((t) => can(user, t[3]));
+  const dual = user.role === "admin" && !!user.is_specialist;
+  const DOC = ["mybookings", "myhours"];
+  const inDoc = dual && !!tab && DOC.includes(tab);
+  const mine = dual ? all.filter((t) => (DOC.includes(t[0])) === inDoc) : all;
   const cur = mine.find((t) => t[0] === tab) || mine[0];
   const View = VIEW[cur[0]];
   return (
-    <div className="wrap"><div className="page-h adm-h"><h1>{user.role === "specialist" ? "لوحة الدكتور" : "لوحة الإدارة"}</h1><Link className="btn sm sec" to={link("/")}><I n="eye" />واجهة العميل</Link></div>
+    <div className="wrap"><div className="page-h adm-h"><h1>{user.role === "specialist" || inDoc ? "لوحة الدكتور" : "لوحة الإدارة"}</h1><Link className="btn sm sec" to={link("/")}><I n="eye" />واجهة العميل</Link></div>
+      {dual ? <div className="pills dual" role="tablist" aria-label="اختار اللوحة"><Link className={`pill-b ${!inDoc ? "on" : ""}`} to={link("/admin/bookings")}><I n="user-shield" /> لوحة الإدارة</Link><Link className={`pill-b ${inDoc ? "on" : ""}`} to={link("/admin/mybookings")}><I n="user-doctor" /> لوحتي كدكتور</Link></div> : null}
       <nav className="atabs" aria-label="أقسام الإدارة">{mine.map((t) => <Link key={t[0]} to={link(`/admin/${t[0]}`)} aria-selected={cur[0] === t[0]}><I n={t[2]} />{t[1]}</Link>)}</nav>
       <div style={{ marginTop: 12, paddingBottom: 90 }}><View /></div></div>
   );
