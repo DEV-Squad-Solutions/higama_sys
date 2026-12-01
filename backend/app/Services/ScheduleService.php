@@ -227,7 +227,8 @@ class ScheduleService
             ->groupBy('date');
 
         $bookingsByDate = $this->activeBookings()
-            ->whereIn('appointment_date', $dates)
+            // whereDate per day: on SQLite the column holds "YYYY-MM-DD 00:00:00", so a plain whereIn on date strings would miss every booking.
+            ->where(function ($w) use ($dates) { foreach ($dates as $d) { $w->orWhereDate('appointment_date', $d); } })
             ->get(['appointment_date', 'appointment_start', 'appointment_end'])
             ->groupBy(fn($b) => $b->appointment_date instanceof \Carbon\Carbon
                 ? $b->appointment_date->toDateString()
