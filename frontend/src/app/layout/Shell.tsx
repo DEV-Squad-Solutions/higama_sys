@@ -30,7 +30,7 @@ function Header() {
       <div className="acc">
         <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
         {user ? (<>
-          <Link className="avatar" to={link(homeFor(user))} aria-label="حسابي">{(user.name || "أ")[0]}</Link>
+          <Link className="avatar" to={link(user.role === "customer" ? "/profile" : homeFor(user))} aria-label="حسابي">{(user.name || "أ")[0]}</Link>
           <button className="btn sm ghost" aria-label="تسجيل الخروج" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" /></button>
         </>) : <Link className="btn sm sec" to={link("/login")}><I n="right-to-bracket" />دخول</Link>}
       </div>

@@ -26,6 +26,16 @@ class ContentAndGuestTest extends ApiTestCase
         return $this->makeUser('admin', ['center_id' => $c->id]);
     }
 
+    public function test_a_cancelled_slot_can_be_booked_again_but_a_live_one_cannot(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy();
+        $a = $this->postJson('/api/bookings/guest', $this->payload($s, ['guest_name' => 'Mona', 'guest_phone' => '01001112222']))->assertCreated();
+        $this->postJson('/api/bookings/guest', $this->payload($s, ['guest_name' => 'Sara', 'guest_phone' => '01001112223']))->assertStatus(422);
+        $this->deleteJson('/api/guest/bookings/' . $a->json('id'), [], ['X-Guest-Token' => $a->json('guest_token')])->assertOk();
+        $this->postJson('/api/bookings/guest', $this->payload($s, ['guest_name' => 'Sara', 'guest_phone' => '01001112223']))->assertCreated();
+    }
+
     public function test_guest_books_with_name_and_phone_and_manages_only_with_token(): void
     {
         $this->openWeek();

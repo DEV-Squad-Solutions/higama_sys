@@ -5,8 +5,12 @@ import { CenterProvider, useCenter } from "./lib/center";
 import Shell from "./layout/Shell";
 import { Home, Services, ServiceDetail } from "./pages/Public";
 import { Login, Signup } from "./pages/Auth";
+import { About, Gallery, Profile, Works } from "./pages/Content";
+import Admin from "./pages/Admin";
+import Platform from "./pages/Platform";
+import Booking from "./pages/Booking";
+import { Bookings, Done } from "./pages/Bookings";
 
-const Soon = ({ t }: { t: string }) => <div className="wrap"><div className="state"><h3>{t}</h3><p className="muted">الصفحة دي بتتنقل للنسخة الجديدة.</p></div></div>;
 
 function Pages() {
   const { missing } = useCenter();
@@ -19,11 +23,16 @@ function Pages() {
         <Route path="service/:id" element={<ServiceDetail />} />
         <Route path="login" element={<Login />} />
         <Route path="signup" element={<Signup />} />
-        <Route path="gallery" element={<Soon t="معرض الأعمال" />} />
-        <Route path="works" element={<Soon t="سابقة الأعمال" />} />
-        <Route path="about" element={<Soon t="من نحن" />} />
-        <Route path="book/*" element={<Soon t="الحجز" />} />
-        <Route path="bookings" element={<Soon t="حجوزاتي" />} />
+        <Route path="gallery" element={<Gallery />} />
+        <Route path="works" element={<Works />} />
+        <Route path="about" element={<About />} />
+        <Route path="book" element={<Booking />} />
+        <Route path="book/done" element={<Done />} />
+        <Route path="admin" element={<Admin />} />
+        <Route path="admin/:tab" element={<Admin />} />
+        <Route path="platform" element={<Platform />} />
+        <Route path="profile" element={<Profile />} />
+        <Route path="bookings" element={<Bookings />} />
         <Route path="*" element={<Navigate to="" replace />} />
       </Route>
     </Routes>
