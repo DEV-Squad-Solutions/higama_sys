@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { I } from "../lib/ui";
 import { Msg } from "./Admin";
 
+const ROLE_AR: Record<string, string> = { super_admin: "سوبر أدمن", admin: "أدمن", staff: "فريق", specialist: "متخصص", customer: "عميل" };
 interface C { id: number; name: string; name_ar: string | null; slug: string; is_active: boolean; customers: number; admins: number; bookings: number; services: number }
 export default function Platform() {
   const { user, ready } = useAuth();
@@ -26,15 +27,24 @@ export default function Platform() {
   return (
     <div className="wrap"><div className="page-h"><h1>المنصة</h1><p className="muted">المراكز والمستخدمين. للسوبر أدمن فقط.</p></div>
       <Msg ok={m} err={e} />
-      <div className="bk">{(d || []).map((c) => <article className="card" key={c.id}><div className="h"><h3>{c.name_ar || c.name}</h3><span className={`tag ${c.is_active ? "ok" : "danger"}`}>{c.is_active ? "شغال" : "متوقف"}</span></div>
-        <div className="meta"><span dir="ltr">/c/{c.slug}</span><span>{c.customers} عميل</span><span>{c.bookings} حجز</span><span>{c.services} خدمة</span></div>
-        <div className="act"><button className="btn sm sec" onClick={() => toggle(c)}>{c.is_active ? "إيقاف" : "تفعيل"}</button><button className="btn sm ghost" onClick={() => del(c)}><I n="trash" />حذف</button></div></article>)}</div>
-      <div className="card" style={{ marginTop: 16 }}><h3>مركز جديد</h3>
+      <h2 className="pl-h">المراكز</h2>
+      <div className="pl-grid">{(d || []).map((c) => { const url = `${location.origin}/c/${c.slug}`; return <article className="card pl-card" key={c.id}>
+        <div className="pl-top"><h3>{c.name_ar || c.name}</h3><span className={`tag ${c.is_active ? "ok" : "danger"}`}>{c.is_active ? "شغال" : "متوقف"}</span></div>
+        <a className="pl-url" dir="ltr" href={`/c/${c.slug}`} target="_blank" rel="noopener noreferrer">{url}</a>
+        <div className="pl-stats"><span><b>{c.customers}</b> عميل</span><span><b>{c.bookings}</b> حجز</span><span><b>{c.services}</b> خدمة</span></div>
+        <div className="pl-act">
+          <button className="btn sm" onClick={async () => { try { await navigator.clipboard.writeText(url); setM(`اتنسخ رابط ${c.name_ar || c.name}.`); } catch { setM(url); } }}><I n="link" />نسخ الرابط</button>
+          <a className="btn sm sec" href={`/c/${c.slug}`} target="_blank" rel="noopener noreferrer"><I n="arrow-up-right-from-square" />فتح</a>
+          <button className="btn sm sec" onClick={() => toggle(c)}>{c.is_active ? "إيقاف" : "تفعيل"}</button>
+          <button className="btn sm ghost" onClick={() => del(c)}><I n="trash" />حذف</button></div></article>; })}</div>
+      <section className="card pl-form"><h2 className="pl-h" style={{ marginTop: 0 }}>مركز جديد</h2>
+        <div className="pl-fields">
         {([["name", "اسم المركز"], ["name_ar", "الاسم بالعربي"], ["slug", "رابط المركز (اختياري)"], ["admin_name", "اسم الأدمن"], ["admin_email", "إيميل الأدمن"], ["admin_phone", "موبايل الأدمن"], ["admin_password", "باسورد الأدمن"]] as [keyof typeof f, string][]).map(([k, l]) =>
           <div className="fld" key={k}><label htmlFor={`pf-${k}`}>{l}</label><input id={`pf-${k}`} className="inp" type={k === "admin_password" ? "password" : "text"} dir={k === "name_ar" || k === "name" || k === "admin_name" ? undefined : "ltr"} value={f[k]} onChange={set(k)} /></div>)}
-        <button className="btn" onClick={add}><I n="plus" />إنشاء المركز</button></div>
-      <h3 style={{ margin: "20px 0 8px" }}>المستخدمون</h3>
-      <div className="bk" style={{ paddingBottom: 90 }}>{users.map((u) => <div className="card" key={u.id} style={{ display: "flex", justifyContent: "space-between" }}><span><b>{u.name}</b><br /><span className="muted" dir="ltr" style={{ fontSize: 13 }}>{u.email || u.phone}</span></span><span className="tag mute">{u.role} · {u.center_name || "-"}</span></div>)}</div>
+        </div>
+        <div className="pl-submit"><button className="btn" onClick={add}><I n="plus" />إنشاء المركز</button></div></section>
+      <h2 className="pl-h">المستخدمون</h2>
+      <div className="pl-users">{users.map((u) => <div className="card pl-user" key={u.id}><div className="pl-uid"><b>{u.name}</b><span className="muted" dir="ltr">{u.email || u.phone}</span></div><div className="pl-badges"><span className="tag mute">{ROLE_AR[u.role] || u.role}</span><span className="tag mute">{u.center_name || "كل المراكز"}</span></div></div>)}</div>
     </div>
   );
 }

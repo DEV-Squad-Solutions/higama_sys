@@ -1,6 +1,6 @@
 import { waLink } from "../lib/wa";
 import { useEffect } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCenter } from "../lib/center";
 import { useAuth, homeFor } from "../lib/auth";
 import { I } from "../lib/ui";
@@ -18,6 +18,16 @@ function Header() {
   const { center, link } = useCenter();
   const { user, logout } = useAuth();
   const nav = useNavigate();
+  if (user?.role === "super_admin") return (
+    <header className="hdr"><div className="wrap in">
+      <Link className="logo" to="/platform"><span><b>المنصة</b><small>إدارة المراكز والمستخدمين</small></span></Link>
+      <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/platform">المنصة</NavLink></nav>
+      <div className="acc">
+        <Link className="avatar" to="/profile" aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
+        <button className="btn sm ghost logout" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={async () => { await logout(); nav("/"); }}><I n="right-from-bracket" /></button>
+      </div>
+    </div></header>
+  );
   return (
     <header className="hdr"><div className="wrap in">
       <Link className="logo" to={link("/")}><Logo /><span><b dir="ltr">{center?.name}</b>{center?.name_ar ? <small>{center.name_ar}</small> : null}</span></Link>
@@ -83,13 +93,18 @@ function Footer() {
 /** Customer-facing frame: header, page, footer, mobile tab bar. */
 export default function Shell() {
   const { pathname } = useLocation();
+  const { user, ready } = useAuth();
+  const sa = user?.role === "super_admin";
   useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
   const flow = /\/book(\/|$)/.test(pathname);
   useEffect(() => { document.documentElement.classList.toggle("flow", flow); }, [flow]);
+  // A super admin only works in the platform area (and own profile): everything else goes back there.
+  const rest = pathname.replace(/^\/c\/[^/]+/, "") || "/";
+  if (sa && ready && !/^\/(platform|profile)(\/|$)/.test(rest)) return <Navigate to="/platform" replace />;
   return (<>
     <Header />
     <main id="app" className="page" tabIndex={-1}><Outlet /></main>
-    {flow ? null : <Footer />}
-    <TabBar />
+    {flow || sa ? null : <Footer />}
+    {sa ? null : <TabBar />}
   </>);
 }
