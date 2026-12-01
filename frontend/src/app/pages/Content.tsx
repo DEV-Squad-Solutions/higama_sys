@@ -112,6 +112,13 @@ export function Profile() {
         <div className="fld"><label htmlFor="p-p">الموبايل</label><input id="p-p" className="inp" dir="ltr" value={f.phone} onChange={set("phone")} /></div>
         <div className="fld"><label htmlFor="p-b">نبذة عني</label><textarea id="p-b" className="inp" maxLength={600} value={f.bio} onChange={set("bio")} placeholder="اكتب نبذة قصيرة عن نفسك..." /></div>
         {user.role === "customer" ? <div className="row"><div className="fld" style={{ flex: 1 }}><label htmlFor="p-a">السن</label><input id="p-a" className="inp" inputMode="numeric" dir="ltr" value={f.age} onChange={set("age")} /></div><div className="fld" style={{ flex: 1 }}><label htmlFor="p-w">الوزن (كجم)</label><input id="p-w" className="inp" inputMode="numeric" dir="ltr" value={f.weight} onChange={set("weight")} /></div></div> : null}
-        <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ</button><button className="btn ghost" type="button" onClick={async () => { await logout(); nav(link("/")); }}>تسجيل خروج</button></div></form></div>
+        <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ</button><button className="btn ghost" type="button" onClick={async () => { await logout(); nav(link("/")); }}>تسجيل خروج</button></div></form>
+      <form className="card" id="change-password" onSubmit={changePw} style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="key" /> تغيير الباسورد</h2><p className="muted" style={{ marginBottom: 12 }}>8 حروف على الأقل فيها حروف وأرقام. هيتسجل خروجك من باقي الأجهزة.</p>
+        {pwMsg ? <div className="notice ok" role="status"><I n="circle-check" /><span>{pwMsg}</span></div> : null}{pwErr ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{pwErr}</span></div> : null}
+        <div className="fld"><label htmlFor="p-c">الباسورد الحالي</label><input id="p-c" type="password" className="inp" value={f.cur} onChange={set("cur")} autoComplete="current-password" /></div>
+        <div className="fld"><label htmlFor="p-pw">الباسورد الجديد</label><input id="p-pw" type="password" className="inp" value={f.pw} onChange={set("pw")} autoComplete="new-password" /></div>
+        <div className="fld"><label htmlFor="p-pw2">تأكيد الباسورد الجديد</label><input id="p-pw2" type="password" className="inp" value={f.pw2} onChange={set("pw2")} autoComplete="new-password" /></div>
+        <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit" disabled={pwBusy || !f.cur || !f.pw || !f.pw2}>{pwBusy ? "جارٍ الحفظ..." : "حفظ الباسورد"}</button></div></form>
+    </div>
   );
 }
