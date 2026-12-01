@@ -54,6 +54,8 @@ Route::prefix('auth')->group(function () {
     Route::post('/register', RegisterController::class)->middleware('throttle:10,1');
 
     Route::post('/login', LoginController::class)->middleware('throttle:5,1');
+    Route::post('/email/otp/send', [\App\Http\Controllers\Api\Auth\EmailOtpController::class, 'send'])->middleware('throttle:8,1');
+    Route::post('/email/otp/confirm', [\App\Http\Controllers\Api\Auth\EmailOtpController::class, 'confirm'])->middleware('throttle:15,1');
     Route::post('/email/verify', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'verify'])->middleware('throttle:20,1');
 
     Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:5,1');

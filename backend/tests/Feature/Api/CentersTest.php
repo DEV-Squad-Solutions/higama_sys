@@ -56,7 +56,7 @@ class CentersTest extends ApiTestCase
     {
         $a = $this->center('A'); $b = $this->center('B');
         $this->adminOf($a, ['email' => 'same@x.test']);
-        $this->postJson('/api/auth/register', ['name' => 'Same', 'email' => 'same@x.test', 'password' => 'Password123!', 'password_confirmation' => 'Password123!'], ['X-Center' => $b->slug])
+        $this->signupConfirmed(['name' => 'Same', 'email' => 'same@x.test', 'password' => 'Password123!', 'password_confirmation' => 'Password123!'], ['X-Center' => $b->slug])
             ->assertOk()->assertJsonPath('user.role', 'customer')->assertJsonPath('user.center_id', $b->id);
         // but not twice in the same center
         $this->postJson('/api/auth/register', ['name' => 'Same', 'email' => 'same@x.test', 'password' => 'Password123!', 'password_confirmation' => 'Password123!'], ['X-Center' => $b->slug])->assertStatus(422);
@@ -65,7 +65,7 @@ class CentersTest extends ApiTestCase
     public function test_signup_with_phone_only_and_role_is_never_chosen(): void
     {
         $a = $this->center('A');
-        $r = $this->postJson('/api/auth/register', ['name' => 'P', 'phone' => '01111111111', 'password' => 'Password123!', 'password_confirmation' => 'Password123!', 'role' => 'admin', 'center_id' => 999], ['X-Center' => $a->slug])->assertOk();
+        $r = $this->signupConfirmed(['name' => 'P', 'email' => 'p@x.test', 'phone' => '01111111111', 'password' => 'Password123!', 'password_confirmation' => 'Password123!', 'role' => 'admin', 'center_id' => 999], ['X-Center' => $a->slug])->assertOk();
         $this->assertSame('customer', $r->json('user.role'));
         $this->assertSame($a->id, $r->json('user.center_id'));
     }

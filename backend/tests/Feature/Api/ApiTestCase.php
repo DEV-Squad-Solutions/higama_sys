@@ -72,6 +72,16 @@ abstract class ApiTestCase extends TestCase
         ], $extra));
     }
 
+    /** Sign a client up and confirm the emailed code, the way the app does. Returns the confirm response (user + token). */
+    protected function signupConfirmed(array $p, array $headers = []): \Illuminate\Testing\TestResponse
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $r = $this->postJson('/api/auth/register', $p, $headers);
+        if ($r->status() !== 201) return $r;
+        $code = \Illuminate\Support\Facades\Mail::sent(\App\Mail\OtpMail::class)->last()->code;
+        return $this->postJson('/api/auth/email/otp/confirm', ['email' => $p['email'], 'code' => $code], $headers);
+    }
+
     protected function assertNoSecrets($json, array $extra = []): void
     {
         $flat = json_encode($json);

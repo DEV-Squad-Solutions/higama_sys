@@ -36,6 +36,7 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'center_id',
+        'verification_required',
         'password',
         'remember_token',
         'google_id',

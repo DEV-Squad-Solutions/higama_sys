@@ -10,11 +10,13 @@ use Laravel\Sanctum\Sanctum;
 
 class EmailFlowsTest extends ApiTestCase
 {
+    /** An existing-style account (created before the code flow): the old confirmation link still works for it. */
     private function signup(array $extra = []): array
     {
-        return $this->postJson('/api/auth/register', $extra + [
-            'name' => 'Mona', 'email' => 'mona@example.test', 'password' => 'Password123!', 'password_confirmation' => 'Password123!',
-        ])->assertOk()->json();
+        $u = new User($extra + ['name' => 'Mona', 'email' => 'mona@example.test', 'password' => 'Password123!']);
+        $u->forceFill(['role' => 'customer'])->save();
+        $sent = \App\Http\Controllers\Api\Auth\EmailVerificationController::send($u);
+        return ['user' => $u->fresh()->toSelf(), 'token' => $u->createToken('t')->plainTextToken, 'verification_sent' => $sent];
     }
 
     private function linkParams(VerifyEmailMail $m): array

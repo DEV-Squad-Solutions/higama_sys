@@ -55,6 +55,16 @@ class LoginController extends Controller
             return response()->json(['message' => 'الحساب ده موقوف. كلّم أدمن المركز.'], 403);
         }
 
+        // A client who signed up with an email must confirm it first (the right password proves it is their account, so a fresh code is sent).
+        if ($user->verification_required && ! $user->email_verified_at) {
+            RateLimiter::clear($lockKey);
+            $sent = \App\Support\EmailOtp::issue($user);
+            return response()->json([
+                'message' => 'لازم تأكد إيميلك الأول. بعتنالك كود من 6 أرقام.', 'error' => 'EMAIL_NOT_VERIFIED',
+                'email' => $user->email, 'email_masked' => \App\Support\EmailOtp::mask($user->email), 'code_sent' => $sent['sent'], 'wait' => $sent['wait'] ?: \App\Support\EmailOtp::COOLDOWN,
+            ], 403);
+        }
+
         RateLimiter::clear($lockKey);
         $user->forceFill(['last_login_at' => now()])->save();
 
