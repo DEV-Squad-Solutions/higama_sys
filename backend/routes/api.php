@@ -37,6 +37,7 @@ Route::get('/centers/{slug}', [CenterController::class, 'show']);
 Route::get('/branches', [ContentController::class, 'branches']);
 Route::get('/works', [ContentController::class, 'works']);
 Route::get('/gallery', [ContentController::class, 'gallery']);
+Route::get('/specialists', [\App\Http\Controllers\Api\SpecialistController::class, 'index']);
 Route::get('/payments/options', [\App\Http\Controllers\Api\PaymentController::class, 'options']);
 Route::post('/payments/kashier/webhook', [\App\Http\Controllers\Api\PaymentController::class, 'webhook'])->middleware('throttle:120,1');
 Route::post('/payments/stub/{booking}/{result}', [\App\Http\Controllers\Api\PaymentController::class, 'stub'])->withoutScopedBindings()->middleware('throttle:20,1');
@@ -124,6 +125,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware('can:admin')->group(function () {
         Route::post('/admin/bookings/{booking}/refund-done', [\App\Http\Controllers\Api\PaymentController::class, 'refundDone']);
+        Route::get('/admin/specialists', [\App\Http\Controllers\Api\SpecialistController::class, 'adminIndex']);
+        Route::post('/admin/specialists', [\App\Http\Controllers\Api\SpecialistController::class, 'store']);
+        Route::put('/admin/specialists/{specialist}', [\App\Http\Controllers\Api\SpecialistController::class, 'update']);
+        Route::delete('/admin/specialists/{specialist}', [\App\Http\Controllers\Api\SpecialistController::class, 'destroy']);
         Route::get('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'show']);
         Route::put('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'update']);
         Route::get('/admin/center', [CenterController::class, 'mine']);

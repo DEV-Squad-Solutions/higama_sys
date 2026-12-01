@@ -10,7 +10,7 @@ class AccessControlTest extends ApiTestCase
     private const PUBLIC = [
         'GET api/sessions', 'GET api/setup/status', 'POST api/setup', 'GET api/slots', 'POST api/slots/batch',
         'GET api/center', 'GET api/centers', 'GET api/branches', 'GET api/works', 'GET api/gallery', 'POST api/bookings/guest', 'GET api/guest/bookings', 'DELETE api/guest/bookings/{booking}', 'POST api/guest/bookings/{booking}/feedback', 'GET api/centers/{slug}', 'POST api/auth/register', 'POST api/auth/login', 'POST api/auth/forgot-password',
-        'POST api/auth/reset-password', 'POST api/auth/email/verify', 'GET api/payments/options', 'POST api/payments/kashier/webhook', 'POST api/payments/stub/{booking}/{result}', 'GET api/payments/stub/{booking}', 'GET api/auth/google/redirect', 'GET api/auth/google/callback',
+        'POST api/auth/reset-password', 'POST api/auth/email/verify', 'GET api/payments/options', 'GET api/specialists', 'POST api/payments/kashier/webhook', 'POST api/payments/stub/{booking}/{result}', 'GET api/payments/stub/{booking}', 'GET api/auth/google/redirect', 'GET api/auth/google/callback',
     ];
 
     private function apiRoutes(): array

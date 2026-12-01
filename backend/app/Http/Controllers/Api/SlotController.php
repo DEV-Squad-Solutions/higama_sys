@@ -21,9 +21,10 @@ class SlotController extends Controller
     {
         $request->validate([
             'date' => 'required|date|after_or_equal:today',
+            'specialist_id' => 'nullable|integer',
         ]);
 
-        $slots = $this->scheduleService->getSlotsForDate($request->date);
+        $slots = $this->scheduleService->forSpecialist($this->specialist($request))->getSlotsForDate($request->date);
 
         return response()->json([
             'date'      => $request->date,
@@ -43,10 +44,19 @@ class SlotController extends Controller
         $request->validate([
             'dates'   => 'required|array|min:1|max:31',
             'dates.*' => 'date|after_or_equal:today',
+            'specialist_id' => 'nullable|integer',
         ]);
 
-        $data = $this->scheduleService->getSlotsForDates($request->dates);
+        $data = $this->scheduleService->forSpecialist($this->specialist($request))->getSlotsForDates($request->dates);
 
         return response()->json($data);
+    }
+
+    /** The specialist whose calendar is asked for. Only one of this center's active specialists counts; a single one is the default. */
+    private function specialist(Request $request): ?int
+    {
+        $ids = \App\Models\Specialist::active()->pluck('id');
+        if ($request->filled('specialist_id') && $ids->contains((int) $request->specialist_id)) return (int) $request->specialist_id;
+        return $ids->count() === 1 ? $ids->first() : null;
     }
 }

@@ -22,7 +22,7 @@ class BookingController extends Controller
         $user = $request->user();
 
         $bookings = $user->isAdmin()
-            ? Booking::with(['user:id,name,phone,email,age,weight', 'therapySession'])
+            ? Booking::with(['user:id,name,phone,email,age,weight', 'therapySession', 'specialist:id,name,title'])
                      ->latest()->paginate(20)
             : Booking::with(['therapySession'])
                      ->where('user_id', $user->id)
@@ -37,9 +37,9 @@ class BookingController extends Controller
         $bookings = Booking::select([
                 'id', 'booking_ref', 'therapy_session_id',
                 'appointment_date', 'appointment_start', 'appointment_end',
-                'appointment_time', 'status', 'notes', 'created_at',
+                'appointment_time', 'status', 'notes', 'created_at', 'specialist_id',
             ])
-            ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'feedback:id,booking_id,rating,comment'])
+            ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment'])
             ->where('user_id', $request->user()->id)
             ->orderByDesc('appointment_date')
             ->orderByDesc('appointment_time')
@@ -83,6 +83,7 @@ $request->merge([
         'blood_thinner'      => 'required|boolean',
         'payment_method'     => 'nullable|in:center,online',
         'return_base'        => 'nullable|string|max:300',
+        'specialist_id'      => 'nullable|integer',
         'payment_channel'    => 'nullable|required_if:payment_method,online|in:card,wallet,instapay',
     ], [
         'therapy_session_id.required' => 'جلسة العلاج مطلوبة.',
@@ -109,6 +110,17 @@ $request->merge([
 
 
     \App\Models\Booking::releaseExpiredPayments();
+    // Specialist: none in the center = as before; exactly one = chosen automatically; several = the customer must pick.
+    $active = \App\Models\Specialist::active()->pluck('id');
+    if ($active->count() === 1) {
+        $data['specialist_id'] = $active->first();
+    } elseif ($active->count() > 1) {
+        if (empty($data['specialist_id']) || ! $active->contains((int) $data['specialist_id'])) {
+            return response()->json(['message' => 'اختار المتخصص اللي هتحجز معاه.', 'error' => 'SPECIALIST_REQUIRED'], 422);
+        }
+    } else {
+        $data['specialist_id'] = null;
+    }
     $session = \App\Models\TherapySession::findOrFail($data['therapy_session_id']);
     $online = ($data['payment_method'] ?? 'center') === 'online';
     $channel = $data['payment_channel'] ?? null;
@@ -136,7 +148,7 @@ $request->merge([
     $data['appointment_end'] = $end->format('H:i');
     $data['appointment_time'] = $data['appointment_start']; // NOT NULL column, mirrors the start time
 
-    if (!$this->scheduleService->isRangeAvailable(
+    if (!$this->scheduleService->forSpecialist($data['specialist_id'] ?? null)->isRangeAvailable(
         $data['appointment_date'],
         $data['appointment_start'],
         $data['appointment_end']
@@ -150,6 +162,7 @@ $request->merge([
     $guestToken = $guest ? \Illuminate\Support\Str::random(40) : null;
     $booking = DB::transaction(function () use ($data, $request, $user, $guestToken, $online, $channel, $session) {
         $exists = Booking::whereIn('status', ['pending', 'confirmed'])
+            ->when($data['specialist_id'] ?? null, fn ($q, $sp) => $q->where(fn ($w) => $w->whereNull('specialist_id')->orWhere('specialist_id', $sp)))
             ->whereDate('appointment_date', $data['appointment_date'])
             ->where(function ($q) use ($data) {
                 $q->where('appointment_start', '<', $data['appointment_end'])
@@ -202,7 +215,7 @@ $request->merge([
     }
 
     return response()->json(
-        $booking->load('therapySession')->toArray() + ($guestToken ? ['guest_token' => $guestToken] : []) + $extra,
+        $booking->load(['therapySession', 'specialist:id,name,title'])->toArray() + ($guestToken ? ['guest_token' => $guestToken] : []) + $extra,
         201
     );
 }
@@ -276,7 +289,7 @@ $request->merge([
     public function guestBookings(Request $request): JsonResponse
     {
         return response()->json($this->guestBooking($request)
-            ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'feedback:id,booking_id,rating,comment'])
+            ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment'])
             ->orderByDesc('appointment_date')->orderByDesc('appointment_time')->get());
     }
 

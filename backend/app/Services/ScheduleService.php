@@ -9,9 +9,28 @@ use Carbon\Carbon;
 
 class ScheduleService
 {
+    /** When set, only this specialist's bookings (and bookings with no specialist) block a slot. */
+    private ?int $specialist = null;
+
     public function __construct()
     {
         Booking::releaseExpiredPayments();
+    }
+
+    public function forSpecialist(?int $id): static
+    {
+        $c = clone $this;
+        $c->specialist = $id;
+        return $c;
+    }
+
+    private function activeBookings()
+    {
+        $q = Booking::whereIn('status', ['pending', 'confirmed']);
+        if ($this->specialist) {
+            $q->where(fn ($w) => $w->whereNull('specialist_id')->orWhere('specialist_id', $this->specialist));
+        }
+        return $q;
     }
 
     /**
@@ -30,7 +49,7 @@ class ScheduleService
         }
 
         $blocked = BlockedSlots::where('date', $date)->get();
-        $bookings = Booking::whereIn('status', ['pending', 'confirmed'])
+        $bookings = $this->activeBookings()
             ->whereDate('appointment_date', $date)
             ->get(['appointment_start', 'appointment_end']);
 
@@ -121,7 +140,7 @@ class ScheduleService
             ->get()
             ->groupBy('date');
 
-        $bookingsByDate = Booking::whereIn('status', ['pending', 'confirmed'])
+        $bookingsByDate = $this->activeBookings()
             ->whereIn('appointment_date', $dates)
             ->get(['appointment_date', 'appointment_start', 'appointment_end'])
             ->groupBy(fn($b) => $b->appointment_date instanceof \Carbon\Carbon
@@ -229,7 +248,7 @@ class ScheduleService
         $startTs = strtotime($start);
         $endTs = strtotime($end);
 
-        $bookings = Booking::whereIn('status', ['pending', 'confirmed'])
+        $bookings = $this->activeBookings()
             ->whereDate('appointment_date', $date)
             ->get([
                 'appointment_start',

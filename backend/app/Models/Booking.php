@@ -19,9 +19,10 @@ class Booking extends Model
          'gender',
         'rehab_timing',
         'blood_thinner',
-        'guest_name', 'guest_phone',
+        'guest_name', 'guest_phone', 'specialist_id',
     ];
     protected $hidden = ['guest_token_hash', 'payment_session', 'payment_txn'];
+    public function specialist() { return $this->belongsTo(Specialist::class); }
     public function feedback() { return $this->hasOne(BookingFeedback::class); }
 
     protected $casts = [
