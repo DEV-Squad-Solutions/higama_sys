@@ -6,10 +6,11 @@ import { useCenter } from "../lib/center";
 import { I, money, clean } from "../lib/ui";
 import { fmtDate, fmtTime } from "./Booking";
 import { own } from "./Public";
+import { type Instr, type InsSection } from "../lib/instructions";
 
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
-  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
+  ["center", "بيانات المركز", "building", "settings"], ["instructions", "التعليمات", "clipboard-list", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
   ["mybookings", "حجوزاتي كدكتور", "user-doctor", "dual"], ["myhours", "مواعيدي", "calendar-days", "specialist"], ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
 const can = (u: { role: string; perms: string[] | null; is_specialist?: boolean }, k: string | null) => !k || (k === "dual" ? (u.role === "admin" || u.role === "super_admin") && !!u.is_specialist : k === "specialist" ? u.role === "specialist" || !!u.is_specialist : k === "bookings" ? u.role === "admin" || u.role === "super_admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" || u.role === "super_admin" : u.role === "admin" || u.role === "super_admin" || !!u.perms?.includes(k));
@@ -106,6 +107,42 @@ function CenterForm() {
       {hero ? <button type="button" className="btn sm ghost" onClick={() => { setHero(null); setHeroUrl(null); setM("اضغط حفظ."); }}><I n="trash" />إزالة الصورة</button> : null}</div>
     <div className="fld"><label htmlFor="c-col">لون المركز</label><input id="c-col" type="color" value={color} onChange={(x) => setColor(x.target.value)} /></div>
     <button className="btn" onClick={save}>حفظ</button></div>);
+}
+
+/** The center's client instructions: sections > groups > items, plain text. Shown on the booking confirmation page and in the client dashboard. */
+function InstructionsEditor() {
+  const { d, err } = useLoad<Center>("/admin/center");
+  const [ins, setIns] = useState<Instr>({ sections: [] }); const [m, setM] = useState(""); const [e, setE] = useState("");
+  useEffect(() => { if (d) setIns((d.content?.instructions as Instr | undefined) || { sections: [] }); }, [d]);
+  const sec = (i: number, p: Partial<InsSection>) => setIns((c) => ({ ...c, sections: c.sections.map((s, j) => (j === i ? { ...s, ...p } : s)) }));
+  const grp = (i: number, g: number, p: Record<string, unknown>) => sec(i, { groups: ins.sections[i].groups.map((x, y) => (y === g ? { ...x, ...p } : x)) });
+  const item = (i: number, g: number, k: number, p: Record<string, unknown>) => grp(i, g, { items: ins.sections[i].groups[g].items.map((x, y) => (y === k ? { ...x, ...p } : x)) });
+  const save = async () => {
+    setE(""); setM("");
+    const clean = { ...ins, sections: ins.sections.map((s) => ({ ...s, groups: s.groups.map((g) => ({ ...g, items: g.items.filter((x) => x.text.trim()).map((x) => ({ text: x.text.trim(), ...(x.notes?.filter((n) => n.trim()).length ? { notes: x.notes.filter((n) => n.trim()) } : {}) })) })).filter((g) => g.items.length) })) };
+    try { const c = { ...(d?.content || {}) }; delete c.hero_image_url; await api.put("/admin/center", { content: { ...c, instructions: clean } }); setIns(clean); setM("تم حفظ التعليمات. بتظهر للعميل في صفحة تأكيد الحجز وفي حجوزاتي."); } catch (x) { setE(errorText(x)); }
+  };
+  if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
+  return (<div className="bk"><Msg ok={m} err={e} />
+    <p className="muted" style={{ margin: 0, fontSize: 14 }}>التعليمات بتظهر للعميل بعد الحجز وفي صفحة حجوزاتي. القسم اللي له "كلمة الخدمة" (مثل: حجامة) بيتفتح لوحده لو الخدمة المحجوزة فيها الكلمة دي.</p>
+    {ins.sections.map((s, i) => (<div className="card ins-ed" key={i}>
+      <Fld id={`i-t${i}`} label="عنوان القسم" v={s.title} set={(v) => sec(i, { title: v })} />
+      <Fld id={`i-s${i}`} label="سطر فرعي (اختياري)" v={s.subtitle || ""} set={(v) => sec(i, { subtitle: v })} />
+      <Fld id={`i-m${i}`} label="كلمة الخدمة (اختياري)" v={s.match || ""} set={(v) => sec(i, { match: v || null })} />
+      {s.groups.map((g, gi) => (<div className="ins-ed-g" key={gi}>
+        <Fld id={`i-g${i}-${gi}`} label="عنوان المجموعة (مثل: قبل الجلسة)" v={g.title || ""} set={(v) => grp(i, gi, { title: v })} />
+        {g.items.map((it, k) => (<div className="ins-ed-i" key={k}>
+          <div className="fld"><label htmlFor={`i-x${i}-${gi}-${k}`}>البند {k + 1}</label><textarea id={`i-x${i}-${gi}-${k}`} className="inp" value={it.text} maxLength={700} onChange={(x) => item(i, gi, k, { text: x.target.value })} /></div>
+          <div className="fld"><label htmlFor={`i-n${i}-${gi}-${k}`}>ملاحظات تحت البند (سطر لكل ملاحظة، اختياري)</label><textarea id={`i-n${i}-${gi}-${k}`} className="inp" value={(it.notes || []).join("\n")} onChange={(x) => item(i, gi, k, { notes: x.target.value.split("\n") })} /></div>
+          <button type="button" className="btn sm ghost" onClick={() => grp(i, gi, { items: g.items.filter((_, y) => y !== k) })}><I n="trash" />حذف البند</button></div>))}
+        <div className="row"><button type="button" className="btn sm sec" onClick={() => grp(i, gi, { items: [...g.items, { text: "" }] })}><I n="plus" />بند جديد</button>
+          <button type="button" className="btn sm ghost" onClick={() => sec(i, { groups: s.groups.filter((_, y) => y !== gi) })}><I n="trash" />حذف المجموعة</button></div></div>))}
+      <div className="row"><button type="button" className="btn sm sec" onClick={() => sec(i, { groups: [...s.groups, { title: "", items: [{ text: "" }] }] })}><I n="plus" />مجموعة جديدة</button>
+        <button type="button" className="btn sm ghost" onClick={() => { if (window.confirm("حذف القسم كله؟")) setIns({ ...ins, sections: ins.sections.filter((_, y) => y !== i) }); }}><I n="trash" />حذف القسم</button></div></div>))}
+    <button type="button" className="btn sec" onClick={() => setIns({ ...ins, sections: [...ins.sections, { title: "", groups: [{ title: "", items: [{ text: "" }] }] }] })}><I n="plus" />قسم جديد</button>
+    <div className="card"><div className="fld"><label htmlFor="i-notice">رسالة اعتذار / ختام (اختياري)</label><textarea id="i-notice" className="inp" value={ins.notice || ""} maxLength={500} onChange={(x) => setIns({ ...ins, notice: x.target.value })} /></div>
+      <div className="fld"><label htmlFor="i-foot">ملاحظة بعد الجلسة (اختياري)</label><textarea id="i-foot" className="inp" value={ins.footer || ""} maxLength={600} onChange={(x) => setIns({ ...ins, footer: x.target.value })} /></div></div>
+    <button className="btn" onClick={save}>حفظ التعليمات</button></div>);
 }
 
 function Works() {
@@ -254,7 +291,7 @@ function MyHours() {
     <div><button className="btn" onClick={save}><I n="floppy-disk" />حفظ المواعيد</button></div>
   </div>);
 }
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, myhours: MyHours, mybookings: () => <Bookings mine />, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, myhours: MyHours, mybookings: () => <Bookings mine />, services: Services, schedule: Schedule, center: CenterForm, instructions: InstructionsEditor, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
 
 export default function Admin() {
   const { user, ready } = useAuth();

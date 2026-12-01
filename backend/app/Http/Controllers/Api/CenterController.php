@@ -69,6 +69,20 @@ class CenterController extends Controller
             'name' => ['sometimes', 'string', 'min:2', 'max:255', new \App\Rules\UniqueCenterName($c->id)],
             'name_ar' => ['nullable', 'string', 'max:255', new \App\Rules\UniqueCenterName($c->id)],
             // the home page photo must be a file uploaded to this center's own folder
+            // client instructions: sections > groups > items, plain text only
+            'content.instructions' => ['nullable', 'array'],
+            'content.instructions.sections' => ['nullable', 'array', 'max:12'],
+            'content.instructions.sections.*.title' => ['required', 'string', 'max:120'],
+            'content.instructions.sections.*.subtitle' => ['nullable', 'string', 'max:200'],
+            'content.instructions.sections.*.match' => ['nullable', 'string', 'max:60'],
+            'content.instructions.sections.*.groups' => ['nullable', 'array', 'max:8'],
+            'content.instructions.sections.*.groups.*.title' => ['nullable', 'string', 'max:120'],
+            'content.instructions.sections.*.groups.*.items' => ['nullable', 'array', 'max:30'],
+            'content.instructions.sections.*.groups.*.items.*.text' => ['required', 'string', 'max:700'],
+            'content.instructions.sections.*.groups.*.items.*.notes' => ['nullable', 'array', 'max:6'],
+            'content.instructions.sections.*.groups.*.items.*.notes.*' => ['string', 'max:500'],
+            'content.instructions.notice' => ['nullable', 'string', 'max:500'],
+            'content.instructions.footer' => ['nullable', 'string', 'max:600'],
             'content.hero_image' => ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) $c->id . '/[A-Za-z0-9._-]+$#'],
         ]));
         unset($data['content']['hero_image_url']);   // computed, never stored
