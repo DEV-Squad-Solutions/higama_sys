@@ -4,7 +4,7 @@ import { AuthProvider } from "./lib/auth";
 import { CenterProvider, useCenter } from "./lib/center";
 import Shell from "./layout/Shell";
 import { Home, Services, ServiceDetail } from "./pages/Public";
-import { Login, Signup } from "./pages/Auth";
+import { ForgotPassword, Login, ResetPassword, Signup, VerifyEmail } from "./pages/Auth";
 import { About, Gallery, Profile, Works } from "./pages/Content";
 import Admin from "./pages/Admin";
 import Platform from "./pages/Platform";
@@ -23,6 +23,9 @@ function Pages() {
         <Route path="service/:id" element={<ServiceDetail />} />
         <Route path="login" element={<Login />} />
         <Route path="signup" element={<Signup />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
+        <Route path="reset-password" element={<ResetPassword />} />
+        <Route path="verify-email" element={<VerifyEmail />} />
         <Route path="gallery" element={<Gallery />} />
         <Route path="works" element={<Works />} />
         <Route path="about" element={<About />} />

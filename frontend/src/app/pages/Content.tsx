@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
@@ -61,6 +61,7 @@ export function Gallery() {
 export function Profile() {
   const { user, ready, logout, setUser } = useAuth();
   const { link } = useCenter();
+  const nav = useNavigate();
   const [f, setF] = useState({ name: "", phone: "", bio: "", age: "", weight: "", pw: "", cur: "" });
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   useEffect(() => { if (user) setF({ name: user.name, phone: user.phone || "", bio: user.bio || "", age: user.age ? String(user.age) : "", weight: user.weight ? String(user.weight) : "", pw: "", cur: "" }); }, [user]);
@@ -90,7 +91,9 @@ export function Profile() {
       <h1 style={{ fontSize: 28 }}>{user.name}</h1><p className="muted">{ROLE} · <span dir="ltr">{user.email || user.phone}</span></p>
       <div className="row" style={{ justifyContent: "center", marginTop: 8 }}>
         <label className="btn sm sec" style={{ cursor: "pointer" }}><I n="camera" />{busy ? "جارٍ الرفع..." : src ? "غيّر الصورة" : "أضف صورة"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => { photo(e.target.files?.[0]); e.target.value = ""; }} /></label>
-        {src ? <button className="btn sm ghost" type="button" onClick={removePhoto}><I n="trash" />حذف الصورة</button> : null}</div></div>
+        {src ? <button className="btn sm ghost" type="button" onClick={removePhoto}><I n="trash" />حذف الصورة</button> : null}</div>
+      <div className="row" style={{ justifyContent: "center", marginTop: 8 }}>{user.role !== "customer" ? <Link className="btn sm" to={link(user.role === "super_admin" ? "/platform" : "/admin")}><I n="gauge" />{user.role === "super_admin" ? "المنصة" : "لوحة الإدارة"}</Link> : null}
+        <button className="btn sm ghost" type="button" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" />تسجيل الخروج</button></div></div>
       <form className="card" onSubmit={save}>{msg ? <div className="notice ok"><I n="circle-check" /><span>{msg}</span></div> : null}{err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span></div> : null}
         <div className="fld"><label htmlFor="p-n">الاسم</label><input id="p-n" className="inp" value={f.name} onChange={set("name")} /></div>
         <div className="fld"><label htmlFor="p-p">الموبايل</label><input id="p-p" className="inp" dir="ltr" value={f.phone} onChange={set("phone")} /></div>
@@ -98,6 +101,6 @@ export function Profile() {
         {user.role === "customer" ? <div className="row"><div className="fld" style={{ flex: 1 }}><label htmlFor="p-a">السن</label><input id="p-a" className="inp" inputMode="numeric" dir="ltr" value={f.age} onChange={set("age")} /></div><div className="fld" style={{ flex: 1 }}><label htmlFor="p-w">الوزن (كجم)</label><input id="p-w" className="inp" inputMode="numeric" dir="ltr" value={f.weight} onChange={set("weight")} /></div></div> : null}
         <details className="more"><summary><I n="key" /> تغيير الباسورد (اختياري)</summary><div className="bd"><div className="fld"><label htmlFor="p-c">الباسورد الحالي</label><input id="p-c" type="password" className="inp" value={f.cur} onChange={set("cur")} autoComplete="current-password" /></div>
           <div className="fld"><label htmlFor="p-pw">الباسورد الجديد</label><input id="p-pw" type="password" className="inp" value={f.pw} onChange={set("pw")} autoComplete="new-password" /></div></div></details>
-        <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ</button><button className="btn ghost" type="button" onClick={() => logout()}>تسجيل خروج</button></div></form></div>
+        <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ</button><button className="btn ghost" type="button" onClick={async () => { await logout(); nav(link("/")); }}>تسجيل خروج</button></div></form></div>
   );
 }

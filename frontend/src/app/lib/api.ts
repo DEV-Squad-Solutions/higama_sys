@@ -44,4 +44,4 @@ export interface Service {
   id: number; name: string; name_ar: string; name_en: string | null; description: string | null; description_en: string | null;
   duration_minutes: number; price: number; category: string | null; image_url: string | null; icon_url: string | null; sort_order: number;
 }
-export interface Me { id: number; name: string; email: string | null; phone: string | null; role: "super_admin" | "admin" | "staff" | "customer"; center_id: number | null; perms: string[] | null; bio?: string | null; avatar_url?: string | null; age?: number | null; weight?: number | null }
+export interface Me { id: number; name: string; email: string | null; phone: string | null; role: "super_admin" | "admin" | "staff" | "customer"; center_id: number | null; perms: string[] | null; bio?: string | null; avatar_url?: string | null; email_verified?: boolean; age?: number | null; weight?: number | null }

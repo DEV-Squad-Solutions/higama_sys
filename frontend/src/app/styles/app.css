@@ -760,6 +760,7 @@ a,button,summary,label,[role=button],[role=tab],[data-a],[data-car-prev],[data-c
 .auth-btn[disabled]{opacity:.6;cursor:not-allowed}
 .auth-note{margin-top:14px;font-size:13px;color:var(--text-muted);text-align:center;line-height:1.7}
 .auth-err{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--danger) 10%,transparent);color:var(--danger);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:12px;font-weight:700;font-size:14px}
+.auth-ok{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--ok,#1a8f5a) 12%,transparent);color:var(--ok,#1a8f5a);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:12px;font-weight:700;font-size:14px}
 .pw-box{position:relative}
 .pw-box .inp{padding-inline:16px 52px}
 .pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--text-muted);border-radius:50%;cursor:pointer}
@@ -884,3 +885,6 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
 @media(max-width:767px){html.nav-open .adm-side .persona .ni .av,html.nav-open .adm-side .persona .ni>span:first-child:not(:last-child){flex:none;width:32px;height:32px}}
 @media(max-width:767px){html.nav-pin .adm-side .ni{display:flex!important;align-items:center;justify-content:center}html.nav-pin .adm-side .ni>i{width:auto;font-size:17px}}
 .linkcard .row{flex-wrap:wrap!important}.linkcard code{flex:1 1 100%!important;width:auto!important;white-space:normal!important;word-break:break-all;overflow:visible!important;font-size:12px;line-height:1.5}
+
+/* logout stays visible on every screen size once signed in */
+.hdr .acc .btn.logout{display:inline-flex!important;padding:0 12px}

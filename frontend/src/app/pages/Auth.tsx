@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useCenter } from "../lib/center";
 import { useAuth, homeFor } from "../lib/auth";
-import { errorText } from "../lib/api";
+import { api, errorText } from "../lib/api";
 import { I } from "../lib/ui";
 
 const Head = ({ icon, title, sub }: { icon: string; title: string; sub: string }) => (
@@ -30,7 +30,7 @@ export function Login() {
         <div className="fld"><label htmlFor="l-id">الإيميل أو رقم الموبايل</label><input className="inp" id="l-id" value={id} onChange={(e) => setId(e.target.value)} autoComplete="username" dir="ltr" /></div>
         <div className="fld"><label htmlFor="l-pw">الباسورد</label><input className="inp" id="l-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" /></div>
         <button className="btn auth-btn" type="submit" disabled={busy}><I n="right-to-bracket" />{busy ? "لحظة..." : "دخول"}</button>
-        <p className="auth-note">ما عندكش حساب؟ <Link to={link("/signup")}><b>أنشئ حساب عميل</b></Link><br /><Link to={link("/")}><I n="house" /> رجوع للموقع</Link></p>
+        <p className="auth-note"><Link to={link("/forgot-password")}>نسيت الباسورد؟</Link><br />ما عندكش حساب؟ <Link to={link("/signup")}><b>أنشئ حساب عميل</b></Link><br /><Link to={link("/")}><I n="house" /> رجوع للموقع</Link></p>
       </form>
     </div></div></div>
   );
@@ -72,5 +72,66 @@ export function Signup() {
       <button className="btn auth-btn" type="submit" disabled={busy}><I n="user-plus" />{busy ? "لحظة..." : "إنشاء الحساب"}</button>
       <p className="auth-note">عندك حساب؟ <Link to={link("/login")}><b>سجّل دخول</b></Link></p>
     </form></div></div>
+  );
+}
+
+export function ForgotPassword() {
+  const { link } = useCenter();
+  const [email, setEmail] = useState(""); const [done, setDone] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setErr("");
+    if (!email.includes("@")) { setErr("اكتب الإيميل اللي سجلت به."); return; }
+    setBusy(true);
+    try { await api.post("/auth/forgot-password", { email: email.trim() }); setDone(true); }
+    catch (x) { setErr(errorText(x)); } finally { setBusy(false); }
+  };
+  return (
+    <div className="auth-page"><div className="auth-wrap"><form className="card auth-card" onSubmit={submit} noValidate>
+      <Head icon="key" title="نسيت الباسورد" sub="اكتب إيميلك وهنبعتلك رابط لتعيين باسورد جديد." />
+      {err ? <div className="auth-err" role="alert"><I n="circle-exclamation" />{err}</div> : null}
+      {done ? <div className="auth-ok" role="status"><I n="circle-check" /> لو الإيميل ده مسجّل عندنا، هتوصلك رسالة فيها الرابط (صالح 15 دقيقة). راجع الـSpam كمان.</div> : <>
+        <div className="fld"><label htmlFor="f-em">الإيميل</label><input className="inp" id="f-em" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></div>
+        <button className="btn auth-btn" type="submit" disabled={busy}><I n="paper-plane" />{busy ? "لحظة..." : "ابعت الرابط"}</button></>}
+      <p className="auth-note"><Link to={link("/login")}>رجوع لتسجيل الدخول</Link></p>
+    </form></div></div>
+  );
+}
+
+export function ResetPassword() {
+  const { link } = useCenter();
+  const [q] = useSearchParams();
+  const [pw, setPw] = useState(""); const [pw2, setPw2] = useState(""); const [err, setErr] = useState(""); const [done, setDone] = useState(false); const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setErr("");
+    if (pw.length < 8) { setErr("الباسورد 8 حروف أو أرقام على الأقل."); return; }
+    if (pw !== pw2) { setErr("الباسوردين مش متطابقين."); return; }
+    setBusy(true);
+    try { await api.post("/auth/reset-password", { token: q.get("token"), email: q.get("email"), password: pw, password_confirmation: pw2 }); setDone(true); }
+    catch (x) { setErr("الرابط غلط أو انتهت صلاحيته. اطلب رابط جديد."); void x; } finally { setBusy(false); }
+  };
+  return (
+    <div className="auth-page"><div className="auth-wrap"><form className="card auth-card" onSubmit={submit} noValidate>
+      <Head icon="key" title="باسورد جديد" sub="اختار باسورد جديد لحسابك." />
+      {err ? <div className="auth-err" role="alert"><I n="circle-exclamation" />{err}</div> : null}
+      {done ? <div className="auth-ok" role="status"><I n="circle-check" /> تم تغيير الباسورد. <Link to={link("/login")}><b>سجّل دخول</b></Link></div> : <>
+        <div className="fld"><label htmlFor="r-pw">الباسورد الجديد</label><input className="inp" id="r-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></div>
+        <div className="fld"><label htmlFor="r-pw2">تأكيد الباسورد</label><input className="inp" id="r-pw2" type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} autoComplete="new-password" /></div>
+        <button className="btn auth-btn" type="submit" disabled={busy}>{busy ? "لحظة..." : "حفظ"}</button></>}
+    </form></div></div>
+  );
+}
+
+export function VerifyEmail() {
+  const { link } = useCenter();
+  const [q] = useSearchParams();
+  const [st, setSt] = useState<"wait" | "ok" | "bad">("wait");
+  useEffect(() => {
+    api.post("/auth/email/verify", { id: q.get("id"), expires: q.get("expires"), token: q.get("token") }).then(() => setSt("ok"), () => setSt("bad"));
+  }, [q]);
+  return (
+    <div className="auth-page"><div className="auth-wrap"><div className="card auth-card">
+      <Head icon="envelope" title="تأكيد الإيميل" sub={st === "wait" ? "لحظة..." : st === "ok" ? "تم تأكيد إيميلك. شكراً!" : "الرابط غلط أو انتهت صلاحيته. افتح حسابك واطلب رابط جديد."} />
+      <p className="auth-note"><Link to={link("/profile")}><b>حسابي</b></Link> · <Link to={link("/login")}>تسجيل الدخول</Link></p>
+    </div></div></div>
   );
 }
