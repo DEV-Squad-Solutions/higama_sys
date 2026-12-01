@@ -959,3 +959,7 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
 .otp-inp::placeholder{letter-spacing:.3em;opacity:.4}
 .auth-link{background:none;border:0;padding:6px 4px;color:var(--teal,var(--primary,#0f766e));font:inherit;cursor:pointer;min-height:36px}
 @media (max-width:820px){.auth-page{padding-bottom:calc(120px + env(safe-area-inset-bottom))}}
+.day .st.aud-tag{color:var(--accent,#0b7a83);opacity:.9}
+.who-for{margin:10px 0 4px}
+.aud{margin-top:2px}
+.aud .flbl{display:block;margin-bottom:6px;font-size:13px}

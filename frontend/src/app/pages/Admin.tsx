@@ -73,18 +73,20 @@ function Services() {
 }
 
 function Schedule() {
-  const { d, err } = useLoad<{ day_of_week: number; start_time: string; end_time: string; slot_duration: number; is_active: boolean }[]>("/admin/work-schedule");
+  const { d, err } = useLoad<{ day_of_week: number; start_time: string; end_time: string; slot_duration: number; is_active: boolean; audience?: "all" | "men" | "women" }[]>("/admin/work-schedule");
   type Row = NonNullable<typeof d>[number];
   const N = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const [full, setFull] = useState<Row[]>([]); const [m, setM] = useState(""); const [e, setE] = useState("");
-  useEffect(() => { if (d) setFull(N.map((_, i) => d.find((r) => r.day_of_week === i) || { day_of_week: i, start_time: "12:00:00", end_time: "22:00:00", slot_duration: 60, is_active: false })); }, [d]);
+  useEffect(() => { if (d) setFull(N.map((_, i) => d.find((r) => r.day_of_week === i) || { day_of_week: i, start_time: "12:00:00", end_time: "22:00:00", slot_duration: 60, is_active: false, audience: "all" as const })); }, [d]);
   const up = (i: number, p: Partial<Row>) => setFull((cur) => cur.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const save = async () => { setE(""); setM(""); try { await api.put("/admin/work-schedule", { schedules: full.map((r) => ({ ...r, start_time: r.start_time.slice(0, 5), end_time: r.end_time.slice(0, 5) })) }); setM("تم حفظ المواعيد."); } catch (x) { setE(errorText(x)); } };
+  const save = async () => { setE(""); setM(""); try { await api.put("/admin/work-schedule", { schedules: full.map((r) => ({ ...r, start_time: r.start_time.slice(0, 5), end_time: r.end_time.slice(0, 5), audience: r.audience || "all" })) }); setM("تم حفظ المواعيد."); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   return (<div className="bk"><Msg ok={m} err={e} />{full.map((r, i) => <div className="card" key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
     <b>{N[i]}</b><button className="sw" style={{ width: "auto" }} role="switch" aria-checked={r.is_active} onClick={() => up(i, { is_active: !r.is_active })}><span>{r.is_active ? "شغال" : "إجازة"}</span><span className="knob" /></button>
     {r.is_active ? <div className="row" style={{ gridColumn: "1/-1" }}><input className="inp" type="time" dir="ltr" value={r.start_time.slice(0, 5)} onChange={(x) => up(i, { start_time: x.target.value })} /><input className="inp" type="time" dir="ltr" value={r.end_time.slice(0, 5)} onChange={(x) => up(i, { end_time: x.target.value })} />
-      <input className="inp" inputMode="numeric" dir="ltr" style={{ width: 80 }} value={r.slot_duration} onChange={(x) => up(i, { slot_duration: Number(x.target.value) || 60 })} aria-label="مدة الموعد" /></div> : null}</div>)}
+      <input className="inp" inputMode="numeric" dir="ltr" style={{ width: 80 }} value={r.slot_duration} onChange={(x) => up(i, { slot_duration: Number(x.target.value) || 60 })} aria-label="مدة الموعد" /></div> : null}
+    {r.is_active ? <div className="aud" style={{ gridColumn: "1/-1" }}><span className="flbl">اليوم ده لمين؟</span>
+      <div className="seg" role="radiogroup" aria-label={`اليوم ده لمين: ${N[i]}`}>{([["all", "للجميع"], ["men", "رجال فقط"], ["women", "سيدات فقط"]] as const).map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(r.audience || "all") === v} onClick={() => up(i, { audience: v })}>{l}</button>)}</div></div> : null}</div>)}
     <button className="btn" onClick={save}>حفظ المواعيد</button></div>);
 }
 

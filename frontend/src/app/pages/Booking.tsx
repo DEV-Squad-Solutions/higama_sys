@@ -6,7 +6,7 @@ import { useCenter } from "../lib/center";
 import { I, money, num, clean } from "../lib/ui";
 import { SvcImg, useServices } from "./Public";
 
-interface Slot { start_time: string; end_time: string; is_available: boolean; specialist_id?: number | null; specialist_name?: string | null }
+interface Slot { audience?: "all" | "men" | "women"; start_time: string; end_time: string; is_available: boolean; specialist_id?: number | null; specialist_name?: string | null }
 const COMPLAINTS = ["آلام الظهر", "آلام الرقبة", "الصداع والشقيقة", "الإرهاق وضعف المناعة", "ضعف الدورة الدموية", "مشاكل النوم", "التوتر والقلق", "مشاكل الهضم"];
 const CONDITIONS = ["ضغط دم", "سكر", "أمراض قلب", "أنيميا", "لا يوجد"];
 const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -86,18 +86,26 @@ export default function Booking() {
         </div></div>
     );
   }
-  const today = dayData(date) || [];
+  // Days can be set for men only or women only. The client says who the session is for first; the other days are greyed out.
+  const aud = (d: string) => dayData(d)?.[0]?.audience || "all";
+  const hasSplit = days.some((d) => aud(iso(d)) !== "all");
+  const g = f.gender === "m" ? "men" : f.gender === "f" ? "women" : "";
+  const blocked = (d: string) => !!g && aud(d) !== "all" && aud(d) !== g;
+  const today = blocked(date) ? [] : dayData(date) || [];
   const ok = !!time;
   const chosen = today.find((x) => x.start_time === time);
   if (step === 2) {
     return (
       <div className="narrow"><Steps n={2} /><button className="back" onClick={() => setStep(1)}><I n="arrow-right" /> تغيير الخدمة</button>
         <h1 className="bh">اختر الموعد</h1><p className="muted">{clean(s.name_ar)} · {num(s.duration_minutes)} دقيقة</p>
+        {hasSplit ? <div className="fld who-for"><span className="flbl">الجلسة لـ</span>
+          <div className="seg" role="radiogroup">{[["m", "رجال"], ["f", "سيدات"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.gender === v} onClick={() => { setF({ ...f, gender: v }); setTime(null); const bad = (k: string) => aud(k) !== "all" && aud(k) !== (v === "m" ? "men" : "women"); if (bad(date)) { const ok = days.map(iso).find((k) => !bad(k) && (dayData(k) || []).some((x) => x.is_available)); if (ok) setDate(ok); } }}>{l}</button>)}</div>
+          <p className="muted" style={{ fontSize: 13, margin: "6px 0 0" }}>المركز بيخصص بعض الأيام للرجال وبعضها للسيدات.</p></div> : null}
         <div className="days" role="group" aria-label="اختر اليوم">
-          {days.map((d) => { const k = iso(d); const n = (dayData(k) || []).filter((x) => x.is_available).length;
-            return <button key={k} className="day" aria-pressed={date === k} disabled={dayData(k) && !n} onClick={() => { setDate(k); setTime(null); }}><small>{DAY[d.getDay()]}</small><b>{num(d.getDate())}</b>{dayData(k) && !n ? <span className="st">مكتمل</span> : null}</button>; })}
+          {days.map((d) => { const k = iso(d); const n = (dayData(k) || []).filter((x) => x.is_available).length; const a = aud(k); const bl = blocked(k);
+            return <button key={k} className="day" aria-pressed={date === k} disabled={bl || (dayData(k) && !n)} onClick={() => { setDate(k); setTime(null); }}><small>{DAY[d.getDay()]}</small><b>{num(d.getDate())}</b>{bl ? <span className="st">{a === "men" ? "رجال" : "سيدات"}</span> : dayData(k) && !n ? <span className="st">مكتمل</span> : a !== "all" && dayData(k) ? <span className="st aud-tag">{a === "men" ? "رجال" : "سيدات"}</span> : null}</button>; })}
         </div>
-        {!dayData(date) ? <div className="card sk" style={{ height: 140 }} /> : !today.length
+        {!dayData(date) ? <div className="card sk" style={{ height: 140 }} /> : blocked(date) ? <div className="state"><h3>اليوم ده {aud(date) === "men" ? "للرجال" : "للسيدات"} فقط</h3><p className="muted">اختر يوم تاني.</p></div> : !today.length
           ? <div className="state"><h3>لا مواعيد في اليوم ده</h3><p className="muted">جرّب يوم تاني.</p></div>
           : <div className="slots">{today.map((x) => <button key={x.start_time} className="slot" disabled={!x.is_available} aria-pressed={time === x.start_time} onClick={() => setTime(x.start_time)}>{fmtTime(x.start_time)}{x.specialist_name ? <small className="who">{x.specialist_name}</small> : null}</button>)}</div>}
         <div style={{ height: 100 }} />
