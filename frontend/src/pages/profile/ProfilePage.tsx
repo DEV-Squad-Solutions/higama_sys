@@ -97,6 +97,57 @@ function EditModal({ booking, onClose, onSave }: EditModalProps) {
   );
 }
 
+// ─── Change password ──────────────────────────────────────────
+function ChangePasswordCard() {
+  const { t } = useTranslation();
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const [conf, setConf] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const submit = async () => {
+    setMsg(null);
+    if (next !== conf) { setMsg({ ok: false, text: t("profile.password.mismatch") }); return; }
+    setBusy(true);
+    try {
+      await authService.changePassword({ current_password: cur, password: next, password_confirmation: conf });
+      setCur(""); setNext(""); setConf("");
+      setMsg({ ok: true, text: t("profile.password.done") });
+    } catch (e: any) {
+      const errs = e?.response?.data?.errors ?? {};
+      setMsg({ ok: false, text: errs.current_password ? t("profile.password.wrong") : errs.password ? t("profile.password.weak") : t("profile.password.failed") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="er-card rounded-3xl p-6 mb-6" id="change-password">
+      <h3 className="text-lg font-black text-ink dark:text-inkinv mb-1">{t("profile.password.title")}</h3>
+      <p className="text-xs text-muted dark:text-mutedd mb-4">{t("profile.password.hint")}</p>
+      <div className="space-y-3">
+        <div>
+          <label className="text-xs text-muted dark:text-mutedd mb-1.5 block">{t("profile.password.current")}</label>
+          <input type="password" autoComplete="current-password" value={cur} onChange={e => setCur(e.target.value)} className="er-field" />
+        </div>
+        <div>
+          <label className="text-xs text-muted dark:text-mutedd mb-1.5 block">{t("profile.password.next")}</label>
+          <input type="password" autoComplete="new-password" value={next} onChange={e => setNext(e.target.value)} className="er-field" />
+        </div>
+        <div>
+          <label className="text-xs text-muted dark:text-mutedd mb-1.5 block">{t("profile.password.confirm")}</label>
+          <input type="password" autoComplete="new-password" value={conf} onChange={e => setConf(e.target.value)} className="er-field" />
+        </div>
+        {msg && <p className={`text-xs ${msg.ok ? "text-green-600" : "text-red-400"}`} role="status">{msg.text}</p>}
+        <button onClick={submit} disabled={busy || !cur || !next || !conf} className="er-btn w-full py-2.5 rounded-xl text-sm disabled:opacity-60">
+          {busy ? t("profile.password.saving") : t("profile.password.save")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ─── Cancel Confirm Dialog ────────────────────────────────────
 interface CancelDialogProps {
   booking: Booking;
@@ -264,7 +315,7 @@ const handleSave = async () => {
             <h2 className="text-xl font-black text-ink dark:text-inkinv">{user.name}</h2>
             <p className="text-sm text-muted dark:text-mutedd mt-0.5">{user.email}</p>
             <span className="inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full bg-brand-500/15 border border-brand-500/30 text-brand-700 dark:text-brand-300">
-              {user.role === "admin" ? t("profile.header.admin") : t("profile.header.customer")}
+              {user.role === "admin" ? t("profile.header.admin") : user.role === "super_admin" ? t("profile.password.roles.super_admin") : user.role === "specialist" ? t("profile.password.roles.specialist") : t("profile.header.customer")}
             </span>
           </div>
         </div>
@@ -443,6 +494,8 @@ export default function ProfilePage() {
 
         {/* Profile header */}
         {user && <ProfileHeader user={user} onLogout={handleLogout} />}
+
+        {user && <ChangePasswordCard />}
 
         {/* Booking stats */}
         <BookingStats bookings={bookings} />
