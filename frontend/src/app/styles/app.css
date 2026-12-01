@@ -958,3 +958,4 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
 .otp-inp{text-align:center;font-size:28px;font-weight:800;letter-spacing:.5em;padding-inline-start:.5em;font-variant-numeric:tabular-nums;min-height:58px}
 .otp-inp::placeholder{letter-spacing:.3em;opacity:.4}
 .auth-link{background:none;border:0;padding:6px 4px;color:var(--teal,var(--primary,#0f766e));font:inherit;cursor:pointer;min-height:36px}
+@media (max-width:820px){.auth-page{padding-bottom:calc(120px + env(safe-area-inset-bottom))}}
