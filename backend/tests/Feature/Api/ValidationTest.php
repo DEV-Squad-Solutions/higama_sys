@@ -75,7 +75,7 @@ class ValidationTest extends ApiTestCase
         $r->assertStatus(422);
         $this->assertStringNotContainsString('field is required', json_encode($r->json()));   // no English text
         $this->postJson('/api/auth/register', ['name' => 'Ali', 'phone' => '12345', 'password' => 'Passw0rd1', 'password_confirmation' => 'Passw0rd1'])->assertJsonValidationErrors('phone');
-        $this->postJson('/api/auth/register', ['name' => 'Ali', 'phone' => '01112345678', 'password' => 'Passw0rd1', 'password_confirmation' => 'Passw0rd1'])->assertOk();
-        $this->postJson('/api/auth/register', ['name' => 'Ali2', 'phone' => '+201112345678', 'password' => 'Passw0rd1', 'password_confirmation' => 'Passw0rd1'])->assertJsonValidationErrors('phone');   // duplicate after normalizing
+        $this->postJson('/api/auth/register', ['name' => 'Ali', 'email' => 'ali@x.test', 'phone' => '01112345678', 'password' => 'Passw0rd1', 'password_confirmation' => 'Passw0rd1'])->assertStatus(201);
+        $this->postJson('/api/auth/register', ['name' => 'Ali2', 'email' => 'ali2@x.test', 'phone' => '+201112345678', 'password' => 'Passw0rd1', 'password_confirmation' => 'Passw0rd1'])->assertJsonValidationErrors('phone');   // duplicate after normalizing
     }
 }

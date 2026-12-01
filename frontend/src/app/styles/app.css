@@ -955,3 +955,6 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
 .pills.dual{margin:0 0 10px}.pill-b{display:inline-flex;align-items:center;gap:6px}
 .rsw{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;padding-bottom:4px;overflow-x:auto}
 .rsw .pill-b{white-space:nowrap;text-decoration:none;color:inherit}.rsw .pill-b.on{color:#fff}
+.otp-inp{text-align:center;font-size:28px;font-weight:800;letter-spacing:.5em;padding-inline-start:.5em;font-variant-numeric:tabular-nums;min-height:58px}
+.otp-inp::placeholder{letter-spacing:.3em;opacity:.4}
+.auth-link{background:none;border:0;padding:6px 4px;color:var(--teal,var(--primary,#0f766e));font:inherit;cursor:pointer;min-height:36px}

@@ -15,7 +15,7 @@ class BehaviourSecurityTest extends ApiTestCase
     // ── Authentication ────────────────────────────────────
     public function test_register_ignores_role_and_validates_input(): void
     {
-        $this->postJson('/api/auth/register', [
+        $this->signupConfirmed([
             'name' => 'X', 'email' => 'x@example.test', 'password' => 'Password123!',
             'password_confirmation' => 'Password123!', 'age' => 30, 'role' => 'admin',
         ])->assertOk();

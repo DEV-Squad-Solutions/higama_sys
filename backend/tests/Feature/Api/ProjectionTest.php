@@ -16,7 +16,7 @@ class ProjectionTest extends ApiTestCase
 
     public function test_register_login_me_and_profile_update_return_self_projection(): void
     {
-        $res = $this->postJson('/api/auth/register', [
+        $res = $this->signupConfirmed([
             'name' => 'New User', 'email' => 'new@example.test', 'password' => 'Password123!',
             'password_confirmation' => 'Password123!', 'age' => 30, 'weight' => 70,
         ])->assertOk();
@@ -35,7 +35,7 @@ class ProjectionTest extends ApiTestCase
 
     public function test_login_tolerates_email_case_and_a_trailing_space_in_the_password(): void
     {
-        $this->postJson('/api/auth/register', ['name' => 'Case Test', 'email' => 'case@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!']);
+        $this->signupConfirmed(['name' => 'Case Test', 'email' => 'case@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!']);
         $this->postJson('/api/auth/login', ['email' => 'CASE@Example.com', 'password' => 'Password123! '])->assertOk();
         $this->postJson('/api/auth/login', ['email' => 'case@example.com', 'password' => 'Wrong123!'])->assertStatus(401);
     }
@@ -43,7 +43,7 @@ class ProjectionTest extends ApiTestCase
     public function test_change_password_needs_current_one_enforces_strength_and_signs_out_other_sessions(): void
     {
         $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
-        $this->postJson('/api/auth/register', ['name' => 'Pw Test', 'email' => 'pw@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!']);
+        $this->signupConfirmed(['name' => 'Pw Test', 'email' => 'pw@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!']);
         $a = $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->json('token');
         $b = $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->json('token');
         $call = function (string $tok, array $body) {
