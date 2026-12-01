@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { AuthProvider } from "./lib/auth";
 import { CenterProvider, useCenter } from "./lib/center";
+import ErrorLayer from "./lib/ErrorLayer";
 import Shell from "./layout/Shell";
 import { Home, Services, ServiceDetail } from "./pages/Public";
 import { ForgotPassword, Login, ResetPassword, Signup, VerifyEmail } from "./pages/Auth";
@@ -51,6 +52,7 @@ export default function Root() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <ErrorLayer />
         <Routes>
           <Route path="/c/:slug/*" element={<Slugged />} />
           <Route path="/*" element={<CenterProvider slug={null}><Pages /></CenterProvider>} />

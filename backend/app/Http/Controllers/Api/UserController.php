@@ -37,10 +37,11 @@ class UserController extends Controller
 public function update(Request $request)
 {
     $user = $request->user();
+    if ($request->filled('phone')) $request->merge(['phone' => \App\Support\Phone::normalize($request->input('phone'))]);
 
     $validated = $request->validate([
         'name'   => 'sometimes|string|max:255',
-        'phone'  => 'nullable|string|max:20',
+        'phone'  => ['nullable', 'string', 'max:20', new \App\Rules\EgyptianPhone()],
         'age'    => 'nullable|integer|min:1|max:120',
         'weight' => 'nullable|numeric|min:1|max:500',
         'bio'    => 'nullable|string|max:600',

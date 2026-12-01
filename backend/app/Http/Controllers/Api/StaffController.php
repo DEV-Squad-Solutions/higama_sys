@@ -26,7 +26,7 @@ class StaffController extends Controller
         $d = $r->validate([
             'name' => 'required|string|min:2|max:255',
             'email' => ['nullable', 'required_without:phone', 'email', 'max:255', Rule::unique('users', 'email')->where('center_id', $cid)],
-            'phone' => ['nullable', 'required_without:email', 'string', 'max:20', Rule::unique('users', 'phone')->where('center_id', $cid)],
+            'phone' => ['nullable', 'required_without:email', 'string', 'max:20', new \App\Rules\EgyptianPhone(), Rule::unique('users', 'phone')->where('center_id', $cid)],
             'password' => ['required', 'string', 'max:128', Password::min(8)->mixedCase()->numbers()],
             'perms' => 'required|array|min:1',
             'perms.*' => ['string', Rule::in(RequirePerm::KEYS)],

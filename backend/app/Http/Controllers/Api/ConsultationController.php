@@ -13,10 +13,11 @@ class ConsultationController extends Controller
 
 public function store(Request $request)
 {
+    if ($request->filled('phone')) $request->merge(['phone' => \App\Support\Phone::normalize($request->input('phone'))]);
     $data = $request->validate([
         'type' => 'required|in:voice,chat,video',
         'name' => 'required|string|max:100',
-        'phone' => 'nullable|string|max:20',
+        'phone' => ['nullable', 'string', 'max:20', new \App\Rules\EgyptianPhone()],
         'message' => 'nullable|string|max:2000',
     ]);
 
