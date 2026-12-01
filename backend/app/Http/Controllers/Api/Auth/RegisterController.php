@@ -17,7 +17,7 @@ class RegisterController extends Controller
             'name' => 'required|string|max:255',
             'email' => ['nullable', 'required_without:phone', 'email', 'max:255',
                 \Illuminate\Validation\Rule::unique('users', 'email')->where('center_id', $center->id)],
-            'phone' => ['nullable', 'required_without:email', 'string', 'max:20',
+            'phone' => ['nullable', 'required_without:email', 'string', 'max:20', new \App\Rules\EgyptianPhone(),
                 \Illuminate\Validation\Rule::unique('users', 'phone')->where('center_id', $center->id)],
             'password' => 'required|string|min:8|max:128|confirmed',
             'age' => 'nullable|integer|min:1|max:120',

@@ -67,7 +67,7 @@ $request->merge([
     if ($guest) $request->merge(['guest_phone' => \App\Support\Phone::normalize($request->input('guest_phone'))]);
     $data = $request->validate([
         'guest_name'         => $guest ? 'required|string|min:2|max:255' : 'prohibited',
-        'guest_phone'        => $guest ? 'required|string|min:8|max:20' : 'prohibited',
+        'guest_phone'        => $guest ? ['required', 'string', 'max:20', new \App\Rules\EgyptianPhone()] : 'prohibited',
         'therapy_session_id' => ['required', \Illuminate\Validation\Rule::exists('therapy_sessions', 'id')->where('center_id', app(\App\Support\CurrentCenter::class)->id() ?? \App\Models\Center::default()->id)],
         'appointment_date'   => 'required|date|after_or_equal:today',
         'appointment_start'  => 'required|date_format:H:i',

@@ -46,3 +46,10 @@ export interface Service {
   duration_minutes: number; price: number; category: string | null; image_url: string | null; icon_url: string | null; sort_order: number;
 }
 export interface Me { id: number; name: string; email: string | null; phone: string | null; role: "super_admin" | "admin" | "staff" | "specialist" | "customer"; center_id: number | null; perms: string[] | null; bio?: string | null; avatar_url?: string | null; email_verified?: boolean; age?: number | null; weight?: number | null }
+
+/** Any 422 from the server is announced once; ErrorLayer shows it under the fields and as a banner. */
+api.interceptors.response.use((r) => r, (err: AxiosError<{ message?: string; errors?: Record<string, string[]> }>) => {
+  const d = err.response?.data;
+  if (err.response?.status === 422 && d?.errors) window.dispatchEvent(new CustomEvent("er:errors", { detail: d.errors }));
+  return Promise.reject(err);
+});
