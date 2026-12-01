@@ -1,3 +1,4 @@
+import { waLink } from "../lib/wa";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api, errorText } from "../lib/api";
@@ -23,7 +24,7 @@ export function About() {
       <div className="card"><p style={{ whiteSpace: "pre-line", fontSize: 17 }}>{center.description || "لسه ما اتكتبش تعريف عن المركز."}</p></div>
       <div className="card" style={{ marginTop: 12, display: "grid", gap: 10 }}><h3>تواصل معنا</h3>
         {center.phone ? <a className="sumline" href={`tel:${center.phone}`}><span><I n="phone" /> تليفون</span><b dir="ltr">{center.phone}</b></a> : null}
-        {center.whatsapp ? <a className="sumline" href={`https://wa.me/${center.whatsapp.replace(/\D/g, "")}`}><span><I n="whatsapp" brand /> واتساب</span><b dir="ltr">{center.whatsapp}</b></a> : null}
+        {center.whatsapp ? <a className="sumline" href={waLink(center.whatsapp) || undefined}><span><I n="whatsapp" brand /> واتساب</span><b dir="ltr">{center.whatsapp}</b></a> : null}
         {center.address ? <div className="sumline"><span><I n="location-dot" /> العنوان</span><b>{center.address}</b></div> : null}
         {center.map_url ? <a className="btn sec" href={center.map_url} target="_blank" rel="noopener"><I n="map-location-dot" />افتح الخريطة</a> : null}
         {(branches || []).length > 1 ? branches!.map((b) => <div key={b.id} className="sumline"><span>{b.name}</span><b>{b.address}</b></div>) : null}</div>

@@ -1,3 +1,4 @@
+import { waLink } from "../lib/wa";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, type Service } from "../lib/api";
@@ -48,9 +49,11 @@ export function Home() {
         <h1>{center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين"}</h1>
         <p className="lead">احجز جلستك في دقيقة واحدة.</p>
         <div className="row"><Link className="btn" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
-          {center.phone ? <a className="btn sec" href={`tel:${center.phone}`}><I n="phone" />تواصل معنا</a> : null}</div>
+          {center.phone ? <a className="btn sec" href={`tel:${center.phone}`}><I n="phone" />تواصل معنا</a> : null}
+          {waLink(center.whatsapp) ? <a className="btn sec" href={waLink(center.whatsapp)!} target="_blank" rel="noopener noreferrer"><I n="whatsapp" brand />استفسر على واتساب</a> : null}</div>
       </div>
-        {!slug ? <div className="hero-photo"><div className="hp-arch"><img src="/assets/team-photo.webp" alt="" width={615} height={1100} fetchPriority="high" /></div><img className="hp-logo" src="/assets/logo-er.webp" alt="" width={120} height={120} /></div> : null}
+        {center.content?.hero_image_url || !slug ? <div className="hero-photo"><div className={`hp-arch ${center.content?.hero_image_url ? "up" : ""}`}><img src={own(center.content?.hero_image_url || null) || "/assets/team-photo.webp"} alt="" width={615} height={1100} fetchPriority="high" /></div>
+          {!slug ? <img className="hp-logo" src="/assets/logo-er.webp" alt="" width={120} height={120} /> : null}</div> : null}
       </section>
       <section className="sect" id="services"><div className="sh"><div><h2>خدماتنا</h2><p className="muted">اختر جلستك واحجز في دقيقة</p></div>
         <Link className="btn sm ghost" to={link("/services")}>كل الخدمات{list ? ` (${num(list.length)})` : ""} <I n="chevron-left" /></Link></div>

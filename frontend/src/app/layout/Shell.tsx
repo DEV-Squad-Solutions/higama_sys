@@ -1,3 +1,4 @@
+import { waLink } from "../lib/wa";
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCenter } from "../lib/center";
@@ -54,7 +55,7 @@ function TabBar() {
 function Footer() {
   const { center, link } = useCenter();
   if (!center) return null;
-  const wa = center.whatsapp ? `https://wa.me/${center.whatsapp.replace(/^0/, "20")}` : null;
+  const wa = waLink(center.whatsapp);
   const soc: Record<string, string> = { facebook: "facebook-f", tiktok: "tiktok", instagram: "instagram", youtube: "youtube", x: "x-twitter" };
   return (
     <footer className="site-foot"><div className="wrap">

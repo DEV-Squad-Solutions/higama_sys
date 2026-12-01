@@ -208,4 +208,18 @@ class SpecialistsTest extends ApiTestCase
         $this->deleteJson("/api/admin/specialists/{$sp->id}")->assertOk();
         $this->assertDatabaseHas('users', ['id' => $admin->id]);          // deleting the specialist never deletes the admin
     }
+
+    public function test_admin_sets_the_home_page_photo_only_from_his_own_center_folder(): void
+    {
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+        $cid = $admin->center_id;
+        $this->putJson('/api/admin/center', ['content' => ['hero_image' => "centers/$cid/photo.webp"]])->assertOk()
+            ->assertJsonPath('content.hero_image', "centers/$cid/photo.webp");
+        $this->assertNotEmpty($this->getJson('/api/admin/center')->json('content.hero_image_url'));
+        $this->putJson('/api/admin/center', ['content' => ['hero_image' => 'centers/999/other.webp']])->assertStatus(422);
+        $this->putJson('/api/admin/center', ['content' => ['hero_image' => 'https://evil.example/x.png']])->assertStatus(422);
+        $this->putJson('/api/admin/center', ['content' => ['hero_image' => null]])->assertOk();
+        $this->assertArrayNotHasKey('hero_image_url', (array) $this->getJson('/api/admin/center')->json('content'));
+    }
 }

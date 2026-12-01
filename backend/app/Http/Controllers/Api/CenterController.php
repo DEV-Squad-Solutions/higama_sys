@@ -65,7 +65,12 @@ class CenterController extends Controller
     {
         $c = app(\App\Support\CurrentCenter::class)->get();
         abort_if(! $c, 400, 'Pick a center with the X-Center header.');
-        $c->update($request->validate(self::PROFILE));
+        $data = $request->validate(self::PROFILE + [
+            // the home page photo must be a file uploaded to this center's own folder
+            'content.hero_image' => ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) $c->id . '/[A-Za-z0-9._-]+$#'],
+        ]);
+        unset($data['content']['hero_image_url']);   // computed, never stored
+        $c->update($data);
         return response()->json($c->fresh()->toPublic());
     }
 

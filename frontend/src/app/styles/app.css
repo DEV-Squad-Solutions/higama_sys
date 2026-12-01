@@ -898,3 +898,7 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
 .doc .avatar img{width:100%;height:100%;object-fit:cover}
 .doc .t{display:flex;flex-direction:column}.doc .t small{color:var(--muted,#667)}
 .slot .who{display:block;font-size:11px;font-weight:400;opacity:.75;margin-top:2px}
+
+.hp-arch.up img{inset:0;width:100%;height:100%;max-height:none;margin:0;object-fit:cover;object-position:top center}
+.hero-prev{width:120px;aspect-ratio:3/4.1;border-radius:999px 999px 14px 14px;overflow:hidden;background:var(--primary);display:block}
+.hero-prev img{width:100%;height:100%;object-fit:cover;object-position:top}

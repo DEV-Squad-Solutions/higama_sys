@@ -20,8 +20,13 @@ class Center extends Model
     /** Public fields of a center (safe for anonymous visitors). */
     public function toPublic(): array
     {
-        return $this->only(['id', 'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp',
+        $out = $this->only(['id', 'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp',
             'email', 'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content']);
+        // The home page photo: the stored path is turned into a link the browser can open.
+        if (! empty($out['content']['hero_image'])) {
+            $out['content']['hero_image_url'] = \Illuminate\Support\Facades\Storage::disk('public')->url($out['content']['hero_image']);
+        }
+        return $out;
     }
 
     /** Readable, unique, URL-safe name: "Elsharawy Recovery" -> elsharawy-recovery. Arabic is kept. */

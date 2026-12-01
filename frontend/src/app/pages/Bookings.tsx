@@ -1,3 +1,4 @@
+import { waLink } from "../lib/wa";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { api, errorText, guestToken } from "../lib/api";
@@ -20,7 +21,7 @@ export function Done() {
       <div style={{ margin: "16px 0" }}><span className="muted" style={{ display: "block", fontSize: 14 }}>رقم الحجز</span><span className="ref">{b.booking_ref}</span></div>
       <div className="card" style={{ textAlign: "start" }}><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div><div className="sumline"><span>التاريخ</span><b>{fmtDate(b.appointment_date.slice(0, 10))}</b></div><div className="sumline"><span>الوقت</span><b>{fmtTime(b.appointment_start.slice(0, 5))}</b></div></div>
       <div className="stack" style={{ marginTop: 22, display: "grid", gap: 10 }}><Link className="btn block" to={link("/bookings")}><I n="clipboard-list" />حجوزاتي</Link>
-        {center?.whatsapp ? <a className="btn sec" href={`https://wa.me/${center.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener"><I n="whatsapp" brand />تواصل واتساب</a> : null}</div></div>
+        {center?.whatsapp ? <a className="btn sec" href={waLink(center.whatsapp) || undefined} target="_blank" rel="noopener"><I n="whatsapp" brand />تواصل واتساب</a> : null}</div></div>
   );
 }
 
