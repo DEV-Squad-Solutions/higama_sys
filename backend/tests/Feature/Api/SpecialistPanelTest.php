@@ -99,4 +99,25 @@ class SpecialistPanelTest extends ApiTestCase
         $this->assertTrue($admin->fresh()->toSelf()['is_specialist']);
         $this->assertFalse($c->fresh()->toSelf()['is_specialist']);
     }
+
+    public function test_a_super_admin_can_also_be_a_specialist_and_admin_in_a_center(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy();
+        $center = \App\Models\Center::default();
+        $super = $this->makeUser('super_admin', ['center_id' => null]);
+        $sp = Specialist::create(['name' => 'السوبر دكتور', 'is_active' => true]);
+        Sanctum::actingAs($super);
+        // links himself as this center's doctor (no second login)
+        $this->postJson("/api/admin/specialists/{$sp->id}/account", ['self' => true], ['X-Center' => $center->slug])->assertOk();
+        $this->assertTrue($super->fresh()->toSelf()['is_specialist']);
+        $c = $this->makeUser('customer');
+        $mine = $this->booking($c, $s, ['specialist_id' => $sp->id]);
+        $this->booking($c, $s);
+        $h = ['X-Center' => $center->slug];
+        $this->assertSame([$mine->id], collect($this->getJson('/api/bookings?mine=1', $h)->json('data'))->pluck('id')->all());   // his doctor view
+        $this->assertGreaterThan(1, count($this->getJson('/api/bookings', $h)->json('data')));                                  // his admin view
+        $this->getJson('/api/platform/centers')->assertOk();                                                                    // his platform view
+        $this->putJson('/api/specialist/me', ['hours' => ['2' => ['start' => '09:00', 'end' => '12:00']]], $h)->assertOk();
+    }
 }

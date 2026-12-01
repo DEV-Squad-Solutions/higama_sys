@@ -9,10 +9,12 @@ export const getCenterSlug = () => centerSlug;
 
 /** One sign-in per center: a session made in one center is never sent to another. */
 export const tokenKey = () => `er_token:${centerSlug || "_"}`;
+/** A super admin's session works in every center; everyone else has one session per center. */
+export const authToken = (): string | null => localStorage.getItem(tokenKey()) || (localStorage.getItem("er_super") === "1" ? localStorage.getItem("er_token:_") : null);
 export const GUEST_KEY = "er_guest_tokens";
 
 api.interceptors.request.use((cfg) => {
-  const t = localStorage.getItem(tokenKey());
+  const t = authToken();
   if (t) cfg.headers.Authorization = `Bearer ${t}`;
   if (centerSlug) cfg.headers["X-Center"] = centerSlug;
   return cfg;

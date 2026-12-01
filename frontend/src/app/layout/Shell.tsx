@@ -21,7 +21,8 @@ function Header() {
   const nav = useNavigate();
   const [firstSlug, setFirstSlug] = useState<string | null>(null);
   useEffect(() => { if (user?.role === "super_admin") api.get<{ slug: string }[]>("/centers").then((r) => setFirstSlug(r.data[0]?.slug || null)).catch(() => undefined); }, [user?.role]);
-  if (user?.role === "super_admin") return (
+  const loc = useLocation();
+  if (user?.role === "super_admin" && !/^\/c\//.test(loc.pathname)) return (
     <header className="hdr"><div className="wrap in">
       <Link className="logo" to="/platform"><span><b>المنصة</b><small>إدارة المراكز والمستخدمين</small></span></Link>
       <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/platform">المنصة</NavLink><a href={firstSlug ? `/c/${firstSlug}` : "/"} target="_blank" rel="noopener noreferrer">واجهة العميل <I n="arrow-up-right-from-square" /></a></nav>
@@ -93,11 +94,32 @@ function Footer() {
   );
 }
 
+
+/** Every dashboard this person can open in this center, as one clean switcher (platform, admin, specialist, customer). */
+function RoleSwitch() {
+  const { user } = useAuth();
+  const { link } = useCenter();
+  const { pathname } = useLocation();
+  if (!user) return null;
+  const inCenter = /^\/c\//.test(pathname);
+  const rest = pathname.replace(/^\/c\/[^/]+/, "") || "/";
+  const sa = user.role === "super_admin";
+  const adm = user.role === "admin" || user.role === "staff" || (sa && inCenter);
+  const doc = user.role === "specialist" || !!user.is_specialist;
+  const items: { k: string; to: string; label: string; icon: string; on: boolean }[] = [];
+  if (sa) items.push({ k: "platform", to: link("/platform"), label: "المنصة", icon: "layer-group", on: /^\/platform/.test(rest) });
+  if (adm) items.push({ k: "admin", to: link("/admin"), label: "لوحة الإدارة", icon: "user-shield", on: /^\/admin/.test(rest) && !/^\/admin\/(mybookings|myhours)/.test(rest) && !(user.role === "specialist") });
+  if (doc) items.push({ k: "doc", to: link(user.role === "specialist" ? "/admin" : "/admin/mybookings"), label: "لوحة الدكتور", icon: "user-doctor", on: user.role === "specialist" ? /^\/admin/.test(rest) : /^\/admin\/(mybookings|myhours)/.test(rest) });
+  if (items.length && (inCenter || !sa)) items.push({ k: "cust", to: link("/"), label: "واجهة العميل", icon: "eye", on: !/^\/(admin|platform)/.test(rest) });
+  if (items.length < 2) return null;
+  return <nav className="rsw wrap" aria-label="تبديل اللوحة">{items.map((i) => <Link key={i.k} to={i.to} className={`pill-b ${i.on ? "on" : ""}`} aria-current={i.on ? "page" : undefined}><I n={i.icon} />{i.label}</Link>)}</nav>;
+}
+
 /** Customer-facing frame: header, page, footer, mobile tab bar. */
 export default function Shell() {
   const { pathname } = useLocation();
   const { user, ready } = useAuth();
-  const sa = user?.role === "super_admin";
+  const sa = user?.role === "super_admin" && !/^\/c\//.test(pathname);   // at the platform root a super admin sees platform items only; inside a center he sees that center's dashboards too
   useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
   const flow = /\/book(\/|$)/.test(pathname);
   useEffect(() => { document.documentElement.classList.toggle("flow", flow); }, [flow]);
@@ -106,6 +128,7 @@ export default function Shell() {
   if (sa && ready && !/^\/(platform|profile)(\/|$)/.test(rest)) return <Navigate to="/platform" replace />;
   return (<>
     <Header />
+    <RoleSwitch />
     <main id="app" className="page" tabIndex={-1}><Outlet /></main>
     {flow || sa ? null : <Footer />}
     {sa ? null : <TabBar />}
