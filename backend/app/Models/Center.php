@@ -9,19 +9,19 @@ class Center extends Model
 {
     protected $fillable = [
         'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp', 'email',
-        'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'is_active',
+        'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content', 'is_active',
     ];
 
     protected function casts(): array
     {
-        return ['theme' => 'array', 'socials' => 'array', 'is_active' => 'boolean'];
+        return ['theme' => 'array', 'content' => 'array', 'socials' => 'array', 'is_active' => 'boolean'];
     }
 
     /** Public fields of a center (safe for anonymous visitors). */
     public function toPublic(): array
     {
         return $this->only(['id', 'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp',
-            'email', 'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials']);
+            'email', 'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content']);
     }
 
     /** Readable, unique, URL-safe name: "Elsharawy Recovery" -> elsharawy-recovery. Arabic is kept. */

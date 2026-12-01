@@ -41,6 +41,7 @@ class CenterController extends Controller
         'lng' => 'nullable|numeric|between:-180,180',
         'map_url' => 'nullable|url|max:500',
         'theme' => 'nullable|array',
+        'content' => 'nullable|array',
         'socials' => 'nullable|array|max:12',
         'socials.*.type' => 'required_with:socials|string|max:30',
         'socials.*.url' => 'required_with:socials|url|max:500',
