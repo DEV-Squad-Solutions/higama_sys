@@ -908,3 +908,21 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
 @media(min-width:700px){.atabs{flex-wrap:wrap;overflow:visible;position:static}}
 .sw>span{min-width:0;flex:1}.sw b{overflow-wrap:anywhere}
 .sw{max-width:100%;min-width:0}.sw>span:first-child{min-width:0;flex:1;overflow-wrap:anywhere}.admin b,.panel b{overflow-wrap:anywhere}
+
+/* Platform page: clean stacked cards on mobile, grid on desktop */
+.pl-h{font-size:20px;margin:28px 0 12px}
+.pl-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.pl-card{display:flex;flex-direction:column;gap:12px}
+.pl-top{display:flex;justify-content:space-between;align-items:center;gap:10px}.pl-top h3{font-size:19px;margin:0}
+.pl-url{display:block;font-size:13px;color:var(--accent);overflow-wrap:anywhere;text-align:start}
+.pl-stats{display:flex;gap:16px;flex-wrap:wrap;color:var(--text-muted);font-size:14px}.pl-stats b{color:var(--text)}
+.pl-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.pl-form{margin-top:28px}
+.pl-fields{display:grid;gap:4px 16px;grid-template-columns:repeat(2,minmax(0,1fr))}.pl-fields .fld{margin-top:14px}
+.pl-submit{margin-top:20px;display:flex}
+.pl-users{display:grid;gap:10px;padding-bottom:90px}
+.pl-user{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px}
+.pl-uid{display:grid;gap:2px;min-width:0}.pl-uid b{overflow-wrap:anywhere}.pl-uid .muted{font-size:13px;overflow-wrap:anywhere}
+.pl-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0;max-width:55%}
+.pl-badges .tag{font-size:12px;padding:2px 10px;white-space:nowrap}
+@media(max-width:640px){.pl-fields{grid-template-columns:1fr}.pl-submit .btn{width:100%}.pl-user{flex-direction:column;align-items:flex-start}.pl-badges{max-width:100%;justify-content:flex-start}.pl-grid{grid-template-columns:1fr}}

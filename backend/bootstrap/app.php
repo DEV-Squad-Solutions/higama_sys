@@ -27,6 +27,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // non-admin gets 403 for every id instead of a 404 that reveals which ids exist.
         $priority = array_values(array_filter((new ReflectionClass(\Illuminate\Foundation\Http\Kernel::class))->getDefaultProperties()['middlewarePriority'], fn ($m) => $m !== Authorize::class));
         array_splice($priority, (int) array_search(SubstituteBindings::class, $priority), 0, [Authorize::class]);
+        // The center must be known BEFORE route-model binding, or {booking}/{specialist}/... would bind rows of other centers.
+        array_splice($priority, (int) array_search(SubstituteBindings::class, $priority), 0, [\App\Http\Middleware\ResolveCenter::class]);
         $middleware->priority($priority);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

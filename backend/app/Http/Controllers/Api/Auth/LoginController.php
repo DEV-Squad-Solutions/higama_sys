@@ -52,7 +52,7 @@ class LoginController extends Controller
 
         // A deactivated specialist cannot sign in (data is kept; the admin can re-activate).
         if ($user->role === 'specialist' && \App\Models\Specialist::withoutGlobalScopes()->where('user_id', $user->id)->where('is_active', false)->exists()) {
-            return response()->json(['message' => 'This account is deactivated. Contact the center admin.'], 403);
+            return response()->json(['message' => 'الحساب ده موقوف. كلّم أدمن المركز.'], 403);
         }
 
         RateLimiter::clear($lockKey);

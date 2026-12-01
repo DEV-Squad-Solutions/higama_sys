@@ -7,11 +7,12 @@ let centerSlug: string | null = null;
 export const setCenterSlug = (s: string | null) => { centerSlug = s; };
 export const getCenterSlug = () => centerSlug;
 
-export const TOKEN_KEY = "er_token";
+/** One sign-in per center: a session made in one center is never sent to another. */
+export const tokenKey = () => `er_token:${centerSlug || "_"}`;
 export const GUEST_KEY = "er_guest_tokens";
 
 api.interceptors.request.use((cfg) => {
-  const t = localStorage.getItem(TOKEN_KEY);
+  const t = localStorage.getItem(tokenKey());
   if (t) cfg.headers.Authorization = `Bearer ${t}`;
   if (centerSlug) cfg.headers["X-Center"] = centerSlug;
   return cfg;
