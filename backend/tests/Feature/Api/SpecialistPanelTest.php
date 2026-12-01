@@ -79,4 +79,24 @@ class SpecialistPanelTest extends ApiTestCase
         $this->getJson('/api/specialist/me')->assertNotFound();
         $this->putJson('/api/specialist/me', ['days_off' => []])->assertNotFound();
     }
+
+    public function test_an_admin_who_is_also_a_specialist_gets_both_views(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy();
+        $admin = $this->makeUser('admin', ['center_id' => \App\Models\Center::default()->id]);
+        $sp = Specialist::create(['name' => 'المدير الدكتور', 'is_active' => true]);
+        $sp->forceFill(['user_id' => $admin->id])->save();
+        [$other, $spO] = $this->doctor('د. تاني', 'o@x.test');
+        $c = $this->makeUser('customer');
+        $mine = $this->booking($c, $s, ['specialist_id' => $sp->id]);
+        $theirs = $this->booking($c, $s, ['specialist_id' => $spO->id]);
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/me')->assertOk();
+        $this->assertCount(2, $this->getJson('/api/bookings')->json('data'));                       // admin view: the whole center
+        $this->assertSame([$mine->id], collect($this->getJson('/api/bookings?mine=1')->json('data'))->pluck('id')->all());   // doctor view: his own
+        $this->putJson('/api/specialist/me', ['hours' => ['1' => ['start' => '10:00', 'end' => '14:00']]])->assertOk();
+        $this->assertTrue($admin->fresh()->toSelf()['is_specialist']);
+        $this->assertFalse($c->fresh()->toSelf()['is_specialist']);
+    }
 }

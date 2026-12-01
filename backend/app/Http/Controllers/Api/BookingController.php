@@ -24,7 +24,7 @@ class BookingController extends Controller
         $scope = $request->query('scope');
         $bookings = $user->isBookingStaff()
             ? Booking::with(['user:id,name,phone,email,age,weight', 'therapySession', 'specialist:id,name,title'])
-                     ->when($user->role === 'specialist', fn ($q) => $q->where('specialist_id', $this->mySpecialistId($user) ?: 0))   // a specialist sees only his own bookings
+                     ->when($user->role === 'specialist' || $request->boolean('mine'), fn ($q) => $q->where('specialist_id', $this->mySpecialistId($user) ?: 0))   // a specialist sees only his own bookings
                      ->when($scope === 'today', fn ($q) => $q->whereDate('appointment_date', now()->toDateString())->orderBy('appointment_start'))
                      ->when($scope === 'upcoming', fn ($q) => $q->whereDate('appointment_date', '>=', now()->toDateString())->whereIn('status', ['pending', 'confirmed'])->orderBy('appointment_date')->orderBy('appointment_start'))
                      ->when($scope === 'past', fn ($q) => $q->whereDate('appointment_date', '<', now()->toDateString())->orderByDesc('appointment_date'))
