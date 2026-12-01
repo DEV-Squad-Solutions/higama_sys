@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { api, errorText, type Center, type Service } from "../lib/api";
+import { api, errorText, getCenterSlug, type Center, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
 import { I, money, clean } from "../lib/ui";
@@ -12,7 +12,7 @@ const TABS: [string, string, string, string | null][] = [
   ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
   ["mybookings", "حجوزاتي كدكتور", "user-doctor", "dual"], ["myhours", "مواعيدي", "calendar-days", "specialist"], ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
-const can = (u: { role: string; perms: string[] | null; is_specialist?: boolean }, k: string | null) => !k || (k === "dual" ? u.role === "admin" && !!u.is_specialist : k === "specialist" ? u.role === "specialist" || !!u.is_specialist : k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
+const can = (u: { role: string; perms: string[] | null; is_specialist?: boolean }, k: string | null) => !k || (k === "dual" ? (u.role === "admin" || u.role === "super_admin") && !!u.is_specialist : k === "specialist" ? u.role === "specialist" || !!u.is_specialist : k === "bookings" ? u.role === "admin" || u.role === "super_admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" || u.role === "super_admin" : u.role === "admin" || u.role === "super_admin" || !!u.perms?.includes(k));
 
 function useLoad<T>(path: string) {
   const [d, setD] = useState<T | null>(null); const [err, setErr] = useState("");
@@ -144,7 +144,7 @@ function Account({ sp, done }: { sp: Spec; done: () => void }) {
   const save = async () => { setE(""); try { await api.post(`/admin/specialists/${sp.id}/account`, { ...(id.includes("@") ? { email: id.trim() } : { phone: id.trim() }), password: pw }); done(); } catch (x) { setE(errorText(x)); } };
   return (<div style={{ width: "100%" }}><Msg err={e} /><p className="muted" style={{ fontSize: 14, margin: "4px 0" }}>{sp.has_login ? "له حساب دخول. اكتب بيانات جديدة لتغيير الدخول أو كلمة السر." : "حساب دخول للدكتور: يشوف الحجوزات ويضيف ويلغي زي الأدمن (من غير باقي الإعدادات)."}</p>
     <Fld id={`ac-i-${sp.id}`} label="الموبايل أو الإيميل" v={id} set={setId} maxLength={120} /><Fld id={`ac-p-${sp.id}`} label="كلمة السر (٨ حروف على الأقل، حرف كبير وصغير ورقم)" v={pw} set={setPw} maxLength={128} />
-    {user?.role === "admin" && !sp.has_login ? <button className="btn sm sec" style={{ marginInlineEnd: 8 }} onClick={async () => { try { await api.post(`/admin/specialists/${sp.id}/account`, { self: true }); done(); } catch (x) { setE(errorText(x)); } }}>أنا المتخصص (أدمن المركز)</button> : null}<button className="btn sm" disabled={id.trim().length < 5 || pw.length < 8} onClick={save}>{sp.has_login ? "تحديث الحساب" : "إنشاء الحساب"}</button></div>);
+    {(user?.role === "admin" || user?.role === "super_admin") && !sp.has_login ? <button className="btn sm sec" style={{ marginInlineEnd: 8 }} onClick={async () => { try { await api.post(`/admin/specialists/${sp.id}/account`, { self: true }); done(); } catch (x) { setE(errorText(x)); } }}>أنا المتخصص (أدمن المركز)</button> : null}<button className="btn sm" disabled={id.trim().length < 5 || pw.length < 8} onClick={save}>{sp.has_login ? "تحديث الحساب" : "إنشاء الحساب"}</button></div>);
 }
 function Specialists() {
   const { d, err, load } = useLoad<Spec[]>("/admin/specialists");
@@ -259,18 +259,17 @@ export default function Admin() {
   const { link } = useCenter();
   const { tab } = useParams();
   if (!ready) return null;
-  if (!user || !(user.role === "admin" || user.role === "staff" || user.role === "specialist")) return <Navigate to={link("/login")} replace />;
+  if (!user || !(user.role === "admin" || user.role === "staff" || user.role === "specialist" || (user.role === "super_admin" && getCenterSlug()))) return <Navigate to={link("/login")} replace />;
   const all = TABS.filter((t) => can(user, t[3]));
-  const dual = user.role === "admin" && !!user.is_specialist;
+  const dual = (user.role === "admin" || user.role === "super_admin") && !!user.is_specialist;
   const DOC = ["mybookings", "myhours"];
   const inDoc = dual && !!tab && DOC.includes(tab);
   const mine = dual ? all.filter((t) => (DOC.includes(t[0])) === inDoc) : all;
   const cur = mine.find((t) => t[0] === tab) || mine[0];
   const View = VIEW[cur[0]];
   return (
-    <div className="wrap"><div className="page-h adm-h"><h1>{user.role === "specialist" || inDoc ? "لوحة الدكتور" : "لوحة الإدارة"}</h1><Link className="btn sm sec" to={link("/")}><I n="eye" />واجهة العميل</Link></div>
-      {dual ? <div className="pills dual" role="tablist" aria-label="اختار اللوحة"><Link className={`pill-b ${!inDoc ? "on" : ""}`} to={link("/admin/bookings")}><I n="user-shield" /> لوحة الإدارة</Link><Link className={`pill-b ${inDoc ? "on" : ""}`} to={link("/admin/mybookings")}><I n="user-doctor" /> لوحتي كدكتور</Link></div> : null}
-      <nav className="atabs" aria-label="أقسام الإدارة">{mine.map((t) => <Link key={t[0]} to={link(`/admin/${t[0]}`)} aria-selected={cur[0] === t[0]}><I n={t[2]} />{t[1]}</Link>)}</nav>
+    <div className="wrap"><div className="page-h adm-h"><h1>{user.role === "specialist" || inDoc ? "لوحة الدكتور" : "لوحة الإدارة"}</h1></div>
+            <nav className="atabs" aria-label="أقسام الإدارة">{mine.map((t) => <Link key={t[0]} to={link(`/admin/${t[0]}`)} aria-selected={cur[0] === t[0]}><I n={t[2]} />{t[1]}</Link>)}</nav>
       <div style={{ marginTop: 12, paddingBottom: 90 }}><View /></div></div>
   );
 }
