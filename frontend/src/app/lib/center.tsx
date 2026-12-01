@@ -14,7 +14,7 @@ export function CenterProvider({ slug, children }: { slug: string | null; childr
   useEffect(() => {
     setMissing(false);
     api.get<Center>(slug ? `/centers/${encodeURIComponent(slug)}` : "/center")
-      .then((r) => { setCenter(r.data); applyBrand(r.data.theme?.color); document.title = r.data.name; })
+      .then((r) => { setCenter(r.data); applyBrand(r.data.theme); document.title = r.data.name; })
       .catch(() => setMissing(true));
   }, [slug]);
   const base = slug ? `/c/${slug}` : "";

@@ -123,6 +123,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/admin/bookings/{booking}', [BookingController::class, 'show'])->middleware('can:bookings');
 
     Route::middleware('can:super')->prefix('platform')->group(function () {
+        Route::get('/themes', [CenterController::class, 'themes']);
         Route::get('/centers', [CenterController::class, 'platformIndex']);
         Route::post('/centers', [CenterController::class, 'platformStore']);
         Route::put('/centers/{id}', [CenterController::class, 'platformUpdate']);

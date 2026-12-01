@@ -6,7 +6,8 @@ import { I } from "../lib/ui";
 import { Msg } from "./Admin";
 
 const ROLE_AR: Record<string, string> = { super_admin: "سوبر أدمن", admin: "أدمن", staff: "فريق", specialist: "متخصص", customer: "عميل" };
-interface C { id: number; name: string; name_ar: string | null; slug: string; is_active: boolean; customers: number; admins: number; bookings: number; services: number }
+interface Th { id: string; name_ar: string; primary: string; bg: string }
+interface C { theme?: { preset?: string } | null; id: number; name: string; name_ar: string | null; slug: string; is_active: boolean; customers: number; admins: number; bookings: number; services: number }
 export default function Platform() {
   const { user, ready } = useAuth();
   const [d, setD] = useState<C[] | null>(null); const [users, setUsers] = useState<{ id: number; name: string; role: string; center_name: string | null; email: string | null; phone: string | null }[]>([]);
@@ -23,6 +24,9 @@ export default function Platform() {
     setE(""); setM("");
     try { await api.delete(`/platform/centers/${c.id}`, { data: { confirm: typed.trim() } }); setM("تم حذف المركز."); load(); } catch (x) { setE(errorText(x)); }
   };
+  const [themes, setThemes] = useState<Th[]>([]);
+  useEffect(() => { api.get<Th[]>("/platform/themes").then((r) => setThemes(r.data)).catch(() => {}); }, []);
+  const pick = async (c: C, t: Th) => { setE(""); try { await api.put(`/platform/centers/${c.id}`, { theme_preset: t.id }); setM(`ثيم ${c.name_ar || c.name}: ${t.name_ar}.`); load(); } catch (x) { setE(errorText(x)); } };
   const toggle = async (c: C) => { await api.put(`/platform/centers/${c.id}`, { is_active: !c.is_active }); load(); };
   return (
     <div className="wrap"><div className="page-h"><h1>المنصة</h1><p className="muted">المراكز والمستخدمين. للسوبر أدمن فقط.</p></div>
@@ -32,6 +36,7 @@ export default function Platform() {
         <div className="pl-top"><h3>{c.name_ar || c.name}</h3><span className={`tag ${c.is_active ? "ok" : "danger"}`}>{c.is_active ? "شغال" : "متوقف"}</span></div>
         <a className="pl-url" dir="ltr" href={`/c/${c.slug}`} target="_blank" rel="noopener noreferrer">{url}</a>
         <div className="pl-stats"><span><b>{c.customers}</b> عميل</span><span><b>{c.bookings}</b> حجز</span><span><b>{c.services}</b> خدمة</span></div>
+        <div className="pl-theme"><span className="pl-tl"><I n="palette" />الثيم</span><div className="sw-row" role="radiogroup" aria-label="الثيم">{themes.map((t) => { const on = (c.theme?.preset || "teal") === t.id; return <button key={t.id} type="button" role="radio" aria-checked={on} className={`th-sw${on ? " on" : ""}`} title={t.name_ar} aria-label={t.name_ar} onClick={() => pick(c, t)} style={{ background: t.primary, boxShadow: `inset 0 0 0 5px ${t.bg}` }}>{on ? <I n="check" /> : null}</button>; })}</div><small className="muted">{themes.find((t) => t.id === (c.theme?.preset || "teal"))?.name_ar}</small></div>
         <div className="pl-act">
           <button className="btn sm" onClick={async () => { try { await navigator.clipboard.writeText(url); setM(`اتنسخ رابط ${c.name_ar || c.name}.`); } catch { setM(url); } }}><I n="link" />نسخ الرابط</button>
           <a className="btn sm sec" href={`/c/${c.slug}`} target="_blank" rel="noopener noreferrer"><I n="arrow-up-right-from-square" />فتح</a>

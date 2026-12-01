@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCenter } from "../lib/center";
 import { useAuth, homeFor } from "../lib/auth";
+import { setMode, useMode } from "../lib/brand";
 import { I } from "../lib/ui";
 import "../lib/bars.js";
 
@@ -44,6 +45,7 @@ function Header() {
         {user && user.role !== "customer" ? <NavLink to={link(homeFor(user))}>{user.role === "super_admin" ? "المنصة" : "الإدارة"}</NavLink> : null}
       </nav>
       <div className="acc">
+        <ModeButton />
         <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
         {user ? (<>
           <Link className="avatar" to={link("/profile")} aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
@@ -52,6 +54,12 @@ function Header() {
       </div>
     </div></header>
   );
+}
+
+/** Day / night switch, remembered on this device. Until it is used, the phone's own setting decides. */
+export function ModeButton() {
+  const [, now] = useMode();
+  return <button type="button" className="mode-btn" aria-label={now === "dark" ? "الوضع النهاري" : "الوضع الليلي"} title={now === "dark" ? "الوضع النهاري" : "الوضع الليلي"} onClick={() => setMode(now === "dark" ? "light" : "dark")}><I n={now === "dark" ? "sun" : "moon"} /></button>;
 }
 
 function TabBar() {

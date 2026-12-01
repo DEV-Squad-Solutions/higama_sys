@@ -86,11 +86,18 @@ class CenterController extends Controller
             'content.hero_image' => ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) $c->id . '/[A-Za-z0-9._-]+$#'],
         ]));
         unset($data['content']['hero_image_url']);   // computed, never stored
+        unset($data['theme']);                        // the look is chosen by the super admin only (platformUpdate)
         $c->update($data);
         return response()->json($c->fresh()->toPublic());
     }
 
     // ---- super admin: platform ---------------------------------------
+    /** GET /platform/themes: the presets the super admin can choose from. */
+    public function themes()
+    {
+        return response()->json(\App\Support\Themes::all());
+    }
+
     public function platformIndex()
     {
         $rows = Center::orderBy('id')->get()->map(function ($c) {
@@ -144,8 +151,16 @@ class CenterController extends Controller
             'name_ar' => ['nullable', 'string', 'max:255', new \App\Rules\UniqueCenterName($c->id)],
             'slug' => ['sometimes', 'string', 'max:60', new \App\Rules\CenterSlug($c->id)],
             'is_active' => 'sometimes|boolean',
+            'theme_preset' => ['sometimes', 'string', \Illuminate\Validation\Rule::in(\App\Support\Themes::ids())],
         ]);
-        $c->update($request->validate($rules));
+        $data = $request->validate($rules);
+        unset($data['theme']);
+        if (isset($data['theme_preset'])) {
+            $t = \App\Support\Themes::find($data['theme_preset']);
+            $data['theme'] = ['preset' => $t['id'], 'color' => $t['primary']];
+        }
+        unset($data['theme_preset']);
+        $c->update($data);
         return response()->json($c->fresh()->toPublic() + ['is_active' => $c->is_active]);
     }
 
