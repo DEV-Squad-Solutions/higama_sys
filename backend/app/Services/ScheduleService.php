@@ -9,6 +9,11 @@ use Carbon\Carbon;
 
 class ScheduleService
 {
+    public function __construct()
+    {
+        Booking::releaseExpiredPayments();
+    }
+
     /**
      * جميع المواعيد ليوم محدد
      */

@@ -37,6 +37,10 @@ Route::get('/centers/{slug}', [CenterController::class, 'show']);
 Route::get('/branches', [ContentController::class, 'branches']);
 Route::get('/works', [ContentController::class, 'works']);
 Route::get('/gallery', [ContentController::class, 'gallery']);
+Route::get('/payments/options', [\App\Http\Controllers\Api\PaymentController::class, 'options']);
+Route::post('/payments/kashier/webhook', [\App\Http\Controllers\Api\PaymentController::class, 'webhook'])->middleware('throttle:120,1');
+Route::post('/payments/stub/{booking}/{result}', [\App\Http\Controllers\Api\PaymentController::class, 'stub'])->withoutScopedBindings()->middleware('throttle:20,1');
+Route::get('/payments/stub/{booking}', [\App\Http\Controllers\Api\PaymentController::class, 'stubInfo']);
 Route::post('/bookings/guest', [BookingController::class, 'store'])->middleware('throttle:10,1');
 Route::get('/guest/bookings', [BookingController::class, 'guestBookings']);
 Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCancel']);
@@ -119,6 +123,8 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::middleware('can:admin')->group(function () {
+        Route::get('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'show']);
+        Route::put('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'update']);
         Route::get('/admin/center', [CenterController::class, 'mine']);
         Route::put('/admin/center', [CenterController::class, 'updateMine']);
         Route::get ('/admin/work-schedule',       [ScheduleController::class, 'getWorkSchedule']);

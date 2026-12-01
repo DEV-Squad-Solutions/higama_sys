@@ -81,6 +81,8 @@ $request->merge([
         'gender'             => 'required|in:male,female',
         'rehab_timing'       => 'nullable|in:before,after',
         'blood_thinner'      => 'required|boolean',
+        'payment_method'     => 'nullable|in:center,online',
+        'payment_channel'    => 'nullable|required_if:payment_method,online|in:card,wallet,instapay',
     ], [
         'therapy_session_id.required' => 'جلسة العلاج مطلوبة.',
         'therapy_session_id.exists'   => 'جلسة العلاج غير موجودة.',
@@ -105,7 +107,25 @@ $request->merge([
     ]);
 
 
+    \App\Models\Booking::releaseExpiredPayments();
     $session = \App\Models\TherapySession::findOrFail($data['therapy_session_id']);
+    $online = ($data['payment_method'] ?? 'center') === 'online';
+    $channel = $data['payment_channel'] ?? null;
+    unset($data['payment_method'], $data['payment_channel']);
+    $pay = null;
+    if ($online) {
+        $center = app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default();
+        $pay = \App\Models\CenterPaymentSetting::forCenter($center->id);
+        if (! in_array($channel, $pay->onlineChannels(), true)) {
+            return response()->json(['message' => 'طريقة الدفع دي مش متاحة في المركز ده.', 'error' => 'PAYMENT_METHOD_UNAVAILABLE'], 422);
+        }
+        if ((float) $session->price <= 0) {
+            return response()->json(['message' => 'الخدمة دي سعرها مش محدد، ادفع في المركز.', 'error' => 'NO_PRICE'], 422);
+        }
+    } elseif (! \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id)->pay_at_center
+        && \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id)->onlineChannels()) {
+        return response()->json(['message' => 'المركز ده بيقبل الدفع الأونلاين بس.', 'error' => 'ONLINE_ONLY'], 422);
+    }
     $duration = $session->duration_minutes;
 
     $start = Carbon::createFromFormat('H:i', $data['appointment_start']);
@@ -126,7 +146,7 @@ $request->merge([
     }
 
     $guestToken = $guest ? \Illuminate\Support\Str::random(40) : null;
-    $booking = DB::transaction(function () use ($data, $request, $user, $guestToken) {
+    $booking = DB::transaction(function () use ($data, $request, $user, $guestToken, $online, $channel, $session) {
         $exists = Booking::whereIn('status', ['pending', 'confirmed'])
             ->whereDate('appointment_date', $data['appointment_date'])
             ->where(function ($q) use ($data) {
@@ -148,8 +168,14 @@ $request->merge([
             'status'  => 'pending',
         ]);
         if ($guestToken) {
-            $b->forceFill(['guest_token_hash' => hash('sha256', $guestToken)])->save();
+            $b->forceFill(['guest_token_hash' => hash('sha256', $guestToken)]);
         }
+        $b->forceFill(['payment_method' => 'center', 'payment_status' => 'unpaid']);
+        if ($online) {
+            $b->forceFill(['payment_method' => 'online', 'payment_channel' => $channel, 'payment_status' => 'pending', 'payment_amount' => $session->price,
+                'payment_session' => \Illuminate\Support\Str::random(40), 'payment_expires_at' => now()->addMinutes(config('payments.hold_minutes'))]);
+        }
+        $b->save();
         return $b;
     });
 
@@ -157,8 +183,20 @@ $request->merge([
         return $booking;
     }
 
+    $extra = [];
+    if ($online) {
+        $front = rtrim(config('app.frontend_url'), '/') . ($center->slug ? '/c/' . rawurlencode($center->slug) : '');
+        try {
+            $extra['payment_url'] = app(\App\Services\KashierGateway::class)->createCheckout($booking, $pay, $channel, $front . '/bookings', $front);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Payment checkout failed: ' . $e->getMessage());
+            $booking->forceFill(['status' => 'cancelled', 'payment_status' => 'failed'])->save();
+            return response()->json(['message' => 'تعذر فتح صفحة الدفع. جرّب تاني أو ادفع في المركز.', 'error' => 'PAYMENT_UNAVAILABLE'], 502);
+        }
+    }
+
     return response()->json(
-        $booking->load('therapySession')->toArray() + ($guestToken ? ['guest_token' => $guestToken] : []),
+        $booking->load('therapySession')->toArray() + ($guestToken ? ['guest_token' => $guestToken] : []) + $extra,
         201
     );
 }

@@ -21,7 +21,7 @@ class Booking extends Model
         'blood_thinner',
         'guest_name', 'guest_phone',
     ];
-    protected $hidden = ['guest_token_hash'];
+    protected $hidden = ['guest_token_hash', 'payment_session', 'payment_txn'];
     public function feedback() { return $this->hasOne(BookingFeedback::class); }
 
     protected $casts = [
@@ -39,7 +39,15 @@ class Booking extends Model
             $b->booking_ref = 'CS-' . strtoupper(\Illuminate\Support\Str::random(6));
         });
     }
-public function slot()
+/** Online-payment bookings that were never paid give their slot back. */
+    public static function releaseExpiredPayments(): void
+    {
+        static::withoutGlobalScopes()->where('payment_status', 'pending')->where('status', 'pending')
+            ->where('payment_expires_at', '<', now())
+            ->update(['status' => 'cancelled', 'payment_status' => 'expired']);
+    }
+
+    public function slot()
     {
         return $this->belongsTo(Slot::class);
     }
