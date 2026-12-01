@@ -173,7 +173,7 @@ class ProjectionTest extends ApiTestCase
         $this->booking($this->makeUser());
         $date = now()->addDays(3)->toDateString();
         $res = $this->getJson('/api/slots?date=' . $date)->assertOk();
-        $this->assertSame([], array_values(array_diff($this->keysOf($res->json()), ['date', 'slots', 'available', 'booked', 'start_time', 'end_time', 'is_available'])));
+        $this->assertSame([], array_values(array_diff($this->keysOf($res->json()), ['date', 'slots', 'available', 'booked', 'start_time', 'end_time', 'is_available', 'audience'])));
     }
 
     public function test_reports_are_projected(): void

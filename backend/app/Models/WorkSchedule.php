@@ -8,7 +8,7 @@ class WorkSchedule extends Model
     use \App\Models\Concerns\BelongsToCenter;
     protected $fillable = [
         'day_of_week', 'start_time', 'end_time',
-        'slot_duration', 'is_active',
+        'slot_duration', 'is_active', 'audience',
     ];
 
     protected $casts = ['is_active' => 'boolean'];

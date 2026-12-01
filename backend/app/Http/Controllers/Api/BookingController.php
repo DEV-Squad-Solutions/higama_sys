@@ -137,6 +137,13 @@ $request->merge([
         && \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id)->onlineChannels()) {
         return response()->json(['message' => 'المركز ده بيقبل الدفع الأونلاين بس.', 'error' => 'ONLINE_ONLY'], 422);
     }
+    $audience = $this->scheduleService->audienceFor($data['appointment_date']);
+    if (! $this->scheduleService->allowsGender($data['appointment_date'], $data['gender'])) {
+        return response()->json([
+            'message' => $audience === 'men' ? 'اليوم ده للرجال فقط. اختر يوم تاني.' : 'اليوم ده للسيدات فقط. اختر يوم تاني.',
+            'error'   => 'DAY_NOT_FOR_GENDER', 'audience' => $audience,
+        ], 422);
+    }
     $duration = $session->duration_minutes;
 
     $start = Carbon::createFromFormat('H:i', $data['appointment_start']);

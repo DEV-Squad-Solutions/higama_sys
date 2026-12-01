@@ -53,6 +53,19 @@ class ScheduleService
         return $s < $e ? [$s, $e] : null;
     }
 
+    /** Who the weekday of this date is for: 'all', 'men' or 'women'. */
+    public function audienceFor(string $date): string
+    {
+        return WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->value('audience') ?: 'all';
+    }
+
+    /** Can a client of this gender ('male'|'female') book on this date? */
+    public function allowsGender(string $date, ?string $gender): bool
+    {
+        $a = $this->audienceFor($date);
+        return $a === 'all' || ($a === 'men' && $gender === 'male') || ($a === 'women' && $gender === 'female');
+    }
+
     private function activeSpecialists()
     {
         return \App\Models\Specialist::active()->orderBy('sort_order')->orderBy('id')->get(['id', 'name', 'hours']);
@@ -113,7 +126,7 @@ class ScheduleService
         if (! $win) {
             return [];
         }
-        $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $this->duration ?? $schedule->slot_duration, 'block_len' => $schedule->slot_duration];
+        $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $this->duration ?? $schedule->slot_duration, 'block_len' => $schedule->slot_duration, 'audience' => $schedule->audience ?? 'all'];
 
         $blocked = BlockedSlots::where('date', $date)->get();
         $bookings = $this->activeBookings()
@@ -147,9 +160,10 @@ class ScheduleService
         );
 
         return collect($slots)
-            ->map(function ($slot) use ($date, $blockedTimes, $bookings) {
+            ->map(function ($slot) use ($date, $blockedTimes, $bookings, $schedule) {
                 return [
                     'date' => $date,
+                    'audience' => $schedule->audience ?? 'all',
                     'start_time' => $slot['start'],
                     'end_time' => $slot['end'],
                     'is_available' => !$this->isPast($date, $slot['start']) && !$this->isOverlapping(
@@ -232,7 +246,7 @@ class ScheduleService
             if (! $win) {
                 continue;
             }
-            $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $this->duration ?? $schedule->slot_duration, 'block_len' => $schedule->slot_duration];
+            $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $this->duration ?? $schedule->slot_duration, 'block_len' => $schedule->slot_duration, 'audience' => $schedule->audience ?? 'all'];
 
             $slots = $this->buildSlotsForDate(
                 $date,
