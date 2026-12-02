@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, type Center, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
-import { I, money, clean, num, ar, BottomSheet } from "../lib/ui";
+import { I, money, clean, num, ar, BottomSheet, CAT } from "../lib/ui";
 import { Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
 import { own } from "./Public";
@@ -116,7 +116,7 @@ function Services() {
   const del = async (s: Service) => { if (!window.confirm(`حذف "${clean(s.name_ar)}"؟`)) return; try { await api.delete(`/sessions/${s.id}`); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   if (f) return (<div className="card"><Msg err={e} /><Fld id="s-n" label="اسم الخدمة" v={f.name_ar} set={(v) => setF({ ...f, name_ar: v })} /><Fld id="s-p" label="السعر (ج.م)" v={String(f.price)} set={(v) => setF({ ...f, price: v })} inputMode="numeric" dir="ltr" /><Fld id="s-dep" label="عربون الحجز لهذه الخدمة (ج.م، لو العربون لكل خدمة)" v={String(f.deposit_amount ?? "")} set={(v) => setF({ ...f, deposit_amount: v.replace(/[^\d]/g, "") })} inputMode="numeric" dir="ltr" />
-    <Fld id="s-d" label="المدة بالدقايق" v={String(f.duration_minutes)} set={(v) => setF({ ...f, duration_minutes: v })} inputMode="numeric" dir="ltr" /><Fld id="s-c" label="التصنيف (cupping / massage / recovery)" v={f.category || ""} set={(v) => setF({ ...f, category: v })} dir="ltr" />
+    <Fld id="s-d" label="المدة بالدقايق" v={String(f.duration_minutes)} set={(v) => setF({ ...f, duration_minutes: v })} inputMode="numeric" dir="ltr" /><div className="fld"><label htmlFor="s-c">التصنيف</label><select id="s-c" className="inp" value={f.category || ""} onChange={(x) => setF({ ...f, category: x.target.value })}><option value="">بدون تصنيف</option>{Object.entries(CAT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
     <div className="fld"><label htmlFor="s-t">الوصف</label><textarea id="s-t" className="inp" value={f.description || ""} onChange={(x) => setF({ ...f, description: x.target.value })} /></div>
     <div className="fld"><label htmlFor="s-i">صورة (اختياري)</label><input id="s-i" type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} /></div>
     <div className="row"><button className="btn" onClick={save}>حفظ</button><button className="btn ghost" onClick={() => setF(null)}>رجوع</button></div></div>);
