@@ -1437,3 +1437,10 @@ html.adx-lock,html.adx-lock body{overflow:hidden}
 .hdr .acc .btn.logout i,.hdr .acc .mode-btn i{font-size:16px;margin:0;width:auto}
 .hdr .acc .avatar{font-weight:700}
 @media(max-width:430px){.hdr .wrap.in{padding-inline:12px}.hdr .logo b{display:block!important;max-width:38vw}.hdr .logo small{max-width:38vw}}
+
+/* one login button at a time: on phones the bottom bar already has «دخول», so the header one is hidden
+   (it comes back on pages where the bottom bar is hidden, e.g. the booking flow) */
+@media(max-width:767px){
+  .hdr .acc .btn.login-btn{display:none!important}
+  .flow .hdr .acc .btn.login-btn,html.kb-open .hdr .acc .btn.login-btn{display:inline-flex!important}
+}
