@@ -110,13 +110,16 @@ function Bookings() {
     <div className="adx-sec"><h2>الحجوزات</h2><span className="tag mute">{num(d.total)} نتيجة</span></div>
     <div className="card flt">
       <div className="flt-top">
-        <input type="date" className="inp" value={date} onChange={(x) => setDate(x.target.value)} aria-label="فلتر باليوم" />
+        <div className="flt-date">
+          <input type="date" className="flt-date-inp" value={date} onChange={(x) => setDate(x.target.value)} aria-label="فلتر باليوم" />
+          <span className="flt-date-view" aria-hidden="true"><I n="calendar" />{date ? new Date(date + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" }) : "كل الأيام"}</span>
+        </div>
         <input className="inp" placeholder="بحث بالاسم أو الموبايل أو رقم الحجز" value={qLive} onChange={(x) => setQLive(x.target.value)} aria-label="بحث في الحجوزات" />
       </div>
-      <div className="chips" role="radiogroup" aria-label="فلتر اليوم">{[[today0, "النهارده"], ["", "كل الأيام"]].map(([v, l]) => <button key={l} type="button" className="cb" aria-pressed={date === v} onClick={() => setDate(v)}>{l}{v === today0 && date === v ? ` · ${new Date(v + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" })}` : ""}</button>)}</div>
-      <div className="chips" role="radiogroup" aria-label="فلتر بالحالة">{STATUS_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={st === v} onClick={() => setSt(v)}>{l}</button>)}</div>
-      <div className="chips" role="radiogroup" aria-label="فلتر بالدفع">{PAY_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={pay === v} onClick={() => setPay(v)}>{l}</button>)}</div>
-      {filtered ? <div className="flt-foot"><span className="muted" style={{ fontSize: 14 }}>{date === today0 ? "نهارده" : date ? date : "كل الأيام"}{q.trim() ? ` · بحث: ${q.trim()}` : ""}</span><button type="button" className="btn sm ghost" onClick={() => { setDate(""); setQLive(""); setQ(""); setSt(""); setPay(""); }}><I n="xmark" />مسح الفلاتر</button></div> : null}
+      <div className="flt-group"><span className="flt-lbl">اليوم</span><div className="chips" role="radiogroup" aria-label="فلتر اليوم">{[[today0, "النهارده"], ["", "كل الأيام"]].map(([v, l]) => <button key={l} type="button" className="cb" aria-pressed={date === v} onClick={() => setDate(v)}>{l}</button>)}</div></div>
+      <div className="flt-group"><span className="flt-lbl">الحالة</span><div className="chips" role="radiogroup" aria-label="فلتر بالحالة">{STATUS_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={st === v} onClick={() => setSt(v)}>{l}</button>)}</div></div>
+      <div className="flt-group"><span className="flt-lbl">الدفع</span><div className="chips" role="radiogroup" aria-label="فلتر بالدفع">{PAY_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={pay === v} onClick={() => setPay(v)}>{l}</button>)}</div></div>
+      {filtered ? <div className="flt-foot"><button type="button" className="btn sm ghost" onClick={() => { setDate(""); setQLive(""); setQ(""); setSt(""); setPay(""); }}><I n="xmark" />مسح الفلاتر</button></div> : null}
     </div>
     {!rows.length ? <div className="state"><span className="ic"><I n="calendar" /></span><h3>{filtered ? "مفيش نتايج للفلاتر دي" : "مفيش حجوزات لسه"}</h3></div> : rows.map((b) => (
     <article className="card bk tappable" key={b.id} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a")) return; setSel(b.id); }}><div className="h"><button type="button" className="bk-open" onClick={() => setSel(b.id)} aria-label={`تفاصيل حجز ${b.user?.name || b.guest_name}`}><h3>{b.user?.name || b.guest_name} <I n="chevron-left" /></h3></button>{b.payment_status === "paid" ? <span className="tag ok" title="مدفوع أونلاين"><I n="circle-check" /> {b.is_deposit ? "عربون مدفوع" : "مدفوع"}</span> : null}<span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
