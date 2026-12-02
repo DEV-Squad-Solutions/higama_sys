@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { I, clean, num } from "../lib/ui";
+import { I, clean, num, ar } from "../lib/ui";
 import { fmtDate, fmtTime } from "./Booking";
 import { Msg } from "./Admin";
 
@@ -48,7 +48,7 @@ export default function PlatformDoctor() {
     {slug && !rows && !err ? <div className="card sk" style={{ height: 120, marginTop: 12 }} /> : null}
     {rows && !rows.length ? <div className="state"><span className="ic"><I n="calendar" /></span><h3>مفيش حجوزات</h3></div> : null}
     {rows?.map((b) => <article className="card bk" key={b.id} style={{ marginTop: 12 }}><div className="h"><h3>{b.user?.name || b.guest_name}</h3><span className={"tag " + (TONE[b.status] || "mute")}>{ST[b.status] || b.status}</span></div>
-      <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · {fmtTime(b.appointment_start.slice(0, 5))}</span><span dir="ltr">{b.user?.phone || b.guest_phone}</span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr">{b.booking_ref}</span></div></article>)}
+      <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · <bdi>{fmtTime(b.appointment_start.slice(0, 5))}</bdi></span><span><bdi>{ar(b.user?.phone || b.guest_phone)}</bdi></span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr">{b.booking_ref}</span></div></article>)}
     {rows?.length ? <p className="muted" style={{ marginTop: 12 }}>{num(rows.length)} حجز (أول ٢٠)</p> : null}
   </div>);
 }
