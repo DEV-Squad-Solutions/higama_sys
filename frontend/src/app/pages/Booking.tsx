@@ -6,7 +6,7 @@ import { useCenter } from "../lib/center";
 import { I, money, num, clean } from "../lib/ui";
 import { SvcImg, useServices } from "./Public";
 
-interface Slot { start_time: string; end_time: string; is_available: boolean; specialist_id?: number | null; specialist_name?: string | null }
+interface Slot { audience?: "all" | "men" | "women"; start_time: string; end_time: string; is_available: boolean; specialist_id?: number | null; specialist_name?: string | null }
 const COMPLAINTS = ["آلام الظهر", "آلام الرقبة", "الصداع والشقيقة", "الإرهاق وضعف المناعة", "ضعف الدورة الدموية", "مشاكل النوم", "التوتر والقلق", "مشاكل الهضم"];
 const CONDITIONS = ["ضغط دم", "سكر", "أمراض قلب", "أنيميا", "لا يوجد"];
 const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -43,9 +43,14 @@ export default function Booking() {
   useEffect(() => { api.get("/payments/options").then((r) => { setPopts(r.data); setPay(r.data.pay_at_center ? "center" : r.data.online[0] || "center"); }).catch(() => {}); }, []);
   const s: Service | undefined = list?.find((x) => x.id === sid);
 
+  const loadSlots = () => api.post<Record<string, Slot[]>>("/slots/batch", { dates: days.map(iso), ...(sid ? { therapy_session_id: sid } : {}) }).then((r) => setSlots(r.data)).catch(() => setSlots({}));
+  // Slots are re-read whenever the service changes, step 2 is opened, or the page comes back to the foreground, so a stale list can't offer a taken time.
+  useEffect(() => { loadSlots(); }, [days, sid, step]);
   useEffect(() => {
-    api.post<Record<string, Slot[]>>("/slots/batch", { dates: days.map(iso) }).then((r) => setSlots(r.data)).catch(() => setSlots({}));
-  }, [days]);
+    const back = () => { if (document.visibilityState === "visible") loadSlots(); };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [days, sid]);
   const dayData = (d: string) => (slots[d] as unknown as Slot[] | undefined) ?? (slots as unknown as { slots?: Record<string, Slot[]> }).slots?.[d];
   const toggle = (arr: string[], set: (a: string[]) => void, v: string) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
@@ -56,6 +61,7 @@ export default function Booking() {
       if (f.phone.replace(/\D/g, "").length < 8) e.phone = "اكتب رقم موبايل صحيح.";
     }
     if (!f.gender) e.gender = "اختر الجنس.";
+    else if (blocked(date)) e.gender = aud(date) === "men" ? "اليوم ده للرجال فقط. ارجع وغيّر اليوم أو الجنس." : "اليوم ده للسيدات فقط. ارجع وغيّر اليوم أو الجنس.";
     setErrs(e);
     if (Object.keys(e).length || !s || !time) return;
     setBusy(true);
@@ -71,7 +77,12 @@ export default function Booking() {
       if (r.data.guest_token && !onBehalf) saveGuestToken(r.data.guest_token);
       if (r.data.payment_url) { window.location.href = r.data.payment_url; return; }
       nav(link("/book/done"), { state: { b: r.data, s }, replace: true });
-    } catch (x) { setErrs({ form: errorText(x) }); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    } catch (x) {
+      const taken = (x as { response?: { data?: { error?: string } } })?.response?.data?.error === "TIME_SLOT_NOT_AVAILABLE";
+      setErrs({ form: taken ? "الموعد ده اتحجز من شوية. اختر وقت تاني من المتاح." : errorText(x) });
+      if (taken) { setTime(null); setStep(2); loadSlots(); }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
     finally { setBusy(false); }
   };
 
@@ -86,20 +97,28 @@ export default function Booking() {
         </div></div>
     );
   }
-  const today = dayData(date) || [];
+  // Days can be set for men only or women only. The client says who the session is for first; the other days are greyed out.
+  const aud = (d: string) => dayData(d)?.[0]?.audience || "all";
+  const hasSplit = days.some((d) => aud(iso(d)) !== "all");
+  const g = f.gender === "m" ? "men" : f.gender === "f" ? "women" : "";
+  const blocked = (d: string) => !!g && aud(d) !== "all" && aud(d) !== g;
+  const today = blocked(date) ? [] : dayData(date) || [];
   const ok = !!time;
   const chosen = today.find((x) => x.start_time === time);
   if (step === 2) {
     return (
-      <div className="narrow"><Steps n={2} /><button className="back" onClick={() => setStep(1)}><I n="arrow-right" /> تغيير الخدمة</button>
+      <div className="narrow"><Steps n={2} />{errs.form ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{errs.form}</span></div> : null}<button className="back" onClick={() => setStep(1)}><I n="arrow-right" /> تغيير الخدمة</button>
         <h1 className="bh">اختر الموعد</h1><p className="muted">{clean(s.name_ar)} · {num(s.duration_minutes)} دقيقة</p>
+        {hasSplit ? <div className="fld who-for"><span className="flbl">الجلسة لـ</span>
+          <div className="seg" role="radiogroup">{[["m", "رجال"], ["f", "سيدات"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.gender === v} onClick={() => { setF({ ...f, gender: v }); setTime(null); const bad = (k: string) => aud(k) !== "all" && aud(k) !== (v === "m" ? "men" : "women"); if (bad(date)) { const ok = days.map(iso).find((k) => !bad(k) && (dayData(k) || []).some((x) => x.is_available)); if (ok) setDate(ok); } }}>{l}</button>)}</div>
+          <p className="muted" style={{ fontSize: 13, margin: "6px 0 0" }}>المركز بيخصص بعض الأيام للرجال وبعضها للسيدات.</p></div> : null}
         <div className="days" role="group" aria-label="اختر اليوم">
-          {days.map((d) => { const k = iso(d); const n = (dayData(k) || []).filter((x) => x.is_available).length;
-            return <button key={k} className="day" aria-pressed={date === k} disabled={dayData(k) && !n} onClick={() => { setDate(k); setTime(null); }}><small>{DAY[d.getDay()]}</small><b>{num(d.getDate())}</b>{dayData(k) && !n ? <span className="st">مكتمل</span> : null}</button>; })}
+          {days.map((d) => { const k = iso(d); const n = (dayData(k) || []).filter((x) => x.is_available).length; const a = aud(k); const bl = blocked(k);
+            return <button key={k} className="day" aria-pressed={date === k} disabled={bl || (dayData(k) && !n)} onClick={() => { setDate(k); setTime(null); }}><small>{DAY[d.getDay()]}</small><b>{num(d.getDate())}</b>{bl ? <span className="st">{a === "men" ? "رجال" : "سيدات"}</span> : dayData(k) && !n ? <span className="st">مكتمل</span> : a !== "all" && dayData(k) ? <span className="st aud-tag">{a === "men" ? "رجال" : "سيدات"}</span> : null}</button>; })}
         </div>
-        {!dayData(date) ? <div className="card sk" style={{ height: 140 }} /> : !today.length
+        {!dayData(date) ? <div className="card sk" style={{ height: 140 }} /> : blocked(date) ? <div className="state"><h3>اليوم ده {aud(date) === "men" ? "للرجال" : "للسيدات"} فقط</h3><p className="muted">اختر يوم تاني.</p></div> : !today.length
           ? <div className="state"><h3>لا مواعيد في اليوم ده</h3><p className="muted">جرّب يوم تاني.</p></div>
-          : <div className="slots">{today.map((x) => <button key={x.start_time} className="slot" disabled={!x.is_available} aria-pressed={time === x.start_time} onClick={() => setTime(x.start_time)}>{fmtTime(x.start_time)}{x.specialist_name ? <small className="who">{x.specialist_name}</small> : null}</button>)}</div>}
+          : <div className="slots">{today.map((x) => <button key={x.start_time} className="slot" disabled={!x.is_available} aria-pressed={time === x.start_time} onClick={() => { setTime(x.start_time); if (!f.gender && aud(date) !== "all") setF({ ...f, gender: aud(date) === "men" ? "m" : "f" }); }}>{fmtTime(x.start_time)}{x.specialist_name ? <small className="who">{x.specialist_name}</small> : null}</button>)}</div>}
         <div style={{ height: 100 }} />
         <div className="sticky-act"><div className="in"><div className="sum">{ok ? <><b>{fmtDate(date)} · {fmtTime(time!)}</b><span className="muted">{clean(s.name_ar)}</span></> : <span className="muted">اختر وقتاً متاحاً للمتابعة</span>}</div>
           <button className="btn" disabled={!ok} onClick={() => setStep(3)}>التالي <I n="arrow-left" /></button></div></div></div>

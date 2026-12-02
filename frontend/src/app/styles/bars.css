@@ -84,3 +84,18 @@ html.nav-pin .adm-side,html.nav-pin .adm-main{transition:padding .3s var(--bar-e
   .scroll-prog{display:none}
 }
 #shell>*:not(.tabbar):not(.bar){animation-fill-mode:backwards!important}
+
+/* Mobile tab bar: one slim fixed row, same on every browser (iOS Safari dynamic toolbar safe).
+   Solid background, no backdrop-filter or transforms on the bar itself, flex instead of grid. */
+.tabbar{position:fixed;left:0;right:0;top:auto;bottom:0;inset-inline:0;height:auto;max-height:calc(72px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-around;gap:0;
+  padding:4px 6px calc(4px + env(safe-area-inset-bottom));box-sizing:border-box;overflow:visible;
+  background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;will-change:auto;
+  border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(15,23,42,.06);z-index:var(--z-tabbar,50)}
+.tabbar.hide{transform:none}
+.tabbar a{flex:1 1 0;min-width:0;min-height:48px;height:48px;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;line-height:1.2}
+.tabbar a.cta{flex:1.2 1 0}
+.tabbar a.cta span.pill{width:auto;min-width:76px;height:48px;min-height:48px;padding:0 14px;margin-top:-12px;animation:none;border-radius:16px}
+.tabbar a:not(.cta)::before{display:none}
+@media(min-width:768px){.tabbar{display:none}}
+@media(max-width:767px){body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.is-admin body{padding-bottom:0}}

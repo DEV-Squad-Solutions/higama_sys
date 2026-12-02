@@ -164,6 +164,9 @@ class StagingSeeder extends Seeder
     private function people(Center $center): array
     {
         $admin = $this->demoUser($center, 'admin@staging.test', 'أدمن تجريبي', 'admin', '01000000000', 'STAGING_ADMIN_PASSWORD');
+        if (env('STAGING_SUPER_PASSWORD')) {   // optional: only the screenshot job / a local demo sets this
+            $this->demoUser($center, 'super@staging.test', 'سوبر أدمن', 'super_admin', '01000000008', 'STAGING_SUPER_PASSWORD');
+        }
         $doctor = $this->demoUser($center, 'doctor@staging.test', 'د. أحمد الشرقاوي', 'specialist', '01000000009', 'STAGING_SPECIALIST_PASSWORD');
 
         $customers = [
@@ -195,7 +198,7 @@ class StagingSeeder extends Seeder
         }
 
         $user = new User(['name' => $name, 'email' => $email, 'phone' => $phone, 'password' => $password]);
-        $user->forceFill(['role' => $role, 'center_id' => $center->id])->save();
+        $user->forceFill(['role' => $role, 'center_id' => $role === 'super_admin' ? null : $center->id])->save();
 
         return $user;
     }

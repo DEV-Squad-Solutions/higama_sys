@@ -6,7 +6,7 @@ use Laravel\Sanctum\Sanctum;
 
 class ProjectionTest extends ApiTestCase
 {
-    private const SELF = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'perms', 'created_at', 'updated_at', 'bio', 'avatar_url', 'email_verified'];
+    private const SELF = ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'center_id', 'perms', 'created_at', 'updated_at', 'bio', 'avatar_url', 'email_verified', 'is_specialist'];
 
     private function assertOnlyKeys(array $obj, array $allowed, string $where): void
     {
@@ -16,7 +16,7 @@ class ProjectionTest extends ApiTestCase
 
     public function test_register_login_me_and_profile_update_return_self_projection(): void
     {
-        $res = $this->postJson('/api/auth/register', [
+        $res = $this->signupConfirmed([
             'name' => 'New User', 'email' => 'new@example.test', 'password' => 'Password123!',
             'password_confirmation' => 'Password123!', 'age' => 30, 'weight' => 70,
         ])->assertOk();
@@ -31,6 +31,55 @@ class ProjectionTest extends ApiTestCase
         $this->assertOnlyKeys($this->getJson('/api/user')->assertOk()->json(), self::SELF, 'GET /user');
         $res = $this->putJson('/api/me', ['name' => 'Renamed'])->assertOk();
         $this->assertOnlyKeys($res->json('user'), self::SELF, 'PUT /me');
+    }
+
+    public function test_login_tolerates_email_case_and_a_trailing_space_in_the_password(): void
+    {
+        $this->signupConfirmed(['name' => 'Case Test', 'email' => 'case@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!']);
+        $this->postJson('/api/auth/login', ['email' => 'CASE@Example.com', 'password' => 'Password123! '])->assertOk();
+        $this->postJson('/api/auth/login', ['email' => 'case@example.com', 'password' => 'Wrong123!'])->assertStatus(401);
+    }
+
+    public function test_change_password_needs_current_one_enforces_strength_and_signs_out_other_sessions(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->signupConfirmed(['name' => 'Pw Test', 'email' => 'pw@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!']);
+        $a = $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->json('token');
+        $b = $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->json('token');
+        $call = function (string $tok, array $body) {
+            $this->app['auth']->forgetGuards();
+            return $this->withHeader('Authorization', 'Bearer ' . $tok)->postJson('/api/me/password', $body);
+        };
+        $call($a, ['current_password' => 'nope', 'password' => 'NewPassw0rd9', 'password_confirmation' => 'NewPassw0rd9'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'short1', 'password_confirmation' => 'short1'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'onlyletterspw', 'password_confirmation' => 'onlyletterspw'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'Password123!', 'password_confirmation' => 'Password123!'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'NewPassw0rd9', 'password_confirmation' => 'Other1234567'])->assertStatus(422);
+        $call($a, ['current_password' => 'Password123!', 'password' => 'NewPassw0rd9', 'password_confirmation' => 'NewPassw0rd9'])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer ' . $b)->getJson('/api/me')->assertStatus(401);
+        $this->app['auth']->forgetGuards();
+        $this->withHeader('Authorization', 'Bearer ' . $a)->getJson('/api/me')->assertOk();
+        $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->assertStatus(401);
+        $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'NewPassw0rd9'])->assertOk();
+    }
+
+    public function test_deactivated_specialist_cannot_sign_in_or_be_booked_and_can_return(): void
+    {
+        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $admin = $this->makeUser('admin');
+        $sp = \App\Models\Specialist::create(['name' => 'Dr X', 'hours' => array_fill_keys(range(0, 6), ['start' => '10:00', 'end' => '18:00'])]);
+        $u = $this->makeUser('specialist', ['email' => 'drx@example.com', 'password' => 'Password123!']);
+        $sp->forceFill(['user_id' => $u->id])->save();
+        $tok = $this->postJson('/api/auth/login', ['email' => 'drx@example.com', 'password' => 'Password123!'])->assertOk()->json('token');
+        Sanctum::actingAs($admin);
+        $this->putJson('/api/admin/specialists/' . $sp->id, ['is_active' => false])->assertOk();
+        $this->assertSame(0, $u->tokens()->count());
+        $this->postJson('/api/auth/login', ['email' => 'drx@example.com', 'password' => 'Password123!'])->assertStatus(403);
+        $this->assertNotContains($sp->id, collect($this->getJson('/api/specialists')->json())->pluck('id')->all());
+        $this->putJson('/api/admin/specialists/' . $sp->id, ['is_active' => true])->assertOk();
+        $this->postJson('/api/auth/login', ['email' => 'drx@example.com', 'password' => 'Password123!'])->assertOk();
+        $this->assertDatabaseHas('specialists', ['id' => $sp->id, 'name' => 'Dr X']);
     }
 
     public function test_every_role_can_set_a_profile_photo_and_bio(): void
@@ -124,7 +173,7 @@ class ProjectionTest extends ApiTestCase
         $this->booking($this->makeUser());
         $date = now()->addDays(3)->toDateString();
         $res = $this->getJson('/api/slots?date=' . $date)->assertOk();
-        $this->assertSame([], array_values(array_diff($this->keysOf($res->json()), ['date', 'slots', 'available', 'booked', 'start_time', 'end_time', 'is_available'])));
+        $this->assertSame([], array_values(array_diff($this->keysOf($res->json()), ['date', 'slots', 'available', 'booked', 'start_time', 'end_time', 'is_available', 'audience'])));
     }
 
     public function test_reports_are_projected(): void

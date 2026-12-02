@@ -36,16 +36,33 @@ class LoginController extends Controller
 
         $users = User::withoutGlobalScopes()
             ->where(function ($q) use ($id, $phone) {
-                $q->where('email', $id);
+                $q->whereRaw('lower(email) = ?', [mb_strtolower($id)]);
                 if ($phone) $q->orWhere('phone', $phone);
             })
             ->where(fn ($q) => $q->where('center_id', $center->id)->orWhere('role', 'super_admin'))
             ->get();
 
-        $user = $users->first(fn ($u) => Hash::check($data['password'], $u->password));
+        $user = $users->first(fn ($u) => Hash::check($data['password'], $u->password))
+            // Pasted passwords often carry a stray space or newline at the end.
+            ?? $users->first(fn ($u) => trim($data['password']) !== $data['password'] && Hash::check(trim($data['password']), $u->password));
         if (! $user) {
             RateLimiter::hit($lockKey, 900);
             return response()->json(['message' => 'Invalid credentials'], 401);
+        }
+
+        // A deactivated specialist cannot sign in (data is kept; the admin can re-activate).
+        if ($user->role === 'specialist' && \App\Models\Specialist::withoutGlobalScopes()->where('user_id', $user->id)->where('is_active', false)->exists()) {
+            return response()->json(['message' => 'الحساب ده موقوف. كلّم أدمن المركز.'], 403);
+        }
+
+        // A client who signed up with an email must confirm it first (the right password proves it is their account, so a fresh code is sent).
+        if ($user->verification_required && ! $user->email_verified_at) {
+            RateLimiter::clear($lockKey);
+            $sent = \App\Support\EmailOtp::issue($user);
+            return response()->json([
+                'message' => 'لازم تأكد إيميلك الأول. بعتنالك كود من 6 أرقام.', 'error' => 'EMAIL_NOT_VERIFIED',
+                'email' => $user->email, 'email_masked' => \App\Support\EmailOtp::mask($user->email), 'code_sent' => $sent['sent'], 'wait' => $sent['wait'] ?: \App\Support\EmailOtp::COOLDOWN,
+            ], 403);
         }
 
         RateLimiter::clear($lockKey);

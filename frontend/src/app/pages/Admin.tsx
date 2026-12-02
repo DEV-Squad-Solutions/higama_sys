@@ -101,9 +101,9 @@ function Schedule() {
 
 function CenterForm() {
   const { d, err } = useLoad<Center>("/admin/center");
-  const [f, setF] = useState<Record<string, string>>({}); const [m, setM] = useState(""); const [e, setE] = useState(""); const [color, setColor] = useState("#0B7A83"); const [hero, setHero] = useState<string | null>(null); const [heroUrl, setHeroUrl] = useState<string | null>(null);
-  useEffect(() => { if (d) { setHero((d.content?.hero_image as string) || null); setHeroUrl((d.content?.hero_image_url as string) || null); setF({ name: d.name || "", name_ar: d.name_ar || "", tagline: d.tagline || "", description: d.description || "", phone: d.phone || "", whatsapp: d.whatsapp || "", email: d.email || "", address: d.address || "", city: d.city || "", map_url: d.map_url || "" }); setColor(d.theme?.color || "#0B7A83"); } }, [d]);
-  const save = async () => { setE(""); setM(""); try { const b: Record<string, unknown> = {}; Object.entries(f).forEach(([k, v]) => { b[k] = v === "" && k !== "name" ? null : v; }); b.theme = { ...(d?.theme || {}), color }; b.content = { ...(d?.content || {}), hero_image: hero }; await api.put("/admin/center", b); setM("تم الحفظ."); } catch (x) { setE(errorText(x)); } };
+  const [f, setF] = useState<Record<string, string>>({}); const [m, setM] = useState(""); const [e, setE] = useState(""); const [hero, setHero] = useState<string | null>(null); const [heroUrl, setHeroUrl] = useState<string | null>(null);
+  useEffect(() => { if (d) { setHero((d.content?.hero_image as string) || null); setHeroUrl((d.content?.hero_image_url as string) || null); setF({ name: d.name || "", name_ar: d.name_ar || "", tagline: d.tagline || "", description: d.description || "", phone: d.phone || "", whatsapp: d.whatsapp || "", email: d.email || "", address: d.address || "", city: d.city || "", map_url: d.map_url || "" }); } }, [d]);
+  const save = async () => { setE(""); setM(""); try { const b: Record<string, unknown> = {}; Object.entries(f).forEach(([k, v]) => { b[k] = v === "" && k !== "name" ? null : v; }); b.content = { ...(d?.content || {}), hero_image: hero }; await api.put("/admin/center", b); setM("تم الحفظ."); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   const t = (k: string, label: string, x: object = {}) => <Fld key={k} id={`c-${k}`} label={label} v={f[k] || ""} set={(v) => setF({ ...f, [k]: v })} {...x} />;
   return (<div className="card"><Msg ok={m} err={e} />{t("name", "اسم المركز (EN)", { dir: "ltr" })}{t("name_ar", "اسم المركز (عربي)")}{t("tagline", "شعار قصير")}
@@ -113,7 +113,7 @@ function CenterForm() {
       {own(heroUrl) ? <span className="hero-prev"><img src={own(heroUrl)!} alt="" /></span> : <p className="muted" style={{ fontSize: 14 }}>مفيش صورة. بتظهر الصورة الافتراضية.</p>}
       <input type="file" accept="image/*" aria-label="صورة الصفحة الرئيسية" onChange={async (x) => { const fl = x.target.files?.[0]; if (!fl) return; setE(""); try { const r = await api.post<{ path: string; url: string }>("/admin/upload", (() => { const fd = new FormData(); fd.append("file", fl); return fd; })()); setHero(r.data.path); setHeroUrl(r.data.url); setM("اضغط حفظ عشان الصورة تظهر."); } catch (er) { setE(errorText(er)); } }} />
       {hero ? <button type="button" className="btn sm ghost" onClick={() => { setHero(null); setHeroUrl(null); setM("اضغط حفظ."); }}><I n="trash" />إزالة الصورة</button> : null}</div>
-    <div className="fld"><label htmlFor="c-col">لون المركز</label><input id="c-col" type="color" value={color} onChange={(x) => setColor(x.target.value)} /></div>
+    <p className="muted" style={{ marginTop: 14 }}>شكل المركز (الثيم) بيحدده مسؤول المنصة.</p>
     <button className="btn" onClick={save}>حفظ</button></div>);
 }
 

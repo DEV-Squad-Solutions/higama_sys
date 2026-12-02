@@ -64,6 +64,7 @@ class ScheduleController extends Controller
         ],
         'schedules.*.slot_duration' => 'required|integer|min:15|max:480',
         'schedules.*.is_active'     => 'required|boolean',
+        'schedules.*.audience'      => 'sometimes|in:all,men,women',
     ]);
 
     foreach ($data['schedules'] as $row) {
@@ -86,7 +87,7 @@ class ScheduleController extends Controller
 
         WorkSchedule::updateOrCreate(
             ['day_of_week' => $row['day_of_week']],
-            $row
+            collect($row)->only(['day_of_week', 'start_time', 'end_time', 'slot_duration', 'is_active', 'audience'])->all()
         );
     }
 

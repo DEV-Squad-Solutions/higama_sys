@@ -57,6 +57,10 @@ class SpecialistController extends Controller
     public function update(Request $r, Specialist $specialist)
     {
         $specialist->update($this->cleanHours($r->validate($this->rules(false))));
+        // A deactivated specialist is signed out everywhere; the login is blocked until re-activated.
+        if ($specialist->user_id && ! $specialist->is_active) {
+            \App\Models\User::withoutGlobalScopes()->where('role', 'specialist')->find($specialist->user_id)?->tokens()->delete();
+        }
         return response()->json($specialist);
     }
 
@@ -76,7 +80,7 @@ class SpecialistController extends Controller
         $existing = $specialist->user_id ? \App\Models\User::find($specialist->user_id) : null;
         $d = $r->validate([
             'email' => ['nullable', 'required_without:phone', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->where('center_id', $cid)->ignore($existing?->id)],
-            'phone' => ['nullable', 'required_without:email', 'string', 'max:20', \Illuminate\Validation\Rule::unique('users', 'phone')->where('center_id', $cid)->ignore($existing?->id)],
+            'phone' => ['nullable', 'required_without:email', 'string', 'max:20', new \App\Rules\EgyptianPhone(), \Illuminate\Validation\Rule::unique('users', 'phone')->where('center_id', $cid)->ignore($existing?->id)],
             'password' => ['required', 'string', 'max:128', \Illuminate\Validation\Rules\Password::min(8)->mixedCase()->numbers()],
         ]);
         if ($existing) {

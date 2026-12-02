@@ -35,7 +35,7 @@ class CenterController extends Controller
 
     // ---- center admin: own profile -----------------------------------
     private const PROFILE = [
-        'name' => 'sometimes|string|min:2|max:255',
+        'name' => 'sometimes|string|min:2|max:255',   // uniqueness added in updateMine/platformUpdate
         'name_ar' => 'nullable|string|max:255',
         'tagline' => 'nullable|string|max:255',
         'description' => 'nullable|string|max:5000',
@@ -65,16 +65,39 @@ class CenterController extends Controller
     {
         $c = app(\App\Support\CurrentCenter::class)->get();
         abort_if(! $c, 400, 'Pick a center with the X-Center header.');
-        $data = $request->validate(self::PROFILE + [
+        $data = $request->validate(array_merge(self::PROFILE, [
+            'name' => ['sometimes', 'string', 'min:2', 'max:255', new \App\Rules\UniqueCenterName($c->id)],
+            'name_ar' => ['nullable', 'string', 'max:255', new \App\Rules\UniqueCenterName($c->id)],
             // the home page photo must be a file uploaded to this center's own folder
+            // client instructions: sections > groups > items, plain text only
+            'content.instructions' => ['nullable', 'array'],
+            'content.instructions.sections' => ['nullable', 'array', 'max:12'],
+            'content.instructions.sections.*.title' => ['required', 'string', 'max:120'],
+            'content.instructions.sections.*.subtitle' => ['nullable', 'string', 'max:200'],
+            'content.instructions.sections.*.match' => ['nullable', 'string', 'max:60'],
+            'content.instructions.sections.*.groups' => ['nullable', 'array', 'max:8'],
+            'content.instructions.sections.*.groups.*.title' => ['nullable', 'string', 'max:120'],
+            'content.instructions.sections.*.groups.*.items' => ['nullable', 'array', 'max:30'],
+            'content.instructions.sections.*.groups.*.items.*.text' => ['required', 'string', 'max:700'],
+            'content.instructions.sections.*.groups.*.items.*.notes' => ['nullable', 'array', 'max:6'],
+            'content.instructions.sections.*.groups.*.items.*.notes.*' => ['string', 'max:500'],
+            'content.instructions.notice' => ['nullable', 'string', 'max:500'],
+            'content.instructions.footer' => ['nullable', 'string', 'max:600'],
             'content.hero_image' => ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) $c->id . '/[A-Za-z0-9._-]+$#'],
-        ]);
+        ]));
         unset($data['content']['hero_image_url']);   // computed, never stored
+        unset($data['theme']);                        // the look is chosen by the super admin only (platformUpdate)
         $c->update($data);
         return response()->json($c->fresh()->toPublic());
     }
 
     // ---- super admin: platform ---------------------------------------
+    /** GET /platform/themes: the presets the super admin can choose from. */
+    public function themes()
+    {
+        return response()->json(\App\Support\Themes::all());
+    }
+
     public function platformIndex()
     {
         $rows = Center::orderBy('id')->get()->map(function ($c) {
@@ -91,13 +114,14 @@ class CenterController extends Controller
 
     public function platformStore(Request $request)
     {
+        $request->merge(['slug' => $request->filled('slug') ? mb_strtolower(trim($request->input('slug'))) : null, 'admin_phone' => \App\Support\Phone::normalize($request->input('admin_phone'))]);
         $data = $request->validate([
-            'name' => 'required|string|min:2|max:255',
-            'name_ar' => 'nullable|string|max:255',
-            'slug' => 'nullable|string|max:60|regex:/^[\p{L}\p{N}-]+$/u|unique:centers,slug',
+            'name' => ['required', 'string', 'min:2', 'max:255', new \App\Rules\UniqueCenterName()],
+            'name_ar' => ['nullable', 'string', 'max:255', new \App\Rules\UniqueCenterName()],
+            'slug' => ['nullable', 'string', 'max:60', new \App\Rules\CenterSlug()],
             'admin_name' => 'required|string|min:2|max:255',
             'admin_email' => 'nullable|required_without:admin_phone|email|max:255',
-            'admin_phone' => 'nullable|required_without:admin_email|string|max:20',
+            'admin_phone' => ['nullable', 'required_without:admin_email', 'string', 'max:20', new \App\Rules\EgyptianPhone()],
             'admin_password' => ['required', 'string', 'max:128', Password::min(8)->mixedCase()->numbers()],
         ]);
 
@@ -121,11 +145,22 @@ class CenterController extends Controller
     public function platformUpdate(Request $request, int $id)
     {
         $c = Center::findOrFail($id);
-        $rules = self::PROFILE + [
-            'slug' => ['sometimes', 'string', 'max:60', 'regex:/^[\p{L}\p{N}-]+$/u', \Illuminate\Validation\Rule::unique('centers', 'slug')->ignore($c->id)],
+        if ($request->filled('slug')) $request->merge(['slug' => mb_strtolower(trim($request->input('slug')))]);
+        $rules = array_merge(self::PROFILE, [
+            'name' => ['sometimes', 'string', 'min:2', 'max:255', new \App\Rules\UniqueCenterName($c->id)],
+            'name_ar' => ['nullable', 'string', 'max:255', new \App\Rules\UniqueCenterName($c->id)],
+            'slug' => ['sometimes', 'string', 'max:60', new \App\Rules\CenterSlug($c->id)],
             'is_active' => 'sometimes|boolean',
-        ];
-        $c->update($request->validate($rules));
+            'theme_preset' => ['sometimes', 'string', \Illuminate\Validation\Rule::in(\App\Support\Themes::ids())],
+        ]);
+        $data = $request->validate($rules);
+        unset($data['theme']);
+        if (isset($data['theme_preset'])) {
+            $t = \App\Support\Themes::find($data['theme_preset']);
+            $data['theme'] = ['preset' => $t['id'], 'color' => $t['primary']];
+        }
+        unset($data['theme_preset']);
+        $c->update($data);
         return response()->json($c->fresh()->toPublic() + ['is_active' => $c->is_active]);
     }
 

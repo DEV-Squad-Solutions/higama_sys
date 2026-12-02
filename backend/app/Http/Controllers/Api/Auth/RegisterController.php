@@ -15,9 +15,9 @@ class RegisterController extends Controller
         $request->merge(['phone' => \App\Support\Phone::normalize($request->input('phone'))]);
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => ['nullable', 'required_without:phone', 'email', 'max:255',
+            'email' => ['required', 'email', 'max:255',
                 \Illuminate\Validation\Rule::unique('users', 'email')->where('center_id', $center->id)],
-            'phone' => ['nullable', 'required_without:email', 'string', 'max:20',
+            'phone' => ['nullable', 'string', 'max:20', new \App\Rules\EgyptianPhone(),
                 \Illuminate\Validation\Rule::unique('users', 'phone')->where('center_id', $center->id)],
             'password' => 'required|string|min:8|max:128|confirmed',
             'age' => 'nullable|integer|min:1|max:120',
@@ -32,16 +32,18 @@ class RegisterController extends Controller
             'age' => $request->age,
             'weight' => $request->weight,
         ]);
-        $user->forceFill(['role' => 'customer'])->save(); // role is never taken from input
+        // The account stays closed until the client enters the 6-digit code sent to this email: no token yet.
+        $user->forceFill(['role' => 'customer', 'verification_required' => true])->save(); // role is never taken from input
 
-        $mailSent = EmailVerificationController::send($user);
-
-        $token = $user->createToken('auth-token')->plainTextToken;
+        $sent = \App\Support\EmailOtp::issue($user);
 
         return response()->json([
-            'user' => $user->fresh()->toSelf(),
-            'token' => $token,
-            'verification_sent' => $mailSent,
-        ]);
+            'needs_verification' => true,
+            'email' => $user->email,
+            'email_masked' => \App\Support\EmailOtp::mask($user->email),
+            'code_sent' => $sent['sent'],
+            'wait' => \App\Support\EmailOtp::COOLDOWN,
+            'expires_in' => \App\Support\EmailOtp::TTL_MIN * 60,
+        ], 201);
     }
 }

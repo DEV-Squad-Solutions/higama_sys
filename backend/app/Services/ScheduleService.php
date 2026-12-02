@@ -12,6 +12,9 @@ class ScheduleService
     /** When set, only this specialist's bookings (and bookings with no specialist) block a slot. */
     private ?int $specialist = null;
 
+    /** The booked service's length in minutes. When set it replaces the weekly slot length: slots are this long and block this much of the doctor's time. */
+    private ?int $duration = null;
+
     public function __construct()
     {
         Booking::releaseExpiredPayments();
@@ -24,19 +27,43 @@ class ScheduleService
         return $c;
     }
 
+    public function forDuration(?int $minutes): static
+    {
+        $c = clone $this;
+        $c->duration = $minutes && $minutes > 0 ? $minutes : null;
+        return $c;
+    }
+
     /** The specialist's window for a weekday inside the center window. A specialist with no working hours set is not bookable. */
-    private function window(int $dow, string $start, string $end): ?array
+    private function window(int $dow, string $start, string $end, ?string $date = null): ?array
     {
         if (! $this->specialist) {
             return [$start, $end];
         }
-        $h = (\App\Models\Specialist::find($this->specialist)?->hours ?? [])[(string) $dow] ?? null;
+        $sp = \App\Models\Specialist::find($this->specialist);
+        if ($date && in_array(substr($date, 0, 10), $sp?->days_off ?? [], true)) {
+            return null;   // a day off
+        }
+        $h = ($sp?->hours ?? [])[(string) $dow] ?? null;
         if (! $h) {
             return null;
         }
         $s = max(substr($start, 0, 5), $h['start']);
         $e = min(substr($end, 0, 5), $h['end']);
         return $s < $e ? [$s, $e] : null;
+    }
+
+    /** Who the weekday of this date is for: 'all', 'men' or 'women'. */
+    public function audienceFor(string $date): string
+    {
+        return WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->value('audience') ?: 'all';
+    }
+
+    /** Can a client of this gender ('male'|'female') book on this date? */
+    public function allowsGender(string $date, ?string $gender): bool
+    {
+        $a = $this->audienceFor($date);
+        return $a === 'all' || ($a === 'men' && $gender === 'male') || ($a === 'women' && $gender === 'female');
     }
 
     private function activeSpecialists()
@@ -95,11 +122,11 @@ class ScheduleService
             return [];
         }
 
-        $win = $this->window($carbon->dayOfWeek, $schedule->start_time, $schedule->end_time);
+        $win = $this->window($carbon->dayOfWeek, $schedule->start_time, $schedule->end_time, $date);
         if (! $win) {
             return [];
         }
-        $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $schedule->slot_duration];
+        $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $this->duration ?? $schedule->slot_duration, 'block_len' => $schedule->slot_duration, 'audience' => $schedule->audience ?? 'all'];
 
         $blocked = BlockedSlots::where('date', $date)->get();
         $bookings = $this->activeBookings()
@@ -118,10 +145,12 @@ class ScheduleService
             return [];
         }
 
+        // A block names a start time; it holds one weekly slot length from there.
+        $blockLen = (int) ($schedule->block_len ?? $schedule->slot_duration);
         $blockedTimes = $blocked
             ->filter(fn($b) => $b->start_time !== null)
-            ->pluck('start_time')
-            ->map(fn($time) => substr($time, 0, 5))
+            ->map(fn($b) => [substr($b->start_time, 0, 5), date('H:i', strtotime(substr($b->start_time, 0, 5)) + $blockLen * 60)])
+            ->values()
             ->toArray();
 
         $slots = $this->generateTimeSlots(
@@ -131,9 +160,10 @@ class ScheduleService
         );
 
         return collect($slots)
-            ->map(function ($slot) use ($date, $blockedTimes, $bookings) {
+            ->map(function ($slot) use ($date, $blockedTimes, $bookings, $schedule) {
                 return [
                     'date' => $date,
+                    'audience' => $schedule->audience ?? 'all',
                     'start_time' => $slot['start'],
                     'end_time' => $slot['end'],
                     'is_available' => !$this->isPast($date, $slot['start']) && !$this->isOverlapping(
@@ -197,7 +227,8 @@ class ScheduleService
             ->groupBy('date');
 
         $bookingsByDate = $this->activeBookings()
-            ->whereIn('appointment_date', $dates)
+            // whereDate per day: on SQLite the column holds "YYYY-MM-DD 00:00:00", so a plain whereIn on date strings would miss every booking.
+            ->where(function ($w) use ($dates) { foreach ($dates as $d) { $w->orWhereDate('appointment_date', $d); } })
             ->get(['appointment_date', 'appointment_start', 'appointment_end'])
             ->groupBy(fn($b) => $b->appointment_date instanceof \Carbon\Carbon
                 ? $b->appointment_date->toDateString()
@@ -212,11 +243,11 @@ class ScheduleService
             if (!$schedule) {
                 continue;
             }
-            $win = $this->window($dayOfWeek, $schedule->start_time, $schedule->end_time);
+            $win = $this->window($dayOfWeek, $schedule->start_time, $schedule->end_time, $date);
             if (! $win) {
                 continue;
             }
-            $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $schedule->slot_duration];
+            $schedule = (object) ['start_time' => $win[0], 'end_time' => $win[1], 'slot_duration' => $this->duration ?? $schedule->slot_duration, 'block_len' => $schedule->slot_duration, 'audience' => $schedule->audience ?? 'all'];
 
             $slots = $this->buildSlotsForDate(
                 $date,
@@ -274,8 +305,10 @@ class ScheduleService
         $bookings
     ): bool {
 
-        if (in_array($slotStart, $blockedTimes)) {
-            return true;
+        foreach ($blockedTimes as [$bs, $be]) {
+            if ($slotStart < $be && $slotEnd > $bs) {
+                return true;
+            }
         }
 
         $slotStartTs = strtotime($slotStart);
@@ -322,8 +355,21 @@ class ScheduleService
 
         if ($this->specialist) {
             $sched = WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->first();
-            $win = $sched ? $this->window(Carbon::parse($date)->dayOfWeek, $sched->start_time, $sched->end_time) : null;
+            $win = $sched ? $this->window(Carbon::parse($date)->dayOfWeek, $sched->start_time, $sched->end_time, $date) : null;
             if (! $win || substr($start, 0, 5) < $win[0] || substr($end, 0, 5) > $win[1]) {
+                return false;
+            }
+        }
+
+        $blocked = BlockedSlots::where('date', $date)->get();
+        if ($blocked->contains(fn($b) => $b->start_time === null)) {
+            return false;
+        }
+        $base = (int) (WorkSchedule::where('day_of_week', Carbon::parse($date)->dayOfWeek)->where('is_active', true)->value('slot_duration') ?: 60);
+        foreach ($blocked as $b) {
+            $bs = substr($b->start_time, 0, 5);
+            $be = date('H:i', strtotime($bs) + $base * 60);
+            if (substr($start, 0, 5) < $be && substr($end, 0, 5) > $bs) {
                 return false;
             }
         }

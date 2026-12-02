@@ -1,8 +1,10 @@
 import { waLink } from "../lib/wa";
-import { useEffect } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { api } from "../lib/api";
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCenter } from "../lib/center";
 import { useAuth, homeFor } from "../lib/auth";
+import { setMode, useMode } from "../lib/brand";
 import { I } from "../lib/ui";
 import "../lib/bars.js";
 
@@ -18,6 +20,19 @@ function Header() {
   const { center, link } = useCenter();
   const { user, logout } = useAuth();
   const nav = useNavigate();
+  const [firstSlug, setFirstSlug] = useState<string | null>(null);
+  useEffect(() => { if (user?.role === "super_admin") api.get<{ slug: string }[]>("/centers").then((r) => setFirstSlug(r.data[0]?.slug || null)).catch(() => undefined); }, [user?.role]);
+  const loc = useLocation();
+  if (user?.role === "super_admin" && !/^\/c\//.test(loc.pathname)) return (
+    <header className="hdr"><div className="wrap in">
+      <Link className="logo" to="/platform"><span><b>المنصة</b><small>إدارة المراكز والمستخدمين</small></span></Link>
+      <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/platform">المنصة</NavLink><a href={firstSlug ? `/c/${firstSlug}` : "/"} target="_blank" rel="noopener noreferrer">واجهة العميل <I n="arrow-up-right-from-square" /></a></nav>
+      <div className="acc">
+        <Link className="avatar" to="/profile" aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
+        <button className="btn sm ghost logout" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={async () => { await logout(); nav("/"); }}><I n="right-from-bracket" /></button>
+      </div>
+    </div></header>
+  );
   return (
     <header className="hdr"><div className="wrap in">
       <Link className="logo" to={link("/")}><Logo /><span><b dir="ltr">{center?.name}</b>{center?.name_ar ? <small>{center.name_ar}</small> : null}</span></Link>
@@ -30,6 +45,7 @@ function Header() {
         {user && user.role !== "customer" ? <NavLink to={link(homeFor(user))}>{user.role === "super_admin" ? "المنصة" : "الإدارة"}</NavLink> : null}
       </nav>
       <div className="acc">
+        <ModeButton />
         <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
         {user ? (<>
           <Link className="avatar" to={link("/profile")} aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
@@ -40,14 +56,22 @@ function Header() {
   );
 }
 
+/** Day / night switch, remembered on this device. Until it is used, the phone's own setting decides. */
+export function ModeButton() {
+  const [, now] = useMode();
+  return <button type="button" className="mode-btn" aria-label={now === "dark" ? "الوضع النهاري" : "الوضع الليلي"} title={now === "dark" ? "الوضع النهاري" : "الوضع الليلي"} onClick={() => setMode(now === "dark" ? "light" : "dark")}><I n={now === "dark" ? "sun" : "moon"} /></button>;
+}
+
 function TabBar() {
   const { link } = useCenter();
+  const { user } = useAuth();
   return (
     <nav className="tabbar" aria-label="التنقل">
       <NavLink to={link("/")} end><I n="house" /><span>الرئيسية</span></NavLink>
       <NavLink to={link("/services")}><I n="list" /><span>الخدمات</span></NavLink>
       <NavLink className="cta" to={link("/book")}><span className="pill"><I n="calendar-plus" /><span>احجز</span></span></NavLink>
       <NavLink to={link("/bookings")}><I n="clipboard-list" /><span>حجوزاتي</span></NavLink>
+      {user ? <NavLink to={link("/profile")}><I n="user" /><span>حسابي</span></NavLink> : <NavLink to={link("/login")}><I n="right-to-bracket" /><span>دخول</span></NavLink>}
     </nav>
   );
 }
@@ -80,16 +104,43 @@ function Footer() {
   );
 }
 
+
+/** Every dashboard this person can open in this center, as one clean switcher (platform, admin, specialist, customer). */
+function RoleSwitch() {
+  const { user } = useAuth();
+  const { link } = useCenter();
+  const { pathname } = useLocation();
+  if (!user) return null;
+  const inCenter = /^\/c\//.test(pathname);
+  const rest = pathname.replace(/^\/c\/[^/]+/, "") || "/";
+  const sa = user.role === "super_admin";
+  const adm = user.role === "admin" || user.role === "staff" || (sa && inCenter);
+  const doc = user.role === "specialist" || !!user.is_specialist;
+  const items: { k: string; to: string; label: string; icon: string; on: boolean }[] = [];
+  if (sa) items.push({ k: "platform", to: link("/platform"), label: "المنصة", icon: "layer-group", on: /^\/platform/.test(rest) });
+  if (adm) items.push({ k: "admin", to: link("/admin"), label: "لوحة الإدارة", icon: "user-shield", on: /^\/admin/.test(rest) && !/^\/admin\/(mybookings|myhours)/.test(rest) && !(user.role === "specialist") });
+  if (doc) items.push({ k: "doc", to: link(user.role === "specialist" ? "/admin" : "/admin/mybookings"), label: "لوحة الدكتور", icon: "user-doctor", on: user.role === "specialist" ? /^\/admin/.test(rest) : /^\/admin\/(mybookings|myhours)/.test(rest) });
+  if (items.length && (inCenter || !sa)) items.push({ k: "cust", to: link("/"), label: "واجهة العميل", icon: "eye", on: !/^\/(admin|platform)/.test(rest) });
+  if (items.length < 2) return null;
+  return <nav className="rsw wrap" aria-label="تبديل اللوحة" style={{ "--n": items.length } as React.CSSProperties}>{items.map((i) => <Link key={i.k} to={i.to} className={`pill-b ${i.on ? "on" : ""}`} aria-current={i.on ? "page" : undefined}><I n={i.icon} />{i.label}</Link>)}</nav>;
+}
+
 /** Customer-facing frame: header, page, footer, mobile tab bar. */
 export default function Shell() {
   const { pathname } = useLocation();
+  const { user, ready } = useAuth();
+  const sa = user?.role === "super_admin" && !/^\/c\//.test(pathname);   // at the platform root a super admin sees platform items only; inside a center he sees that center's dashboards too
   useEffect(() => { window.scrollTo({ top: 0 }); }, [pathname]);
   const flow = /\/book(\/|$)/.test(pathname);
   useEffect(() => { document.documentElement.classList.toggle("flow", flow); }, [flow]);
+  // A super admin only works in the platform area (and own profile): everything else goes back there.
+  const rest = pathname.replace(/^\/c\/[^/]+/, "") || "/";
+  if (sa && ready && !/^\/(platform|profile)(\/|$)/.test(rest)) return <Navigate to="/platform" replace />;
   return (<>
     <Header />
+    <RoleSwitch />
     <main id="app" className="page" tabIndex={-1}><Outlet /></main>
-    {flow ? null : <Footer />}
-    <TabBar />
+    {flow || sa ? null : <Footer />}
+    {sa ? null : <TabBar />}
   </>);
 }

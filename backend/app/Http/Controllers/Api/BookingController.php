@@ -21,9 +21,15 @@ class BookingController extends Controller
     {
         $user = $request->user();
 
+        $scope = $request->query('scope');
         $bookings = $user->isBookingStaff()
             ? Booking::with(['user:id,name,phone,email,age,weight', 'therapySession', 'specialist:id,name,title'])
-                     ->latest()->paginate(20)
+                     ->when($user->role === 'specialist' || $request->boolean('mine'), fn ($q) => $q->where('specialist_id', $this->mySpecialistId($user) ?: 0))   // a specialist sees only his own bookings
+                     ->when($scope === 'today', fn ($q) => $q->whereDate('appointment_date', now()->toDateString())->orderBy('appointment_start'))
+                     ->when($scope === 'upcoming', fn ($q) => $q->whereDate('appointment_date', '>=', now()->toDateString())->whereIn('status', ['pending', 'confirmed'])->orderBy('appointment_date')->orderBy('appointment_start'))
+                     ->when($scope === 'past', fn ($q) => $q->whereDate('appointment_date', '<', now()->toDateString())->orderByDesc('appointment_date'))
+                     ->when(! in_array($scope, ['today', 'upcoming', 'past'], true), fn ($q) => $q->latest())
+                     ->paginate(20)
             : Booking::with(['therapySession'])
                      ->where('user_id', $user->id)
                      ->latest()->paginate(20);
@@ -67,7 +73,7 @@ $request->merge([
     if ($guest) $request->merge(['guest_phone' => \App\Support\Phone::normalize($request->input('guest_phone'))]);
     $data = $request->validate([
         'guest_name'         => $guest ? 'required|string|min:2|max:255' : 'prohibited',
-        'guest_phone'        => $guest ? 'required|string|min:8|max:20' : 'prohibited',
+        'guest_phone'        => $guest ? ['required', 'string', 'max:20', new \App\Rules\EgyptianPhone()] : 'prohibited',
         'therapy_session_id' => ['required', \Illuminate\Validation\Rule::exists('therapy_sessions', 'id')->where('center_id', app(\App\Support\CurrentCenter::class)->id() ?? \App\Models\Center::default()->id)],
         'appointment_date'   => 'required|date|after_or_equal:today',
         'appointment_start'  => 'required|date_format:H:i',
@@ -130,6 +136,13 @@ $request->merge([
     } elseif (! \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id)->pay_at_center
         && \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id)->onlineChannels()) {
         return response()->json(['message' => 'المركز ده بيقبل الدفع الأونلاين بس.', 'error' => 'ONLINE_ONLY'], 422);
+    }
+    $audience = $this->scheduleService->audienceFor($data['appointment_date']);
+    if (! $this->scheduleService->allowsGender($data['appointment_date'], $data['gender'])) {
+        return response()->json([
+            'message' => $audience === 'men' ? 'اليوم ده للرجال فقط. اختر يوم تاني.' : 'اليوم ده للسيدات فقط. اختر يوم تاني.',
+            'error'   => 'DAY_NOT_FOR_GENDER', 'audience' => $audience,
+        ], 422);
     }
     $duration = $session->duration_minutes;
 
@@ -276,10 +289,18 @@ $request->merge([
     }
 
     // ─────────────────────────────────────────────────────
+    private function mySpecialistId($user): ?int
+    {
+        return \App\Models\Specialist::where('user_id', $user->id)->value('id');
+    }
+
     private function authorize($user, Booking $booking): void
     {
         if (!$user->isBookingStaff() && $booking->user_id !== $user->id) {
             abort(403, 'غير مصرح');
+        }
+        if ($user->role === 'specialist' && (! $booking->specialist_id || $booking->specialist_id !== $this->mySpecialistId($user))) {
+            abort(403, 'غير مصرح');   // a specialist only handles his own bookings
         }
     }
 

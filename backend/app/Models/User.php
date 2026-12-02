@@ -36,6 +36,7 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'center_id',
+        'verification_required',
         'password',
         'remember_token',
         'google_id',
@@ -90,7 +91,7 @@ class User extends Authenticatable
 
     public function toSelf(): array
     {
-        return $this->only(self::SELF_FIELDS) + ['bio' => $this->bio, 'email_verified' => (bool) $this->email_verified_at, 'avatar_url' => $this->avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar_path) : null];
+        return $this->only(self::SELF_FIELDS) + ['bio' => $this->bio, 'email_verified' => (bool) $this->email_verified_at, 'is_specialist' => \App\Models\Specialist::withoutGlobalScopes()->where('user_id', $this->id)->exists(), 'avatar_url' => $this->avatar_path ? \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar_path) : null];
     }
 
     public function center()

@@ -7,11 +7,14 @@ let centerSlug: string | null = null;
 export const setCenterSlug = (s: string | null) => { centerSlug = s; };
 export const getCenterSlug = () => centerSlug;
 
-export const TOKEN_KEY = "er_token";
+/** One sign-in per center: a session made in one center is never sent to another. */
+export const tokenKey = () => `er_token:${centerSlug || "_"}`;
+/** A super admin's session works in every center; everyone else has one session per center. */
+export const authToken = (): string | null => localStorage.getItem(tokenKey()) || (localStorage.getItem("er_super") === "1" ? localStorage.getItem("er_token:_") : null);
 export const GUEST_KEY = "er_guest_tokens";
 
 api.interceptors.request.use((cfg) => {
-  const t = localStorage.getItem(TOKEN_KEY);
+  const t = authToken();
   if (t) cfg.headers.Authorization = `Bearer ${t}`;
   if (centerSlug) cfg.headers["X-Center"] = centerSlug;
   return cfg;
@@ -38,10 +41,18 @@ export interface Center {
   id: number; slug: string; name: string; name_ar: string | null; tagline: string | null; description: string | null;
   phone: string | null; whatsapp: string | null; email: string | null; address: string | null; city: string | null;
   lat: number | null; lng: number | null; map_url: string | null; logo_path: string | null;
-  theme: { color?: string } | null; socials: { type: string; url: string }[] | null; content: Record<string, string> | null;
+  theme: { preset?: string; color?: string; bg?: string; navy?: string } | null; socials: { type: string; url: string }[] | null; // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  content: Record<string, any> | null;
 }
 export interface Service {
   id: number; name: string; name_ar: string; name_en: string | null; description: string | null; description_en: string | null;
   duration_minutes: number; price: number; category: string | null; image_url: string | null; icon_url: string | null; sort_order: number;
 }
-export interface Me { id: number; name: string; email: string | null; phone: string | null; role: "super_admin" | "admin" | "staff" | "specialist" | "customer"; center_id: number | null; perms: string[] | null; bio?: string | null; avatar_url?: string | null; email_verified?: boolean; age?: number | null; weight?: number | null }
+export interface Me { id: number; name: string; email: string | null; phone: string | null; role: "super_admin" | "admin" | "staff" | "specialist" | "customer"; center_id: number | null; perms: string[] | null; bio?: string | null; avatar_url?: string | null; email_verified?: boolean; is_specialist?: boolean; age?: number | null; weight?: number | null }
+
+/** Any 422 from the server is announced once; ErrorLayer shows it under the fields and as a banner. */
+api.interceptors.response.use((r) => r, (err: AxiosError<{ message?: string; errors?: Record<string, string[]> }>) => {
+  const d = err.response?.data;
+  if (err.response?.status === 422 && d?.errors) window.dispatchEvent(new CustomEvent("er:errors", { detail: d.errors }));
+  return Promise.reject(err);
+});

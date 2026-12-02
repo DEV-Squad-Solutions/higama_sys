@@ -54,6 +54,8 @@ Route::prefix('auth')->group(function () {
     Route::post('/register', RegisterController::class)->middleware('throttle:10,1');
 
     Route::post('/login', LoginController::class)->middleware('throttle:5,1');
+    Route::post('/email/otp/send', [\App\Http\Controllers\Api\Auth\EmailOtpController::class, 'send'])->middleware('throttle:8,1');
+    Route::post('/email/otp/confirm', [\App\Http\Controllers\Api\Auth\EmailOtpController::class, 'confirm'])->middleware('throttle:15,1');
     Route::post('/email/verify', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'verify'])->middleware('throttle:20,1');
 
     Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:5,1');
@@ -70,10 +72,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', LogoutController::class);
     Route::get('/me',      [UserController::class, 'me']);
     Route::put('/me',      [UserController::class, 'update']);
+    Route::post('/me/password', [UserController::class, 'changePassword'])->middleware('throttle:6,1');
     Route::post('/auth/email/resend', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'resend'])->middleware('throttle:3,1');
     Route::post('/me/avatar', [UserController::class, 'avatar'])->middleware('throttle:20,1');
     Route::delete('/me/avatar', [UserController::class, 'removeAvatar']);
     Route::get('/me/next-session', [TherapySessionController::class, 'nextSession']);
+    Route::get('/specialist/me', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'show']);   // 404 unless the account is linked to a specialist
+    Route::put('/specialist/me', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'update']);
     Route::get('/my-bookings',          [BookingController::class, 'myBookings']);
     Route::apiResource('/bookings',      BookingController::class);
     Route::post('/consultations', [ConsultationController::class, 'store']);
@@ -118,6 +123,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/admin/bookings/{booking}', [BookingController::class, 'show'])->middleware('can:bookings');
 
     Route::middleware('can:super')->prefix('platform')->group(function () {
+        Route::get('/themes', [CenterController::class, 'themes']);
         Route::get('/centers', [CenterController::class, 'platformIndex']);
         Route::post('/centers', [CenterController::class, 'platformStore']);
         Route::put('/centers/{id}', [CenterController::class, 'platformUpdate']);

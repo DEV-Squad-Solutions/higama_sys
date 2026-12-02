@@ -29,7 +29,7 @@ class TherapySessionController extends Controller
     'name'             => 'required|string|max:255',
     'name_ar'          => 'required|string|max:255',
     'description'      => 'nullable|string|max:2000',
-    'duration_minutes' => 'integer|min:15|max:480',
+    'duration_minutes' => 'required|integer|min:15|max:480',
     'price'            => 'numeric|min:0|max:1000000',
     'icon'             => 'nullable|file|mimes:png,jpg,jpeg,webp|max:2048',
     'name_en'          => 'nullable|string|max:255',

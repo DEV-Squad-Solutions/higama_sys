@@ -6,6 +6,7 @@ import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
 import { I, money, clean } from "../lib/ui";
 import { fmtDate, fmtTime } from "./Booking";
+import { Instructions } from "../lib/instructions";
 
 interface B { id: number; booking_ref: string; appointment_date: string; appointment_start: string; status: string; therapy_session: { name_ar: string; name: string; price: number } | null; specialist?: { name: string } | null; feedback: { rating: number; comment: string | null } | null }
 const TAG: Record<string, [string, string, string]> = { pending: ["warn", "hourglass-half", "قيد المراجعة"], confirmed: ["ok", "circle-check", "مؤكد"], completed: ["mute", "flag-checkered", "مكتملة"], cancelled: ["danger", "ban", "ملغي"] };
@@ -21,7 +22,8 @@ export function Done() {
       <div style={{ margin: "16px 0" }}><span className="muted" style={{ display: "block", fontSize: 14 }}>رقم الحجز</span><span className="ref">{b.booking_ref}</span></div>
       <div className="card" style={{ textAlign: "start" }}><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div><div className="sumline"><span>التاريخ</span><b>{fmtDate(b.appointment_date.slice(0, 10))}</b></div><div className="sumline"><span>الوقت</span><b>{fmtTime(b.appointment_start.slice(0, 5))}</b></div></div>
       <div className="stack" style={{ marginTop: 22, display: "grid", gap: 10 }}><Link className="btn block" to={link("/bookings")}><I n="clipboard-list" />حجوزاتي</Link>
-        {center?.whatsapp ? <a className="btn sec" href={waLink(center.whatsapp) || undefined} target="_blank" rel="noopener"><I n="whatsapp" brand />تواصل واتساب</a> : null}</div></div>
+        {center?.whatsapp ? <a className="btn sec" href={waLink(center.whatsapp) || undefined} target="_blank" rel="noopener"><I n="whatsapp" brand />تواصل واتساب</a> : null}</div>
+      <div style={{ textAlign: "start", marginTop: 22 }}><Instructions service={s.name_ar} title="تعليمات قبل جلستك" /></div></div>
   );
 }
 
@@ -59,6 +61,7 @@ export function Bookings() {
             {b.feedback ? <div className="notice fbview" style={{ padding: "10px 14px" }}><span className="stars">{"★".repeat(b.feedback.rating)}{"☆".repeat(5 - b.feedback.rating)}</span>{b.feedback.comment ? <span>{b.feedback.comment}</span> : null}</div> : null}
             <div className="act">{act && !past ? <button className="btn sm ghost" onClick={() => cancel(b)}><I n="xmark" />إلغاء</button> : null}
               {b.status === "completed" ? <button className="btn sm sec" onClick={() => setRate(b)}><I n="star" />{b.feedback ? "تعديل تقييمك" : "قيّم الجلسة"}</button> : null}</div></article>); })}</div>}
+      <Instructions title="تعليمات الجلسة" />
       {rate ? <Rate b={rate} guest={!user} gt={gt} onClose={() => setRate(null)} onSaved={() => { setRate(null); load(); }} /> : null}
     </div>
   );
