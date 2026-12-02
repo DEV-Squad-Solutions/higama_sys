@@ -1507,3 +1507,39 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 [data-mode="dark"] .adx-top{background:var(--adx-surface);border-color:var(--adx-line)}
 [data-mode="dark"] .adx-menu{background:var(--adx-surface);color:var(--adx-ink);border-color:var(--adx-line)}
 [data-mode="dark"] .adx-side{background:var(--adx-surface)}
+
+/* admin dark mode: forms, switches and segmented controls */
+[data-mode="dark"] .adx .inp,[data-mode="dark"] .adx input,[data-mode="dark"] .adx select,[data-mode="dark"] .adx textarea{background:#0f1a1d;color:var(--adx-ink);border-color:#35484e;color-scheme:dark}
+[data-mode="dark"] .adx ::placeholder{color:var(--adx-muted);opacity:1}
+[data-mode="dark"] .adx .card,[data-mode="dark"] .adx .card b,[data-mode="dark"] .adx .card span,[data-mode="dark"] .adx .card p:not(.muted){color:var(--adx-ink)}
+[data-mode="dark"] .adx .muted,[data-mode="dark"] .adx .flbl{color:var(--adx-muted)}
+[data-mode="dark"] .adx .sw{background:#0f1a1d;border-color:#35484e;color:var(--adx-ink)}
+[data-mode="dark"] .adx .sw .knob{background:#4a5c62}
+.sw[aria-checked="true"]{border-color:var(--accent)}
+.sw[aria-checked="true"] .knob{background:var(--accent)}
+.sw:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r-md)}
+.sw:focus:not(:focus-visible){outline:none}
+[data-mode="dark"] .adx .seg{background:#0f1a1d}
+[data-mode="dark"] .adx .seg button{color:var(--adx-muted)}
+[data-mode="dark"] .adx .seg button[aria-checked="true"]{background:var(--adx-surface);color:#5fd0d8}
+[data-mode="dark"] .adx .tag{color:inherit}
+[data-mode="dark"] .adx .tag.warn{background:#3a2f12;color:#f0c75e}[data-mode="dark"] .adx .tag.ok{background:#12301f;color:#6fd69b}[data-mode="dark"] .adx .tag.danger{background:#3a1a1a;color:#f19999}
+[data-mode="dark"] .adx .btn.sec{color:#5fd0d8;border-color:#5fd0d8}
+[data-mode="dark"] .adx .adx-stat[data-tone] .adx-stat-ic{background:#1d2f33;color:#7fd6dc}
+
+/* admin: titles and muted text always follow the admin palette (light and dark) */
+.adx h1,.adx h2,.adx h3,.adx .adx-top-title h1,.adx label{color:var(--adx-ink)}
+.adx .muted,.adx .state,.adx .state p{color:var(--adx-muted)}
+.adx .state h3{color:var(--adx-ink)}
+
+/* contrast guard (dark): anything with white text sits on the dark brand colour; brand-coloured text uses the lifted one */
+[data-mode="dark"] .lmark,[data-mode="dark"] .avatar,[data-mode="dark"] .fbtn[aria-pressed="true"],[data-mode="dark"] .fbtn.on,[data-mode="dark"] .fbtn.active{background:var(--accent);color:var(--on-accent)}
+[data-mode="dark"] .btn.sec,[data-mode="dark"] .btn.ghost{color:var(--primary);border-color:var(--primary)}
+[data-mode="dark"] .adx-link{color:var(--adx-ink)}
+[data-mode="dark"] .adx-link i{background:#1d2c31;color:var(--adx-muted)}
+[data-mode="dark"] .adx-link:hover{background:#1b2a2f;color:#7fd6dc}
+[data-mode="dark"] .adx-link:hover i,[data-mode="dark"] .adx-link.on i{background:var(--adx-accent);color:#fff}
+[data-mode="dark"] .adx-link.on{background:var(--adx-accent-soft);color:#7fd6dc;border-color:#24545a}
+[data-mode="dark"] .adx-side-foot{border-color:var(--adx-line)}
+[data-mode="dark"] .fbtn[aria-pressed="true"],[data-mode="dark"] .slot[aria-pressed="true"],[data-mode="dark"] .day[aria-pressed="true"],[data-mode="dark"] .pg.on,[data-mode="dark"] .ipo.on,[data-mode="dark"] .how li .n{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+[data-mode="dark"] .cta-band .btn:not(.sec):not(.ghost){background:#fff;color:var(--accent)}
