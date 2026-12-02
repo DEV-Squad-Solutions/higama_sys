@@ -1235,7 +1235,7 @@ body{
 .faq summary::-webkit-details-marker{display:none}
 .faq summary i{flex:none;color:var(--primary);transition:transform .25s var(--ease)}
 .faq details[open] summary i{transform:rotate(180deg)}
-.faq .fa{padding:0 18px 16px;color:var(--text-muted);font-size:15px;line-height:1.85}
+.faq .faq-a{padding:0 18px 16px;color:var(--text-muted);font-size:15px;line-height:1.85}
 
 /* ── شريط الدعوة الأخير ── */
 .cta-band{
@@ -1313,7 +1313,7 @@ body{
   .cta-band{padding:24px 18px;border-radius:22px;margin-top:clamp(34px,9vw,44px)}
   .cta-band .row .btn{flex:1 1 100%}
   .faq summary{padding:14px 15px;min-height:54px;font-size:15px}
-  .faq .fa{padding:0 15px 15px;font-size:14.5px}
+  .faq .faq-a{padding:0 15px 15px;font-size:14.5px}
 }
 @media(min-width:560px){
   .why-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1543,3 +1543,6 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 [data-mode="dark"] .adx-side-foot{border-color:var(--adx-line)}
 [data-mode="dark"] .fbtn[aria-pressed="true"],[data-mode="dark"] .slot[aria-pressed="true"],[data-mode="dark"] .day[aria-pressed="true"],[data-mode="dark"] .pg.on,[data-mode="dark"] .ipo.on,[data-mode="dark"] .how li .n{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 [data-mode="dark"] .cta-band .btn:not(.sec):not(.ghost){background:#fff;color:var(--accent)}
+
+/* FAQ answers: full-width paragraphs (class renamed from .fa, which Font Awesome styles as a 1em icon box) */
+.faq .faq-a{display:block;width:auto;max-width:none;text-wrap:pretty}
