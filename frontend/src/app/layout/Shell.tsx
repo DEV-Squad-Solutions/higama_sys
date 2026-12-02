@@ -101,7 +101,7 @@ function Footer() {
             : <a key={i} className="soc-other" href={s.url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-link" /><span>{s.label || s.url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</span></a>)}
         </div></div>
       </div></div>
-      <div className="wrap fcopy"><span>جميع الحقوق محفوظة © {new Date().getFullYear()} · {center.name}</span><Link to={link("/admin")}>لوحة الإدارة</Link></div>
+      <div className="wrap fcopy"><span>جميع الحقوق محفوظة © {new Date().getFullYear()} · {center.name}</span></div>
     </footer>
   );
 }
