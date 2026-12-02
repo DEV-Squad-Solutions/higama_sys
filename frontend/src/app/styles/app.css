@@ -1546,3 +1546,13 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 
 /* FAQ answers: full-width paragraphs (class renamed from .fa, which Font Awesome styles as a 1em icon box) */
 .faq .faq-a{display:block;width:auto;max-width:none;text-wrap:pretty}
+/* social links: admin editor and footer */
+.soc-ed{display:grid;gap:var(--s3,12px);margin:var(--s4,16px) 0}
+.soc-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface-2)}
+.soc-row>input{grid-column:1/-1;min-width:0}
+.soc-row>.btn{grid-row:1;grid-column:2}
+.soc-ed>.btn{justify-self:start}
+.socials{flex-wrap:wrap}
+.socials a.soc-other{width:auto;border-radius:999px;padding:0 16px;gap:8px;min-height:44px;font-size:14px;font-weight:600;display:inline-flex;align-items:center}
+.socials a.soc-other span{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.soc-row>select{grid-row:1;grid-column:1}
