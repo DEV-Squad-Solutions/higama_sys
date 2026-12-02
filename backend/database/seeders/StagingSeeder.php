@@ -40,6 +40,11 @@ class StagingSeeder extends Seeder
         $sp->forceFill(['role' => 'specialist', 'center_id' => $center->id])->save();
         $ahmed->forceFill(['user_id' => $sp->id])->save();
 
+        if (env('STAGING_SUPER_PASSWORD')) {   // optional: only the screenshot job / a local demo sets this
+            $s = new User(['name' => 'سوبر أدمن', 'email' => 'super@staging.test', 'password' => env('STAGING_SUPER_PASSWORD')]);
+            $s->forceFill(['role' => 'super_admin', 'center_id' => null])->save();
+        }
+
         $c = new User(['name' => 'عميل تجريبي', 'email' => 'client@staging.test', 'phone' => '01000000001', 'password' => env('STAGING_CUSTOMER_PASSWORD')]);
         $c->forceFill(['role' => 'customer', 'center_id' => $center->id])->save();
     }

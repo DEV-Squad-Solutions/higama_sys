@@ -1,0 +1,70 @@
+name: Update screenshots
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "frontend/**", "scripts/**", ".github/workflows/screenshots.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: screenshots
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/demo.sqlite
+      CACHE_STORE: array
+      PHP_CLI_SERVER_WORKERS: "4"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_sqlite, mbstring, fileinfo, gd
+          tools: composer
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Demo API (random demo passwords, fake data only)
+        working-directory: backend
+        run: |
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+          touch "$DB_DATABASE"
+          for v in ADMIN SPECIALIST CUSTOMER SUPER; do echo "STAGING_${v}_PASSWORD=Demo-$(openssl rand -hex 8)!" >> "$GITHUB_ENV"; done
+          set -a; source "$GITHUB_ENV"; set +a
+          php artisan migrate --force
+          php artisan db:seed --class=StagingSeeder --force
+          (cd public && nohup php -S 127.0.0.1:8000 > ../../php.log 2>&1 &)
+
+      - name: Build web app
+        working-directory: frontend
+        run: |
+          npm ci
+          VITE_API_URL=/v2/api npm run build
+
+      - name: Capture
+        run: |
+          npm install --no-save --no-package-lock puppeteer
+          node scripts/capture-screenshots.mjs
+
+      - name: Publish to the screenshots branch
+        run: |
+          cd docs/screenshots
+          git init -q -b screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Update screenshots from ${GITHUB_SHA::8}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" screenshots
