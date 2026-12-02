@@ -50,7 +50,7 @@ public function update(Request $request)
         // changing the password requires the current one
         'password' => 'nullable|string|min:8|max:128|confirmed',
         'current_password' => 'required_with:password|nullable|string|current_password:sanctum',
-    ]);
+    ], ['current_password.current_password' => 'الباسورد الحالي غلط.']);
 
     // A new email changes how the account signs in, so it needs the current password and must be confirmed again.
     $emailChanged = isset($validated['email']) && mb_strtolower($validated['email']) !== mb_strtolower((string) $user->email);

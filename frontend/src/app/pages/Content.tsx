@@ -64,10 +64,10 @@ export function Profile() {
   const { user, ready, logout, setUser } = useAuth();
   const { link } = useCenter();
   const nav = useNavigate();
-  const [f, setF] = useState({ name: "", phone: "", bio: "", age: "", weight: "", pw: "", pw2: "", cur: "" });
+  const [f, setF] = useState({ name: "", email: "", ecur: "", phone: "", bio: "", age: "", weight: "", pw: "", pw2: "", cur: "" });
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [pwMsg, setPwMsg] = useState(""); const [pwErr, setPwErr] = useState(""); const [pwBusy, setPwBusy] = useState(false);
-  useEffect(() => { if (user) setF({ name: user.name, phone: user.phone || "", bio: user.bio || "", age: user.age ? String(user.age) : "", weight: user.weight ? String(user.weight) : "", pw: "", pw2: "", cur: "" }); }, [user]);
+  useEffect(() => { if (user) setF({ name: user.name, email: user.email || "", ecur: "", phone: user.phone || "", bio: user.bio || "", age: user.age ? String(user.age) : "", weight: user.weight ? String(user.weight) : "", pw: "", pw2: "", cur: "" }); }, [user]);
   if (!ready) return null;
   if (!user) return <div className="narrow"><Empty icon="lock" t="سجّل دخول الأول" p="عشان تشوف بياناتك." /><div className="row" style={{ justifyContent: "center" }}><Link className="btn" to={link("/login")}>دخول</Link></div></div>;
   const ROLE = { super_admin: "سوبر أدمن", admin: "أدمن المركز", staff: "فريق العمل", specialist: "متخصص", customer: "عميل" }[user.role];
@@ -82,7 +82,9 @@ export function Profile() {
     try {
       const body: Record<string, unknown> = { name: f.name, phone: f.phone || null, bio: f.bio || null };
       if (user.role === "customer") { body.age = f.age ? Number(f.age) : null; body.weight = f.weight ? Number(f.weight) : null; }
-      setUser((await api.put("/me", body)).data.user); setMsg("تم الحفظ.");
+      const emailChanged = f.email.trim() !== "" && f.email.trim().toLowerCase() !== (user.email || "").toLowerCase();
+      if (emailChanged) { body.email = f.email.trim(); body.current_password = f.ecur; }
+      setUser((await api.put("/me", body)).data.user); setF((x) => ({ ...x, ecur: "" })); setMsg(emailChanged ? "تم الحفظ. الإيميل الجديد محتاج تأكيد." : "تم الحفظ.");
     } catch (x) { setErr(errorText(x)); }
   };
   const changePw = async (e: FormEvent) => {
@@ -110,10 +112,13 @@ export function Profile() {
       {user.email && user.email_verified === false ? <div className="notice err" role="status" style={{ marginBottom: 12 }}><I n="envelope" /><span>إيميلك لسه متأكدش. <button type="button" className="btn sm sec" onClick={async () => { setErr(""); try { await api.post("/auth/email/resend"); setMsg("بعتنا لك رابط التأكيد على إيميلك."); } catch (x) { setErr(errorText(x)); } }}>ابعت رابط التأكيد</button></span></div> : null}
       <form className="card" onSubmit={save}>{msg ? <div className="notice ok"><I n="circle-check" /><span>{msg}</span></div> : null}{err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span></div> : null}
         <div className="fld"><label htmlFor="p-n">الاسم</label><input id="p-n" className="inp" value={f.name} onChange={set("name")} /></div>
+        <div className="fld"><label htmlFor="p-e">الإيميل</label><input id="p-e" type="email" className="inp" dir="ltr" autoComplete="email" value={f.email} onChange={set("email")} /></div>
+        {f.email.trim() && f.email.trim().toLowerCase() !== (user.email || "").toLowerCase() ? <div className="fld"><label htmlFor="p-ec">الباسورد الحالي (لتأكيد تغيير الإيميل)</label><input id="p-ec" type="password" className="inp" autoComplete="current-password" value={f.ecur} onChange={set("ecur")} /></div> : null}
         <div className="fld"><label htmlFor="p-p">الموبايل</label><input id="p-p" className="inp" dir="ltr" value={f.phone} onChange={set("phone")} /></div>
         <div className="fld"><label htmlFor="p-b">نبذة عني</label><textarea id="p-b" className="inp" maxLength={600} value={f.bio} onChange={set("bio")} placeholder="اكتب نبذة قصيرة عن نفسك..." /></div>
         {user.role === "customer" ? <div className="row"><div className="fld" style={{ flex: 1 }}><label htmlFor="p-a">السن</label><input id="p-a" className="inp" inputMode="numeric" dir="ltr" value={f.age} onChange={set("age")} /></div><div className="fld" style={{ flex: 1 }}><label htmlFor="p-w">الوزن (كجم)</label><input id="p-w" className="inp" inputMode="numeric" dir="ltr" value={f.weight} onChange={set("weight")} /></div></div> : null}
         <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ</button><button className="btn ghost" type="button" onClick={async () => { await logout(); nav(link("/")); }}>تسجيل خروج</button></div></form>
+      {user.is_specialist ? <DoctorCard /> : null}
       <section className="card" style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="circle-half-stroke" /> المظهر</h2><p className="muted" style={{ marginBottom: 10 }}>يتحفظ على الجهاز ده بس.</p><ModePick /></section>
       <form className="card" id="change-password" onSubmit={changePw} style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="key" /> تغيير الباسورد</h2><p className="muted" style={{ marginBottom: 12 }}>8 حروف على الأقل فيها حروف وأرقام. هيتسجل خروجك من باقي الأجهزة.</p>
         {pwMsg ? <div className="notice ok" role="status"><I n="circle-check" /><span>{pwMsg}</span></div> : null}{pwErr ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{pwErr}</span></div> : null}
@@ -123,6 +128,25 @@ export function Profile() {
         <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit" disabled={pwBusy || !f.cur || !f.pw || !f.pw2}>{pwBusy ? "جارٍ الحفظ..." : "حفظ الباسورد"}</button></div></form>
     </div>
   );
+}
+
+/** A doctor's public card (the name, title, bio and photo clients see on the team section). */
+function DoctorCard() {
+  const [d, setD] = useState<{ name: string; title: string | null; bio: string | null; photo_url: string | null } | null>(null);
+  const [m, setM] = useState(""); const [e, setE] = useState(""); const [busy, setBusy] = useState(false);
+  useEffect(() => { api.get("/specialist/me").then((r) => setD(r.data)).catch(() => undefined); }, []);
+  if (!d) return null;
+  const save = async (ev: FormEvent) => { ev.preventDefault(); setM(""); setE(""); try { setD((await api.put("/specialist/me", { name: d.name, title: d.title || null, bio: d.bio || null })).data); setM("تم حفظ بطاقة الدكتور."); } catch (x) { setE(errorText(x)); } };
+  const photo = async (f: File | undefined) => { if (!f) return; setBusy(true); setM(""); setE(""); try { const fd = new FormData(); fd.append("photo", f); setD((await api.post("/specialist/me/photo", fd)).data); setM("تم تحديث صورة الدكتور."); } catch (x) { setE(errorText(x)); } finally { setBusy(false); } };
+  const src = d.photo_url ? new URL(d.photo_url, location.origin).pathname : null;
+  return (<form className="card" onSubmit={save} style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="user-doctor" /> بطاقتي كدكتور</h2><p className="muted" style={{ marginBottom: 12 }}>دي اللي بتظهر للعملاء في صفحة فريق المركز.</p>
+    {m ? <div className="notice ok" role="status"><I n="circle-check" /><span>{m}</span></div> : null}{e ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{e}</span></div> : null}
+    <div className="row" style={{ alignItems: "center", marginBottom: 10 }}>{src ? <img src={src} alt={d.name} width={64} height={64} style={{ borderRadius: "50%", objectFit: "cover" }} /> : <span className="avatar" style={{ width: 64, height: 64 }}><I n="user-doctor" /></span>}
+      <label className="btn sm sec" style={{ cursor: "pointer" }}><I n="camera" />{busy ? "جارٍ الرفع..." : src ? "غيّر الصورة" : "أضف صورة"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(ev) => { photo(ev.target.files?.[0]); ev.target.value = ""; }} /></label></div>
+    <div className="fld"><label htmlFor="d-n">الاسم الظاهر</label><input id="d-n" className="inp" value={d.name} onChange={(ev) => setD({ ...d, name: ev.target.value })} /></div>
+    <div className="fld"><label htmlFor="d-t">التخصص / اللقب</label><input id="d-t" className="inp" value={d.title || ""} onChange={(ev) => setD({ ...d, title: ev.target.value })} /></div>
+    <div className="fld"><label htmlFor="d-b">نبذة</label><textarea id="d-b" className="inp" maxLength={1000} value={d.bio || ""} onChange={(ev) => setD({ ...d, bio: ev.target.value })} /></div>
+    <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ البطاقة</button></div></form>);
 }
 
 function ModePick() {
