@@ -1647,3 +1647,12 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .opt[aria-pressed="true"] .opt-ck{opacity:1}
 .flt-foot2{display:flex;gap:8px;margin-top:4px}
 .flt-foot2 .btn{flex:1}
+/* Filter sheet: compact pill grids + sticky footer */
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills .cb{flex:1 1 30%;justify-content:center;text-align:center}
+.pills .flt-day{flex:1 1 30%;justify-content:center;min-height:44px}
+.flt-sh-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.flt-sh-head h3{margin:0;font-size:20px}
+.flt-foot2{position:sticky;bottom:0;background:var(--surface);padding-top:10px;margin-inline:-2px}
+.pills .flt-day{background:var(--surface);border:2px solid var(--line);color:var(--text)}
+.pills .flt-day.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
