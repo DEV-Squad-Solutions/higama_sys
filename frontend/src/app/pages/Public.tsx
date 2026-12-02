@@ -9,57 +9,569 @@ export function useServices() {
   const [list, setList] = useState<Service[] | null>(null);
   const [err, setErr] = useState(false);
   const { slug } = useCenter();
-  useEffect(() => { setList(null); setErr(false); api.get<Service[]>("/sessions").then((r) => setList(r.data)).catch(() => setErr(true)); }, [slug]);
+  useEffect(() => {
+    setList(null);
+    setErr(false);
+    api
+      .get("/sessions")
+      .then((r) => {
+        // accepts [...] or { data: [...] }; anything else (HTML, odd object) is treated as an error
+        const d = Array.isArray(r.data) ? r.data : r.data?.data;
+        if (Array.isArray(d)) setList(d as Service[]);
+        else setErr(true);
+      })
+      .catch(() => setErr(true));
+  }, [slug]);
   return { list, err };
 }
 
 /** Image links come back absolute; keep only the path so they always load from the site's own origin. */
-export const own = (u: string | null) => { if (!u) return null; try { return new URL(u).pathname; } catch { return u; } };
+export const own = (u: string | null) => {
+  if (!u) return null;
+  try {
+    return new URL(u).pathname;
+  } catch {
+    return u;
+  }
+};
 const img = (s: Service) => own(s.image_url) || own(s.icon_url);
-export const SvcImg = ({ s, size }: { s: Service; size: number }) => img(s)
-  ? <img className="simg" src={img(s)!} alt="" width={size} height={size} loading="lazy" />
-  : <span className="simg sicon" style={{ width: size, height: size }}><I n="hand-holding-heart" /></span>;
+export const SvcImg = ({ s, size }: { s: Service; size: number }) =>
+  img(s) ? (
+    <img
+      className="simg"
+      src={img(s)!}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+    />
+  ) : (
+    <span className="simg sicon" style={{ width: size, height: size }}>
+      <I n="hand-holding-heart" />
+    </span>
+  );
 
 export function SvcCard({ s }: { s: Service }) {
   const { link } = useCenter();
   return (
-    <article className="card svc"><div className="svc-top"><div className="simgw"><SvcImg s={s} size={64} /></div><div className="svc-id">
-      <h3><Link to={link(`/service/${s.id}`)}>{clean(s.name_ar || s.name)}</Link></h3>
-      <div className="meta"><span className="tag mute">{catName(s.category)}</span><span><I n="clock" /> {num(s.duration_minutes)} دقيقة</span></div></div></div>
-      <p className="muted clamp svc-d">{(s.description || "").split("\n")[0]}</p>
-      <div className="svc-foot"><span className="price">{money(s.price)}</span><div className="row">
-        <Link className="btn sm ghost" to={link(`/service/${s.id}`)}>التفاصيل</Link><Link className="btn sm" to={link(`/book?s=${s.id}`)}>احجز الآن</Link></div></div></article>
+    <article className="card svc">
+      <div className="svc-top">
+        <div className="simgw">
+          <SvcImg s={s} size={64} />
+        </div>
+        <div className="svc-id">
+          <h3>
+            <Link to={link(`/service/${s.id}`)}>
+              {clean(s.name_ar || s.name)}
+            </Link>
+          </h3>
+          <div className="meta">
+            <span className="tag mute">{catName(s.category)}</span>
+            <span>
+              <I n="clock" /> {num(s.duration_minutes)} دقيقة
+            </span>
+          </div>
+        </div>
+      </div>
+      <p className="muted clamp svc-d">
+        {(s.description || "").split("\n")[0]}
+      </p>
+      <div className="svc-foot">
+        <span className="price">{money(s.price)}</span>
+        <div className="row">
+          <Link className="btn sm ghost" to={link(`/service/${s.id}`)}>
+            التفاصيل
+          </Link>
+          <Link className="btn sm" to={link(`/book?s=${s.id}`)}>
+            احجز الآن
+          </Link>
+        </div>
+      </div>
+    </article>
   );
 }
 
-const State = ({ icon, title, text }: { icon: string; title: string; text: string }) => (
-  <div className="state"><span className="ic"><I n={icon} /></span><h3>{title}</h3><p className="muted">{text}</p></div>
+interface SpecialistLite {
+  id: number;
+  name: string;
+  title: string | null;
+  bio: string | null;
+  photo_path: string | null;
+}
+
+/** Public specialists list ({ specialists: [...] }); failures simply hide the section. */
+function useSpecialists() {
+  const [list, setList] = useState<SpecialistLite[] | null>(null);
+  const { slug } = useCenter();
+  useEffect(() => {
+    setList(null);
+    api
+      .get("/specialists")
+      .then((r) => {
+        const d = Array.isArray(r.data) ? r.data : r.data?.specialists;
+        setList(Array.isArray(d) ? (d as SpecialistLite[]) : []);
+      })
+      .catch(() => setList([]));
+  }, [slug]);
+  return list;
+}
+
+/** Number of branches, used for the home stats strip. */
+function useBranchCount() {
+  const [n, setN] = useState<number | null>(null);
+  const { slug } = useCenter();
+  useEffect(() => {
+    setN(null);
+    api
+      .get("/branches")
+      .then((r) => setN(Array.isArray(r.data) ? r.data.length : null))
+      .catch(() => setN(null));
+  }, [slug]);
+  return n;
+}
+
+/** Content images may be stored as a full URL, a root path, or a storage path. */
+const contentImg = (c: Record<string, string> | null, ...keys: string[]) => {
+  const v = keys.map((k) => c?.[k]).find(Boolean);
+  if (!v) return null;
+  return v.startsWith("http") || v.startsWith("/") ? v : `/storage/${v}`;
+};
+
+const WHY = [
+  {
+    i: "user-doctor",
+    t: "أيدٍ خبيرة",
+    d: "أخصائيون معتمدون بخبرة تتجاوز ١٢ سنة في الحجامة والعلاج الطبيعي.",
+  },
+  {
+    i: "shield-heart",
+    t: "أمان وتعقيم",
+    d: "أدوات معقّمة لكل جلسة وبروتوكولات نظافة صارمة نلتزم بها.",
+  },
+  {
+    i: "clipboard-check",
+    t: "خطة على مقاسك",
+    d: "تقييم أولي لكل حالة وخطة جلسات واضحة قبل ما نبدأ.",
+  },
+  {
+    i: "headset",
+    t: "متابعة مستمرة",
+    d: "بنطمن عليك بعد الجلسة ونتابع تقدمك خطوة بخطوة.",
+  },
+];
+
+const STEPS = [
+  {
+    t: "اختار الخدمة",
+    d: "اتصفح الخدمات واختار الجلسة المناسبة لحالتك.",
+  },
+  {
+    t: "حدّد الموعد",
+    d: "شوف الأوقات المتاحة واختار اليوم والساعة اللي تناسبك.",
+  },
+  {
+    t: "احضر جلستك",
+    d: "استقبال وترحيب، جلسة مريحة، ومتابعة بعد ما تخلص.",
+  },
+];
+
+const QUOTES = [
+  {
+    q: "جلسة الحجامة كانت مريحة جدًا والمكان نضيف. حسيت بفرق من أول يوم في وجع الظهر.",
+    n: "محمد ع.",
+    r: "عميل — جلسة حجامة",
+  },
+  {
+    q: "الأخصائية شرحتلي كل خطوة واهتمت بالتفاصيل. أنصح أي حد بيعاني من الشقيقة.",
+    n: "سارة إ.",
+    r: "عميلة — علاج طبيعي",
+  },
+  {
+    q: "مواعيد مرنة وحجز أونلاين سهل. تجربة محترمة من أول مكالمة لحد المتابعة.",
+    n: "أحمد س.",
+    r: "عميل — تأهيل إصابات",
+  },
+];
+
+const FAQ = [
+  {
+    q: "الحجامة بتوجع؟",
+    a: "الإحساس بسيط جدًا وغالبًا مجرد ضغط خفيف. الأخصائي بيشرح كل خطوة وبيطمنك قبل ما يبدأ، وبتخرج من الجلسة مرتاح.",
+  },
+  {
+    q: "كم جلسة أحتاج؟",
+    a: "بيحددها الأخصائي بعد التقييم الأول حسب حالتك وهدفك من العلاج. في حالات بتكفيها جلسة واحدة، وفي حالات محتاجة برنامج متابعة.",
+  },
+  {
+    q: "فيه أوقات متاحة مساءً؟",
+    a: "أيوه، في مواعيد صباحية ومسائية على مدار الأسبوع. هتلاقي الأوقات المتاحة قدامك أثناء الحجز وتقدر تختار اللي يناسبك.",
+  },
+  {
+    q: "هل الحجامة مناسبة لكل الأعمار؟",
+    a: "مناسبة لمعظم الأعمار، لكن فيه حالات معينة محتاجة استشارة طبية الأول (زي الحمل أو مشاكل التجلط). كلّمنا وبنوضّح لك كل حاجة.",
+  },
+  {
+    q: "إزاي أحجز؟",
+    a: "دوس على «احجز جلستك الآن»، اختار الخدمة والموعد وأكّد الحجز في دقيقة واحدة. ولو محتاج مساعدة كلّمنا على واتساب.",
+  },
+];
+
+const State = ({
+  icon,
+  title,
+  text,
+}: {
+  icon: string;
+  title: string;
+  text: string;
+}) => (
+  <div className="state">
+    <span className="ic">
+      <I n={icon} />
+    </span>
+    <h3>{title}</h3>
+    <p className="muted">{text}</p>
+  </div>
 );
-const Skeleton = () => <div className="grid c2">{[0, 1, 2, 3].map((i) => <div key={i} className="card sk" style={{ height: 180 }} />)}</div>;
+const Skeleton = () => (
+  <div className="grid c2">
+    {[0, 1, 2, 3].map((i) => (
+      <div key={i} className="card sk" style={{ height: 180 }} />
+    ))}
+  </div>
+);
 
 export function Home() {
-  const { center, link } = useCenter();
-  const { slug } = useCenter();
-  const { list } = useServices();
+  const { center, link, slug } = useCenter();
+  const { list, err } = useServices();
+  const specialists = useSpecialists();
+  const branchCount = useBranchCount();
   if (!center) return null;
+
+  const heroImg = contentImg(center.content, "hero_image_url", "hero_image");
+  const wa = waLink(center.whatsapp);
+  const years = Math.max(1, Number(center.content?.years_experience) || 12);
+
   return (
     <div className="wrap">
-      <section className="hero"><div>
-        {center.tagline ? <div className="eyebrow">{center.tagline}</div> : null}
-        <h1>{center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين"}</h1>
-        <p className="lead">احجز جلستك في دقيقة واحدة.</p>
-        <div className="row"><Link className="btn" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
-          {center.phone ? <a className="btn sec" href={`tel:${center.phone}`}><I n="phone" />تواصل معنا</a> : null}
-          {waLink(center.whatsapp) ? <a className="btn sec" href={waLink(center.whatsapp)!} target="_blank" rel="noopener noreferrer"><I n="whatsapp" brand />استفسر على واتساب</a> : null}</div>
-      </div>
-        {center.content?.hero_image_url || !slug ? <div className="hero-photo"><div className={`hp-arch ${center.content?.hero_image_url ? "up" : ""}`}><img src={own(center.content?.hero_image_url || null) || "/assets/team-photo.webp"} alt="" width={615} height={1100} fetchPriority="high" /></div>
-          {!slug ? <img className="hp-logo" src="/assets/logo-er.webp" alt="" width={120} height={120} /> : null}</div> : null}
+      <section className="hero">
+        <div>
+          {center.tagline ? (
+            <div className="eyebrow">{center.tagline}</div>
+          ) : null}
+          <h1>
+            {center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين"}
+          </h1>
+          <p className="lead">
+            رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.
+          </p>
+          <div className="row">
+            <Link className="btn" to={link("/book")}>
+              <I n="calendar-check" />
+              احجز جلستك الآن
+            </Link>
+            {center.phone ? (
+              <a className="btn sec" href={`tel:${center.phone}`}>
+                <I n="phone" />
+                تواصل معنا
+              </a>
+            ) : null}
+            {wa ? (
+              <a
+                className="btn sec"
+                href={wa}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <I n="whatsapp" brand />
+                واتساب
+              </a>
+            ) : null}
+          </div>
+          <div className="hero-badges">
+            <span>
+              <I n="user-doctor" /> أخصائيون معتمدون
+            </span>
+            <span>
+              <I n="shield-heart" /> تعقيم وأمان
+            </span>
+            <span>
+              <I n="clock" /> مواعيد مرنة
+            </span>
+          </div>
+        </div>
+        {heroImg || !slug ? (
+          <div className="hero-photo">
+            <div
+              className={`hp-arch ${center.content?.hero_image_url ? "up" : ""}`}
+            >
+              <img
+                src={own(heroImg) || "/assets/team-photo.webp"}
+                alt=""
+                width={615}
+                height={1100}
+                fetchPriority="high"
+              />
+            </div>
+            {!slug ? (
+              <img
+                className="hp-logo"
+                src="/assets/logo-er.webp"
+                alt=""
+                width={120}
+                height={120}
+              />
+            ) : null}
+          </div>
+        ) : null}
+        <div className="stats" aria-label="أرقام سريعة">
+          <div className="stat">
+            <span className="si">
+              <I n="spa" />
+            </span>
+            <div>
+              <b>{list ? `${num(list.length)}+` : "—"}</b>
+              <span>خدمة علاجية</span>
+            </div>
+          </div>
+          <div className="stat">
+            <span className="si">
+              <I n="user-doctor" />
+            </span>
+            <div>
+              <b>{specialists ? `${num(specialists.length)}+` : "—"}</b>
+              <span>أخصائي معتمد</span>
+            </div>
+          </div>
+          <div className="stat">
+            <span className="si">
+              <I n="location-dot" />
+            </span>
+            <div>
+              <b>{branchCount != null ? num(branchCount) : "—"}</b>
+              <span>فرع لخدمتك</span>
+            </div>
+          </div>
+          <div className="stat">
+            <span className="si">
+              <I n="award" />
+            </span>
+            <div>
+              <b>{num(years)}+</b>
+              <span>سنة خبرة</span>
+            </div>
+          </div>
+        </div>
       </section>
-      <section className="sect" id="services"><div className="sh"><div><h2>خدماتنا</h2><p className="muted">اختر جلستك واحجز في دقيقة</p></div>
-        <Link className="btn sm ghost" to={link("/services")}>كل الخدمات{list ? ` (${num(list.length)})` : ""} <I n="chevron-left" /></Link></div>
-        {!list ? <Skeleton /> : <div className="grid c2" style={{ marginTop: 14 }}>{list.slice(0, 4).map((s) => <SvcCard key={s.id} s={s} />)}</div>}
+
+      <section className="sect" id="services">
+        <div className="sh">
+          <div>
+            <h2>خدماتنا</h2>
+            <p className="muted">اختر جلستك واحجز في دقيقة</p>
+          </div>
+          <Link className="btn sm ghost" to={link("/services")}>
+            كل الخدمات{list ? ` (${num(list.length)})` : ""}{" "}
+            <I n="chevron-left" />
+          </Link>
+        </div>
+        {err ? (
+          <State
+            icon="wifi"
+            title="تعذر تحميل الخدمات"
+            text="جرّب تاني بعد شوية."
+          />
+        ) : !list ? (
+          <Skeleton />
+        ) : !list.length ? (
+          <State
+            icon="box-open"
+            title="مفيش خدمات متاحة حاليًا"
+            text="بنجهز خدمات جديدة، وكلّمنا لو حابب تستفسر."
+          />
+        ) : (
+          <div className="grid c2">
+            {list.slice(0, 4).map((s) => (
+              <SvcCard key={s.id} s={s} />
+            ))}
+          </div>
+        )}
       </section>
-      {center.description ? <section className="sect"><div className="card about-card"><div><h2>من نحن</h2><p className="muted" style={{ fontSize: 17, margin: "6px 0 14px" }}>{center.description}</p><Link className="btn sm sec" to={link("/about")}>اعرف أكثر</Link></div></div></section> : null}
+
+      <section className="sect" id="why">
+        <div className="sh">
+          <div>
+            <h2>ليه تختارنا؟</h2>
+            <p className="muted">رعاية متكاملة من أول تقييم لحد ما ترجع لنشاطك.</p>
+          </div>
+        </div>
+        <div className="why-grid">
+          {WHY.map((w) => (
+            <div className="why-card" key={w.t}>
+              <span className="why-i">
+                <I n={w.i} />
+              </span>
+              <div>
+                <b>{w.t}</b>
+                <p>{w.d}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="sect" id="how">
+        <div className="sh">
+          <div>
+            <h2>احجز في ٣ خطوات</h2>
+            <p className="muted">من غير مكالمات ولا انتظار — كله أونلاين.</p>
+          </div>
+        </div>
+        <ol className="how">
+          {STEPS.map((s, i) => (
+            <li key={s.t}>
+              <span className="n">{num(i + 1)}</span>
+              <b>{s.t}</b>
+              <p>{s.d}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {specialists && specialists.length ? (
+        <section className="sect" id="team">
+          <div className="sh">
+            <div>
+              <h2>فريقنا</h2>
+              <p className="muted">أخصائيون معتمدون يهتمون بكل تفصيلة.</p>
+            </div>
+          </div>
+          <div className="team-grid">
+            {specialists.slice(0, 4).map((sp) => {
+              const photo = sp.photo_path
+                ? sp.photo_path.startsWith("http") ||
+                  sp.photo_path.startsWith("/")
+                  ? sp.photo_path
+                  : `/storage/${sp.photo_path}`
+                : null;
+              return (
+                <article className="doc-card" key={sp.id}>
+                  {photo ? (
+                    <img src={photo} alt={sp.name} width={74} height={74} loading="lazy" />
+                  ) : (
+                    <span className="dav">
+                      <I n="user-doctor" />
+                    </span>
+                  )}
+                  <b>{sp.name}</b>
+                  {sp.title ? <small>{sp.title}</small> : null}
+                  {sp.bio ? <p className="clamp">{sp.bio}</p> : null}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="sect" id="reviews">
+        <div className="sh">
+          <div>
+            <h2>آراء عملائنا</h2>
+            <p className="muted">تجارب حقيقية من ناس اختاروا يبدأوا رحلة الاستشفاء.</p>
+          </div>
+        </div>
+        <div className="quotes">
+          {QUOTES.map((q) => (
+            <figure className="quote" key={q.n}>
+              <div className="qstars" aria-label="٥ من ٥">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <I n="star" key={i} />
+                ))}
+              </div>
+              <blockquote>{q.q}</blockquote>
+              <figcaption>
+                <span className="qav">{(q.n || "ع")[0]}</span>
+                <div>
+                  <b>{q.n}</b>
+                  <small>{q.r}</small>
+                </div>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      {center.description ? (
+        <section className="sect" id="about">
+          <div className="card about-card">
+            <div>
+              <h2>من نحن</h2>
+              <p
+                className="muted"
+                style={{ fontSize: 16, margin: "6px 0 14px" }}
+              >
+                {center.description}
+              </p>
+              <Link className="btn sm sec" to={link("/about")}>
+                اعرف أكثر
+              </Link>
+            </div>
+            <ul className="vals">
+              <li>
+                <I n="circle-check" /> فريق متخصص وخطة علاج فردية لكل حالة.
+              </li>
+              <li>
+                <I n="circle-check" /> التزام كامل بالمواعيد ومتابعة بعد الجلسة.
+              </li>
+              <li>
+                <I n="circle-check" /> بيئة هادئة ومريحة من أول ما تدخل.
+              </li>
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="sect" id="faq">
+        <div className="sh">
+          <div>
+            <h2>أسئلة شائعة</h2>
+            <p className="muted">كل اللي محتاج تعرفه قبل جلستك.</p>
+          </div>
+        </div>
+        <div className="faq">
+          {FAQ.map((f) => (
+            <details key={f.q}>
+              <summary>
+                {f.q}
+                <I n="chevron-down" />
+              </summary>
+              <div className="fa">{f.a}</div>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="cta-band" aria-labelledby="cta-title">
+        <div>
+          <h2 id="cta-title">جاهز تبدأ رحلة الاستشفاء؟</h2>
+          <p>احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد.</p>
+        </div>
+        <div className="row">
+          <Link className="btn" to={link("/book")}>
+            <I n="calendar-check" /> احجز الآن
+          </Link>
+          {wa ? (
+            <a
+              className="btn sec"
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <I n="whatsapp" brand /> واتساب
+            </a>
+          ) : null}
+        </div>
+      </section>
     </div>
   );
 }
@@ -68,18 +580,53 @@ export function Services() {
   const { list, err } = useServices();
   const [q, setQ] = useSearchParams();
   const cat = q.get("cat") || "all";
-  const cats = Array.from(new Set((list || []).map((s) => s.category).filter(Boolean))) as string[];
+  const cats = Array.from(
+    new Set((list || []).map((s) => s.category).filter(Boolean)),
+  ) as string[];
   const shown = (list || []).filter((s) => cat === "all" || s.category === cat);
   return (
-    <div className="wrap"><div className="page-h"><h1>خدماتنا</h1><p className="muted">اختر جلستك واحجز في دقيقة</p></div>
-      {err ? <State icon="wifi" title="تعذر تحميل الخدمات" text="اتأكد من اتصالك بالإنترنت وجرّب تاني." />
-        : !list ? <Skeleton />
-        : !list.length ? <State icon="box-open" title="لا توجد خدمات متاحة حالياً" text="بنجهز خدمات جديدة. تقدر تتواصل معانا مباشرة." />
-        : (<>
+    <div className="wrap">
+      <div className="page-h">
+        <h1>خدماتنا</h1>
+        <p className="muted">اختر جلستك واحجز في دقيقة</p>
+      </div>
+      {err ? (
+        <State
+          icon="wifi"
+          title="تعذر تحميل الخدمات"
+          text="اتأكد من اتصالك بالإنترنت وجرّب تاني."
+        />
+      ) : !list ? (
+        <Skeleton />
+      ) : !list.length ? (
+        <State
+          icon="box-open"
+          title="لا توجد خدمات متاحة حالياً"
+          text="بنجهز خدمات جديدة. تقدر تتواصل معانا مباشرة."
+        />
+      ) : (
+        <>
           <div className="filters" role="group" aria-label="تصفية الخدمات">
-            {[["all", "الكل"], ...cats.map((k) => [k, catName(k)])].map(([v, l]) => <button key={v} className="fbtn" aria-pressed={cat === v} onClick={() => setQ(v === "all" ? {} : { cat: v })}>{l}</button>)}
+            {[["all", "الكل"], ...cats.map((k) => [k, catName(k)])].map(
+              ([v, l]) => (
+                <button
+                  key={v}
+                  className="fbtn"
+                  aria-pressed={cat === v}
+                  onClick={() => setQ(v === "all" ? {} : { cat: v })}
+                >
+                  {l}
+                </button>
+              ),
+            )}
           </div>
-          <div className="grid c2">{shown.map((s) => <SvcCard key={s.id} s={s} />)}</div></>)}
+          <div className="grid c2">
+            {shown.map((s) => (
+              <SvcCard key={s.id} s={s} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -89,15 +636,63 @@ export function ServiceDetail() {
   const { list, err } = useServices();
   const { link } = useCenter();
   const s = list?.find((x) => String(x.id) === id);
-  if (err) return <div className="wrap"><State icon="wifi" title="تعذر تحميل الخدمة" text="جرّب تاني." /></div>;
-  if (!list) return <div className="narrow"><div className="card sk" style={{ height: 260 }} /></div>;
-  if (!s) return <div className="wrap"><State icon="circle-question" title="الخدمة غير موجودة" text="ممكن تكون اتشالت أو الرابط غلط." /><div className="row" style={{ justifyContent: "center" }}><Link className="btn" to={link("/services")}>كل الخدمات</Link></div></div>;
+  if (err)
+    return (
+      <div className="wrap">
+        <State icon="wifi" title="تعذر تحميل الخدمة" text="جرّب تاني." />
+      </div>
+    );
+  if (!list)
+    return (
+      <div className="narrow">
+        <div className="card sk" style={{ height: 260 }} />
+      </div>
+    );
+  if (!s)
+    return (
+      <div className="wrap">
+        <State
+          icon="circle-question"
+          title="الخدمة غير موجودة"
+          text="ممكن تكون اتشالت أو الرابط غلط."
+        />
+        <div className="row" style={{ justifyContent: "center" }}>
+          <Link className="btn" to={link("/services")}>
+            كل الخدمات
+          </Link>
+        </div>
+      </div>
+    );
   return (
-    <div className="narrow"><Link className="back" to={link("/services")}><I n="arrow-right" /> الخدمات</Link>
-      <div className="dhead"><SvcImg s={s} size={120} /><div style={{ minWidth: 0 }}><h1 style={{ fontSize: 30 }}>{clean(s.name_ar || s.name)}</h1>
-        <div className="row" style={{ gap: 12, marginTop: 6 }}><span className="muted"><I n="clock" /> {num(s.duration_minutes)} دقيقة</span><span className="tag mute">{catName(s.category)}</span></div></div></div>
-      <div className="card" style={{ marginTop: 16 }}><p style={{ whiteSpace: "pre-line" }}>{s.description}</p></div>
-      <div className="card row" style={{ justifyContent: "space-between", marginTop: 12 }}><span className="price">{money(s.price)}</span><Link className="btn" to={link(`/book?s=${s.id}`)}><I n="calendar-check" />احجز الآن</Link></div>
+    <div className="narrow">
+      <Link className="back" to={link("/services")}>
+        <I n="arrow-right" /> الخدمات
+      </Link>
+      <div className="dhead">
+        <SvcImg s={s} size={120} />
+        <div style={{ minWidth: 0 }}>
+          <h1 style={{ fontSize: 30 }}>{clean(s.name_ar || s.name)}</h1>
+          <div className="row" style={{ gap: 12, marginTop: 6 }}>
+            <span className="muted">
+              <I n="clock" /> {num(s.duration_minutes)} دقيقة
+            </span>
+            <span className="tag mute">{catName(s.category)}</span>
+          </div>
+        </div>
+      </div>
+      <div className="card" style={{ marginTop: 16 }}>
+        <p style={{ whiteSpace: "pre-line" }}>{s.description}</p>
+      </div>
+      <div
+        className="card row"
+        style={{ justifyContent: "space-between", marginTop: 12 }}
+      >
+        <span className="price">{money(s.price)}</span>
+        <Link className="btn" to={link(`/book?s=${s.id}`)}>
+          <I n="calendar-check" />
+          احجز الآن
+        </Link>
+      </div>
     </div>
   );
 }

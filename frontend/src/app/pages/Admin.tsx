@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, type Center, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
-import { I, money, clean } from "../lib/ui";
+import { I, money, clean, num } from "../lib/ui";
+import { Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
 import { own } from "./Public";
 
@@ -35,8 +36,21 @@ function Bookings() {
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />;
   if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  return (<div className="bk"><Msg err={e2} />{!d.data.length ? <div className="state"><h3>مفيش حجوزات لسه</h3></div> : d.data.map((b) => (
-    <article className="card bk" key={b.id}><div className="h"><h3>{b.user?.name || b.guest_name}</h3><span className="tag mute">{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
+  const rows = d.data;
+  const count = (s: string) => rows.filter((b) => b.status === s).length;
+  const today = new Date().toLocaleDateString("en-CA");
+  const stats = [
+    { label: "إجمالي الحجوزات", value: rows.length, icon: "calendar-days", tone: "teal" },
+    { label: "بانتظار التأكيد", value: count("pending"), icon: "hourglass-half", tone: "amber" },
+    { label: "حجوزات مؤكدة", value: count("confirmed"), icon: "circle-check", tone: "green" },
+    { label: "حجوزات النهارده", value: rows.filter((b) => b.appointment_date.slice(0, 10) === today).length, icon: "sun", tone: "navy" },
+  ];
+  const tone: Record<string, string> = { pending: "warn", confirmed: "ok", completed: "mute", cancelled: "danger" };
+  return (<div className="bk"><Msg err={e2} />
+    <div className="adx-stats">{stats.map((s) => <div className="adx-stat" data-tone={s.tone} key={s.label}><span className="adx-stat-ic"><I n={s.icon} /></span><div><b>{num(s.value)}</b><small>{s.label}</small></div></div>)}</div>
+    <div className="adx-sec"><h2>كل الحجوزات</h2><span className="tag mute">{num(rows.length)} حجز</span></div>
+    {!rows.length ? <div className="state"><h3>مفيش حجوزات لسه</h3></div> : rows.map((b) => (
+    <article className="card bk" key={b.id}><div className="h"><h3>{b.user?.name || b.guest_name}</h3><span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · {fmtTime(b.appointment_start.slice(0, 5))}</span><span dir="ltr">{b.user?.phone || b.guest_phone}</span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr">{b.booking_ref}</span></div>
       {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {money(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
       {b.refund_status === "due" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>استرداد مستحق للعميل: {money(Number(b.refund_amount))} <button className="btn sm" onClick={async () => { try { await api.post(`/admin/bookings/${b.id}/refund-done`); load(); } catch (x) { setE(errorText(x)); } }}>تم الاسترداد</button></span></div> : b.refund_status === "refunded" ? <p className="muted" style={{ fontSize: 14 }}>تم استرداد {money(Number(b.refund_amount))}</p> : null}
@@ -221,18 +235,82 @@ function Consults() {
 
 const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
 
+const GROUPS: [string, string[]][] = [
+  ["العمليات", ["bookings", "schedule", "consults", "payments"]],
+  ["المحتوى", ["services", "specialists", "works", "gallery"]],
+  ["الإعدادات", ["center", "staff"]],
+];
+const DESC: Record<string, string> = {
+  bookings: "تابع الحجوزات، أكدها، وراجع حالة الدفع.",
+  services: "أضف الخدمات وعدّل الأسعار والتفاصيل.",
+  schedule: "اضبط المواعيد المتاحة وأيام العمل.",
+  center: "حدّث بيانات المركز ومعلومات التواصل.",
+  works: "اعرض نماذج من سابقة الأعمال.",
+  gallery: "أضف صور وفيديوهات لمعرض المركز.",
+  specialists: "أدر ملفات المتخصصين وصورهم.",
+  payments: "راجع عمليات الدفع والاسترداد.",
+  staff: "أضف أعضاء الفريق وحدد صلاحياتهم.",
+  consults: "اقرأ استشارات العملاء ورد عليها.",
+};
+
 export default function Admin() {
-  const { user, ready } = useAuth();
-  const { link } = useCenter();
+  const { user, ready, logout } = useAuth();
+  const { center, link } = useCenter();
+  const nav = useNavigate();
   const { tab } = useParams();
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    document.documentElement.classList.add("adx-mode");
+    return () => { document.documentElement.classList.remove("adx-mode", "adx-lock"); };
+  }, []);
+  useEffect(() => { document.documentElement.classList.toggle("adx-lock", open); }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   if (!ready) return null;
   if (!user || !(user.role === "admin" || user.role === "staff" || user.role === "specialist")) return <Navigate to={link("/login")} replace />;
   const mine = TABS.filter((t) => can(user, t[3]));
   const cur = mine.find((t) => t[0] === tab) || mine[0];
   const View = VIEW[cur[0]];
+  const groups = GROUPS.map(([label, keys]) => [label, keys.map((k) => mine.find((t) => t[0] === k)).filter(Boolean) as typeof mine] as const).filter((g) => g[1].length);
+
   return (
-    <div className="wrap"><div className="page-h"><h1>لوحة الإدارة</h1></div>
-      <nav className="atabs" aria-label="أقسام الإدارة">{mine.map((t) => <Link key={t[0]} to={link(`/admin/${t[0]}`)} aria-selected={cur[0] === t[0]}><I n={t[2]} />{t[1]}</Link>)}</nav>
-      <div style={{ marginTop: 12, paddingBottom: 90 }}><View /></div></div>
+    <div className="adx">
+      <a className="skip" href="#adx-main">تخطّي للقائمة الجانبية</a>
+      <div className={"adx-scrim" + (open ? " on" : "")} onClick={() => setOpen(false)} />
+      <aside id="adx-side" className={"adx-side" + (open ? " open" : "")} aria-label="تنقل لوحة الإدارة">
+        <div className="adx-brand">
+          <Link className="adx-logo" to={link("/")} onClick={() => setOpen(false)}><Logo size={40} /><span><b>{center?.name || "المركز"}</b><small>لوحة الإدارة</small></span></Link>
+          <button className="adx-x" aria-label="إغلاق القائمة" onClick={() => setOpen(false)}><I n="xmark" /></button>
+        </div>
+        <nav className="adx-nav">
+          {groups.map(([label, items]) => <div className="adx-grp" key={label}><small>{label}</small>{items.map((t) => <Link key={t[0]} to={link(`/admin/${t[0]}`)} className={"adx-link" + (cur[0] === t[0] ? " on" : "")} aria-current={cur[0] === t[0] ? "page" : undefined} onClick={() => setOpen(false)}><I n={t[2]} /><span>{t[1]}</span></Link>)}</div>)}
+        </nav>
+        <div className="adx-side-foot">
+          <Link className="adx-link" to={link("/")} onClick={() => setOpen(false)}><I n="arrow-up-right-from-square" /><span>زيارة الموقع</span></Link>
+          <button className="adx-link adx-logout" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" /><span>تسجيل الخروج</span></button>
+        </div>
+      </aside>
+
+      <div className="adx-shell">
+        <header className="adx-top">
+          <button className="adx-menu" aria-label="فتح القائمة" aria-expanded={open} aria-controls="adx-side" onClick={() => setOpen(true)}><I n="bars" /></button>
+          <div className="adx-top-title">
+            <small>لوحة الإدارة</small>
+            <h1>{cur[1]}</h1>
+            <p>{DESC[cur[0]] || ""}</p>
+          </div>
+          <div className="adx-top-actions">
+            <div className="adx-user"><span className="adx-av">{(user.name || "أ")[0]}</span><span className="adx-uname">{user.name}</span></div>
+          </div>
+        </header>
+        <main id="adx-main" className="adx-main"><View /></main>
+      </div>
+    </div>
   );
 }
