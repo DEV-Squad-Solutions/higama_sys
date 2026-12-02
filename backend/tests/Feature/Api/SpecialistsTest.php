@@ -173,10 +173,12 @@ class SpecialistsTest extends ApiTestCase
         $add = $this->postJson('/api/bookings', $this->body($s->id, ['appointment_start' => '11:00', 'guest_name' => 'Client', 'guest_phone' => '01077778888']))->assertCreated();
         $this->assertNull($add->json('user_id'));
         $this->assertSame('Client', $add->json('guest_name'));
-        // cancels / deletes
+        // cancels, but cannot delete: deletion is a soft delete reserved for the center admin
         $this->putJson('/api/bookings/' . $guest->json('id'), ['status' => 'cancelled'])->assertOk();
-        $this->deleteJson('/api/bookings/' . $add->json('id'))->assertOk();
-        $this->assertDatabaseMissing('bookings', ['id' => $add->json('id')]);
+        $this->deleteJson('/api/bookings/' . $add->json('id'))->assertForbidden();
+        $this->assertDatabaseHas('bookings', ['id' => $add->json('id'), 'deleted_at' => null]);
+        // cancel it so the specialist has no upcoming bookings (deleting him is refused otherwise)
+        $this->putJson('/api/bookings/' . $add->json('id'), ['status' => 'cancelled'])->assertOk();
         $this->getJson('/api/admin/bookings/' . $guest->json('id'))->assertOk();
         // but cannot run the center
         $this->getJson('/api/admin/specialists')->assertForbidden();

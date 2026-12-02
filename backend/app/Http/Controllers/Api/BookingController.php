@@ -22,8 +22,23 @@ class BookingController extends Controller
         $user = $request->user();
 
         $scope = $request->query('scope');
+        $search = trim((string) $request->query('q', ''));
         $bookings = $user->isBookingStaff()
             ? Booking::with(['user:id,name,phone,email,age,weight', 'therapySession', 'specialist:id,name,title'])
+                     ->when($request->filled('date') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date')), fn ($q) => $q->whereDate('appointment_date', $request->query('date')))   // one picked day
+                     ->when($request->filled('status') && in_array($request->query('status'), ['pending', 'confirmed', 'completed', 'cancelled'], true), fn ($q) => $q->where('status', $request->query('status')))
+                     ->when($request->query('payment') === 'paid', fn ($q) => $q->where('payment_status', 'paid'))
+                     ->when($request->query('payment') === 'center', fn ($q) => $q->where('payment_method', 'center'))
+                     ->when($request->query('payment') === 'unpaid', fn ($q) => $q->where('payment_status', '!=', 'paid'))
+                     ->when($search !== '', function ($q) use ($search) {   // client name, phone or booking ref
+                         $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $search) . '%';
+                         $q->where(function ($w) use ($like) {
+                             $w->where('booking_ref', 'like', $like)
+                               ->orWhere('guest_name', 'like', $like)
+                               ->orWhere('guest_phone', 'like', $like)
+                               ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like)->orWhere('phone', 'like', $like));
+                         });
+                     })
                      ->when($user->role === 'specialist' || $request->boolean('mine'), fn ($q) => $q->where('specialist_id', $this->mySpecialistId($user) ?: 0))   // a specialist sees only his own bookings
                      ->when($user->role !== 'specialist' && $request->filled('specialist_id'), fn ($q) => $q->where('specialist_id', (int) $request->query('specialist_id')))   // admin / super admin looking at one doctor's list
                      ->when($scope === 'today', fn ($q) => $q->whereDate('appointment_date', now()->toDateString())->orderBy('appointment_start'))
@@ -293,7 +308,8 @@ $request->merge([
             }
             $booking->update(['status' => 'cancelled']);
         } else {
-            $booking->delete();  // الأدمن يحذف نهائياً
+            abort_unless(in_array($request->user()->role, ['admin', 'super_admin'], true), 403, 'غير مصرح بالحذف');   // soft delete: center/super admin only, hidden and recoverable, audit-logged
+            $booking->delete();
         }
 
         return response()->json(['message' => 'تم بنجاح']);
