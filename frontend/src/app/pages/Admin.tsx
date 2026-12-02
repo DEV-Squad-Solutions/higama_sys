@@ -102,11 +102,12 @@ function Schedule() {
     <button className="btn" onClick={save}>حفظ المواعيد</button></div>);
 }
 
+const SOC_TYPES: [string, string][] = [["facebook", "فيسبوك"], ["instagram", "إنستجرام"], ["tiktok", "تيك توك"], ["youtube", "يوتيوب"], ["x", "X (تويتر)"], ["other", "رابط آخر"]];
 function CenterForm() {
   const { d, err } = useLoad<Center>("/admin/center");
-  const [f, setF] = useState<Record<string, string>>({}); const [m, setM] = useState(""); const [e, setE] = useState(""); const [hero, setHero] = useState<string | null>(null); const [heroUrl, setHeroUrl] = useState<string | null>(null);
-  useEffect(() => { if (d) { setHero((d.content?.hero_image as string) || null); setHeroUrl((d.content?.hero_image_url as string) || null); setF({ name: d.name || "", name_ar: d.name_ar || "", tagline: d.tagline || "", description: d.description || "", phone: d.phone || "", whatsapp: d.whatsapp || "", email: d.email || "", address: d.address || "", city: d.city || "", map_url: d.map_url || "" }); } }, [d]);
-  const save = async () => { setE(""); setM(""); try { const b: Record<string, unknown> = {}; Object.entries(f).forEach(([k, v]) => { b[k] = v === "" && k !== "name" ? null : v; }); b.content = { ...(d?.content || {}), hero_image: hero }; await api.put("/admin/center", b); setM("تم الحفظ."); } catch (x) { setE(errorText(x)); } };
+  const [f, setF] = useState<Record<string, string>>({}); const [m, setM] = useState(""); const [e, setE] = useState(""); const [socials, setSocials] = useState<{ type: string; url: string; label: string }[]>([]); const [hero, setHero] = useState<string | null>(null); const [heroUrl, setHeroUrl] = useState<string | null>(null);
+  useEffect(() => { if (d) { setSocials((d.socials || []).map((x) => ({ type: x.type, url: x.url, label: x.label || "" }))); setHero((d.content?.hero_image as string) || null); setHeroUrl((d.content?.hero_image_url as string) || null); setF({ name: d.name || "", name_ar: d.name_ar || "", tagline: d.tagline || "", description: d.description || "", phone: d.phone || "", whatsapp: d.whatsapp || "", email: d.email || "", address: d.address || "", city: d.city || "", map_url: d.map_url || "" }); } }, [d]);
+  const save = async () => { setE(""); setM(""); try { const b: Record<string, unknown> = {}; Object.entries(f).forEach(([k, v]) => { b[k] = v === "" && k !== "name" ? null : v; }); b.content = { ...(d?.content || {}), hero_image: hero }; b.socials = socials.filter((x) => x.url.trim()).map((x) => ({ type: x.type, url: /^https?:\/\//i.test(x.url.trim()) ? x.url.trim() : `https://${x.url.trim()}`, ...(x.type === "other" && x.label.trim() ? { label: x.label.trim() } : {}) })); await api.put("/admin/center", b); setM("تم الحفظ."); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   const t = (k: string, label: string, x: object = {}) => <Fld key={k} id={`c-${k}`} label={label} v={f[k] || ""} set={(v) => setF({ ...f, [k]: v })} {...x} />;
   return (<div className="card"><Msg ok={m} err={e} />{t("name", "اسم المركز (EN)", { dir: "ltr" })}{t("name_ar", "اسم المركز (عربي)")}{t("tagline", "شعار قصير")}
@@ -116,6 +117,13 @@ function CenterForm() {
       {own(heroUrl) ? <span className="hero-prev"><img src={own(heroUrl)!} alt="" /></span> : <p className="muted" style={{ fontSize: 14 }}>مفيش صورة. بتظهر الصورة الافتراضية.</p>}
       <input type="file" accept="image/*" aria-label="صورة الصفحة الرئيسية" onChange={async (x) => { const fl = x.target.files?.[0]; if (!fl) return; setE(""); try { const r = await api.post<{ path: string; url: string }>("/admin/upload", (() => { const fd = new FormData(); fd.append("file", fl); return fd; })()); setHero(r.data.path); setHeroUrl(r.data.url); setM("اضغط حفظ عشان الصورة تظهر."); } catch (er) { setE(errorText(er)); } }} />
       {hero ? <button type="button" className="btn sm ghost" onClick={() => { setHero(null); setHeroUrl(null); setM("اضغط حفظ."); }}><I n="trash" />إزالة الصورة</button> : null}</div>
+    <div className="soc-ed"><span className="flbl">روابط التواصل (بتظهر في أسفل الموقع)</span>
+      {socials.map((x, i) => <div className="soc-row" key={i}>
+        <select className="inp" aria-label="نوع الرابط" value={x.type} onChange={(e) => setSocials(socials.map((y, j) => j === i ? { ...y, type: e.target.value } : y))}>{SOC_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <input className="inp" dir="ltr" inputMode="url" placeholder="https://" aria-label="الرابط" value={x.url} onChange={(e) => setSocials(socials.map((y, j) => j === i ? { ...y, url: e.target.value } : y))} />
+        {x.type === "other" ? <input className="inp" placeholder="اسم الرابط (مثال: موقعنا)" aria-label="اسم الرابط" maxLength={60} value={x.label} onChange={(e) => setSocials(socials.map((y, j) => j === i ? { ...y, label: e.target.value } : y))} /> : null}
+        <button type="button" className="btn sm ghost" aria-label="حذف الرابط" onClick={() => setSocials(socials.filter((_, j) => j !== i))}><I n="trash" /></button></div>)}
+      {socials.length < 12 ? <button type="button" className="btn sm sec" onClick={() => setSocials([...socials, { type: socials.some((y) => y.type === "facebook") ? (socials.some((y) => y.type === "instagram") ? "other" : "instagram") : "facebook", url: "", label: "" }])}><I n="plus" />إضافة رابط</button> : null}</div>
     <p className="muted" style={{ marginTop: 14 }}>شكل المركز (الثيم) بيحدده مسؤول المنصة.</p>
     <button className="btn" onClick={save}>حفظ</button></div>);
 }

@@ -51,7 +51,8 @@ class CenterController extends Controller
         'content' => 'nullable|array',
         'socials' => 'nullable|array|max:12',
         'socials.*.type' => 'required_with:socials|string|max:30',
-        'socials.*.url' => 'required_with:socials|url|max:500',
+        'socials.*.url' => ['required_with:socials', 'url:http,https', 'max:500'],
+        'socials.*.label' => 'nullable|string|max:60',
     ];
 
     public function mine(Request $request)

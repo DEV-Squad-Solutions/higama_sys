@@ -165,6 +165,21 @@ class CentersTest extends ApiTestCase
         $this->putJson('/api/admin/center', ['map_url' => 'javascript:alert(1)'])->assertStatus(422);
     }
 
+    public function test_center_admin_sets_social_links_with_custom_label(): void
+    {
+        $a = $this->center('A');
+        Sanctum::actingAs($this->adminOf($a));
+        $r = $this->putJson('/api/admin/center', ['socials' => [
+            ['type' => 'facebook', 'url' => 'https://facebook.com/x'],
+            ['type' => 'other', 'url' => 'https://example.com/shop', 'label' => 'متجرنا'],
+        ]])->assertOk();
+        $this->assertSame('متجرنا', $a->fresh()->socials[1]['label']);
+        $this->assertCount(2, $r->json('socials'));
+        $this->putJson('/api/admin/center', ['socials' => [['type' => 'other', 'url' => 'javascript:alert(1)']]])->assertStatus(422);
+        $this->putJson('/api/admin/center', ['socials' => []])->assertOk();
+        $this->assertSame([], $a->fresh()->socials);
+    }
+
     public function test_unknown_center_header_is_404_for_visitors(): void
     {
         $this->center('A');
