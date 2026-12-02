@@ -122,7 +122,7 @@ export default function Booking() {
           ? <div className="state"><span className="ic"><I n="calendar-xmark" /></span><h3>لا مواعيد في اليوم ده</h3><p className="muted">جرّب يوم تاني.</p></div>
           : <div className="slots">{today.map((x) => <button key={x.start_time} className="slot" disabled={!x.is_available} aria-pressed={time === x.start_time} onClick={() => { setTime(x.start_time); if (!f.gender && aud(date) !== "all") setF({ ...f, gender: aud(date) === "men" ? "m" : "f" }); }}>{fmtTime(x.start_time)}{x.specialist_name ? <small className="who">{x.specialist_name}</small> : null}</button>)}</div>}
         <div style={{ height: 100 }} />
-        <div className="sticky-act"><div className="in"><div className="sum">{ok ? <><b>{fmtDate(date)} · {fmtTime(time!)}</b><span className="muted">{clean(s.name_ar)}</span></> : <span className="muted">اختر وقتاً متاحاً للمتابعة</span>}</div>
+        <div className="sticky-act"><div className="in"><div className="sum">{ok ? <><b>{fmtDate(date)} · <bdi>{fmtTime(time!)}</bdi></b><span className="muted">{clean(s.name_ar)}</span></> : <span className="muted">اختر وقتاً متاحاً للمتابعة</span>}</div>
           <button className="btn" disabled={!ok} onClick={() => setStep(3)}>التالي <I n="arrow-left" /></button></div></div></div>
     );
   }
@@ -133,7 +133,7 @@ export default function Booking() {
     <div className="narrow"><Steps n={3} /><h1 className="bh">بياناتك والتأكيد</h1>
       {errs.form ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{errs.form}</span></div> : null}
       <div className="card"><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div>
-        <div className="sumline"><span>الموعد</span><b>{fmtDate(date)} · {fmtTime(time || "00:00")} <button className="muted" style={{ fontWeight: 400, fontSize: 13 }} onClick={() => setStep(2)}>(تغيير)</button></b></div>
+        <div className="sumline"><span>الموعد</span><b>{fmtDate(date)} · <bdi>{fmtTime(time || "00:00")}</bdi> <button className="muted" style={{ fontWeight: 400, fontSize: 13 }} onClick={() => setStep(2)}>(تغيير)</button></b></div>
         {chosen?.specialist_name ? <div className="sumline"><span>المتخصص</span><b>{chosen.specialist_name}</b></div> : null}
         {user && !onBehalf ? <div className="sumline"><span>باسم</span><b>{user.name}</b></div> : null}</div>
       {asGuest ? <div className="card" style={{ marginTop: 12 }}><h3 style={{ margin: "0 0 4px" }}>{onBehalf ? "بيانات العميل" : "بياناتك"}</h3>
