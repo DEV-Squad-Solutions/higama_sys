@@ -95,7 +95,7 @@ html.nav-pin .adm-side,html.nav-pin .adm-main{transition:padding .3s var(--bar-e
 .tabbar.hide{transform:none}
 .tabbar a{flex:1 1 0;min-width:0;min-height:48px;height:48px;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;line-height:1.2}
 .tabbar a.cta{flex:1.2 1 0}
-.tabbar a.cta span.pill{width:auto;min-width:76px;height:48px;min-height:48px;padding:0 14px;margin-top:-12px;animation:none;border-radius:16px}
+.tabbar a.cta span.pill{width:auto;min-width:76px;height:44px;min-height:44px;padding:0 14px;margin-top:0;animation:none;border-radius:16px}
 .tabbar a:not(.cta)::before{display:none}
 @media(min-width:768px){.tabbar{display:none}}
 @media(max-width:767px){body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.is-admin body{padding-bottom:0}}
