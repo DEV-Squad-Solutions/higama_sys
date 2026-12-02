@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 
 export const I = ({ n, brand }: { n: string; brand?: boolean }) => <i className={`fa-${brand ? "brands" : "solid"} fa-${n}`} aria-hidden="true" />;
@@ -19,6 +19,15 @@ export const clean = (t: string | null | undefined) => (t || "").replace(/[\p{Ex
  */
 export function BottomSheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [closing, setClosing] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const close = () => {
+    if (closing) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onClose(); return; }
+    setClosing(true);
+    timer.current = setTimeout(onClose, 260);
+  };
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -43,21 +52,28 @@ export function BottomSheet({ label, onClose, children }: { label: string; onClo
     const te = (e: TouchEvent) => {
       if (!active) return;
       const m = moved, d = parseFloat((el.style.transform.match(/translateY\(([\d.]+)px\)/) || [])[1] || "0");
-      el.style.transition = "";
-      el.style.transform = "";
       active = false;
-      if (m && d > 100) onClose();
+      if (m && d > 100) {
+        // fly out from the finger position, scrim fades via the closing class
+        el.style.transition = "transform .26s cubic-bezier(.3,.7,.4,1)";
+        el.style.transform = "translateY(105%)";
+        close();
+      } else {
+        // spring back to place
+        el.style.transition = "";
+        el.style.transform = "";
+      }
       if (m) e.preventDefault();
     };
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     el.addEventListener("touchstart", ts, { passive: true });
     el.addEventListener("touchmove", tm, { passive: false });
     el.addEventListener("touchend", te);
     document.addEventListener("keydown", key);
     return () => { el.removeEventListener("touchstart", ts); el.removeEventListener("touchmove", tm); el.removeEventListener("touchend", te); document.removeEventListener("keydown", key); };
-  }, [onClose]);
+  }, [onClose, closing]);
   return createPortal(
-    <div className="ovl" onClick={onClose}>
+    <div className={closing ? "ovl sh-closing" : "ovl"} onClick={close}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={label} ref={ref} onClick={(e) => e.stopPropagation()}>
         <div className="sh-grip" aria-hidden="true"><span /></div>
         {children}
