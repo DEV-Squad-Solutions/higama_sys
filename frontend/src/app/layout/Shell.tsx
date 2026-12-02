@@ -124,6 +124,7 @@ function RoleSwitch() {
   if (doc) items.push({ k: "doc", to: link(user.role === "specialist" ? "/admin" : "/admin/mybookings"), label: "لوحة الدكتور", icon: "user-doctor", on: user.role === "specialist" ? /^\/admin/.test(rest) : /^\/admin\/(mybookings|myhours)/.test(rest) });
   if (sa && !inCenter) items.push({ k: "pdoc", to: "/platform/doctor", label: "لوحة الدكتور", icon: "user-doctor", on: /^\/platform\/doctor/.test(rest) });
   if (items.length && (inCenter || !sa)) items.push({ k: "cust", to: link("/"), label: "واجهة العميل", icon: "eye", on: !/^\/(admin|platform)/.test(rest) });
+  if (items.length) items.push({ k: "me", to: link("/profile"), label: "معلوماتي وصورتي", icon: "user-pen", on: /^\/profile/.test(rest) });   // every non-customer role: own info + photo one tap away
   if (items.length < 2) return null;
   return <nav className="rsw wrap" aria-label="تبديل اللوحة" style={{ "--n": items.length } as React.CSSProperties}>{items.map((i) => <Link key={i.k} to={i.to} className={`pill-b ${i.on ? "on" : ""}`} aria-current={i.on ? "page" : undefined}><I n={i.icon} />{i.label}</Link>)}</nav>;
 }
