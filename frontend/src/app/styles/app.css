@@ -1601,3 +1601,10 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .flt .chips .cb{min-height:40px;padding:0 14px;font-size:14px}
 .flt .flt-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
 @media(max-width:600px){.flt .flt-top{grid-template-columns:1fr}.flt input[type="date"]{width:100%}}
+/* BottomSheet spring transitions: slide-up open, eased close, spring drag */
+.sheet{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+@keyframes sup{from{transform:translateY(100%)}}
+.ovl.sh-closing{animation:fout .26s ease forwards}
+.ovl.sh-closing .sheet{transition:transform .26s cubic-bezier(.3,.7,.4,1);transform:translateY(105%)}
+@keyframes fout{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.ovl.sh-closing,.ovl.sh-closing .sheet{animation:none!important;transition:none!important}}
