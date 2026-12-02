@@ -145,6 +145,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
         Route::delete('/admin/specialists/{specialist}', [\App\Http\Controllers\Api\SpecialistController::class, 'destroy']);
         Route::post('/admin/specialists/{specialist}/account', [\App\Http\Controllers\Api\SpecialistController::class, 'account']);
         Route::get('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'show']);
+        Route::post('/admin/payments/verify-keys', [\App\Http\Controllers\Api\PaymentController::class, 'verifyKeys'])->middleware('slide:6,60');
         Route::put('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'update']);
         Route::get('/admin/audit', [CenterController::class, 'audit']);
         Route::get('/admin/center', [CenterController::class, 'mine']);

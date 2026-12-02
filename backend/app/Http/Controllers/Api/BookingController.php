@@ -59,6 +59,7 @@ class BookingController extends Controller
 public function store(Request $request): JsonResponse
 {
 $user = auth('sanctum')->user();
+$staffMade = $user && $user->isBookingStaff() && $request->filled('guest_phone');   // staff booking for a client at the desk: no deposit
 // An admin or specialist adds a booking for a client by sending the client's name and phone: it is stored like a guest booking.
 if ($user && $user->isBookingStaff() && $request->filled('guest_phone')) $user = null;
 $request->merge([
@@ -122,6 +123,15 @@ $request->merge([
     $session = \App\Models\TherapySession::findOrFail($data['therapy_session_id']);
     $online = ($data['payment_method'] ?? 'center') === 'online';
     $channel = $data['payment_channel'] ?? null;
+    // A center with a booking deposit takes the deposit by wallet (Vodafone Cash) before the booking counts. Not skippable by API clients.
+    $depositSet = \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id);
+    $depAmt = $depositSet->depositFor($session);
+    $isDeposit = ! $staffMade && $depositSet->depositActive() && $depAmt > 0;
+    $payAmount = $session->price;
+    if ($isDeposit) {
+        $online = true; $channel = 'wallet';
+        $payAmount = $depAmt;
+    }
     $returnBase = $data['return_base'] ?? null;
     unset($data['payment_method'], $data['payment_channel'], $data['return_base']);
     $pay = null;
@@ -131,7 +141,7 @@ $request->merge([
         if (! in_array($channel, $pay->onlineChannels(), true)) {
             return response()->json(['message' => 'طريقة الدفع دي مش متاحة في المركز ده.', 'error' => 'PAYMENT_METHOD_UNAVAILABLE'], 422);
         }
-        if ((float) $session->price <= 0) {
+        if (! $isDeposit && (float) $session->price <= 0) {
             return response()->json(['message' => 'الخدمة دي سعرها مش محدد، ادفع في المركز.', 'error' => 'NO_PRICE'], 422);
         }
     } elseif (! \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id)->pay_at_center
@@ -180,7 +190,7 @@ $request->merge([
     }
 
     $guestToken = $guest ? \Illuminate\Support\Str::random(40) : null;
-    $booking = DB::transaction(function () use ($data, $request, $user, $guestToken, $online, $channel, $session) {
+    $booking = DB::transaction(function () use ($data, $request, $user, $guestToken, $online, $channel, $session, $payAmount, $isDeposit) {
         $exists = Booking::whereIn('status', ['pending', 'confirmed'])
             ->when($data['specialist_id'] ?? null, fn ($q, $sp) => $q->where(fn ($w) => $w->whereNull('specialist_id')->orWhere('specialist_id', $sp)))
             ->whereDate('appointment_date', $data['appointment_date'])
@@ -207,7 +217,7 @@ $request->merge([
         }
         $b->forceFill(['payment_method' => 'center', 'payment_status' => 'unpaid']);
         if ($online) {
-            $b->forceFill(['payment_method' => 'online', 'payment_channel' => $channel, 'payment_status' => 'pending', 'payment_amount' => $session->price,
+            $b->forceFill(['payment_method' => 'online', 'payment_channel' => $channel, 'payment_status' => 'pending', 'payment_amount' => $payAmount, 'is_deposit' => $isDeposit,
                 'payment_session' => \Illuminate\Support\Str::random(40), 'payment_expires_at' => now()->addMinutes(config('payments.hold_minutes'))]);
         }
         $b->save();

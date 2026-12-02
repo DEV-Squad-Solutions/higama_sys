@@ -70,7 +70,7 @@ class PaymentsTest extends ApiTestCase
 
     public function test_public_options_show_only_enabled_methods_and_no_keys(): void
     {
-        $this->getJson('/api/payments/options')->assertOk()->assertExactJson(['pay_at_center' => true, 'online' => [], 'currency' => 'EGP', 'refund_fee_percent' => 10]);
+        $this->getJson('/api/payments/options')->assertOk()->assertExactJson(['pay_at_center' => true, 'online' => [], 'deposit' => null, 'currency' => 'EGP', 'refund_fee_percent' => 10]);
         $this->enableOnline(['wallet_enabled' => false]);
         $res = $this->getJson('/api/payments/options')->assertOk();
         $this->assertSame(['card', 'instapay'], $res->json('online'));
@@ -119,6 +119,90 @@ class PaymentsTest extends ApiTestCase
         $b->refresh();
         $this->assertSame('confirmed', $b->status);
         $this->assertSame('paid', $b->payment_status);
+    }
+
+    public function test_deposit_is_taken_by_wallet_and_confirmed_by_the_signed_webhook(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy(['price' => 300]);
+        $this->enableOnline();
+        $this->asAdminAgain();
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertStatus(422);   // keys not verified yet
+        $this->postJson('/api/admin/payments/verify-keys')->assertOk()->assertJsonPath('ok', true);
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertOk()->assertJsonPath('deposit_active', true);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/payments/options')->assertOk()->assertJsonPath('deposit.amount', 50)->assertJsonPath('deposit.channel', 'wallet');
+        // the client asks to pay at the center: the deposit still applies (cannot be skipped)
+        $res = $this->postJson('/api/bookings/guest', $this->body($s->id, ['guest_name' => 'Ali', 'guest_phone' => '01012345678', 'payment_method' => 'center']))->assertCreated();
+        $this->assertSame('pending', $res->json('status'));
+        $this->assertSame('pending', $res->json('payment_status'));
+        $this->assertNotNull($res->json('payment_url'));
+        $b = Booking::withoutGlobalScopes()->find($res->json('id'));
+        $this->assertEquals(50.0, (float) $b->payment_amount);
+        $this->assertTrue((bool) $b->is_deposit);
+        $this->assertSame('wallet', $b->payment_channel);
+        $data = ['merchantOrderId' => 'BK' . $b->id, 'status' => 'SUCCESS', 'amount' => 50, 'currency' => 'EGP', 'transactionId' => 'TX-D', 'method' => 'wallet'];
+        $data['signatureKeys'] = ['amount', 'currency', 'merchantOrderId', 'method', 'status', 'transactionId'];
+        $this->postJson('/api/payments/kashier/webhook', ['event' => 'pay', 'data' => $data], ['x-kashier-signature' => 'forged'])->assertStatus(401);
+        $this->assertSame('pending', $b->fresh()->status);
+        $this->postJson('/api/payments/kashier/webhook', ['event' => 'pay', 'data' => $data], ['x-kashier-signature' => KashierGateway::signature($data, 'pay-key-SECRET')])->assertOk();
+        $this->assertSame('confirmed', $b->fresh()->status);
+    }
+
+    public function test_deposit_needs_wallet_and_keys_and_is_skipped_for_staff_desk_bookings(): void
+    {
+        $this->actAdmin();
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertStatus(422)->assertJsonPath('error', 'DEPOSIT_NEEDS_WALLET');
+        $this->enableOnline();
+        $this->asAdminAgain();
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true])->assertStatus(422);   // no amount
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertStatus(422)->assertJsonPath('error', 'DEPOSIT_NEEDS_WALLET');   // not verified
+        $this->postJson('/api/admin/payments/verify-keys')->assertOk()->assertJsonPath('settings.keys_verified', true);
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertOk();
+        // changing a key un-verifies it: the deposit stops being asked of clients until re-verified
+        $this->putJson('/api/admin/payments', ['api_key' => 'another-key'])->assertOk()->assertJsonPath('keys_verified', false)->assertJsonPath('deposit_active', false)->assertJsonPath('deposit_turned_off', true);
+        $this->postJson('/api/admin/payments/verify-keys')->assertOk();
+        $this->openWeek();
+        $s = $this->therapy(['price' => 300]);
+        $r = $this->postJson('/api/bookings', $this->body($s->id, ['guest_phone' => '01099998888']) + ['guest_name' => 'Walk In'])->assertCreated();   // desk booking by the admin
+        $this->assertSame('unpaid', $r->json('payment_status'));
+        $this->assertFalse((bool) $r->json('is_deposit'));
+    }
+
+    public function test_real_gateway_key_check_rejects_wrong_keys_and_never_echoes_them(): void
+    {
+        config(['payments.driver' => 'http']);
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::sequence()->push(['message' => 'unauthorized'], 401)->push(['sessionUrl' => 'https://x'], 200)]);
+        $this->enableOnline();
+        $this->asAdminAgain();
+        $res = $this->postJson('/api/admin/payments/verify-keys')->assertOk()->assertJsonPath('ok', false);
+        $this->assertStringNotContainsString('SECRET', $res->getContent());
+        $this->assertFalse(CenterPaymentSetting::first()->keysVerified());
+        $this->postJson('/api/admin/payments/verify-keys')->assertOk()->assertJsonPath('ok', true)->assertJsonPath('checked', 'http');
+        $this->assertTrue(CenterPaymentSetting::first()->keysVerified());
+    }
+
+    public function test_deposit_can_be_set_per_service(): void
+    {
+        $this->openWeek();
+        $a = $this->therapy(['price' => 300, 'deposit_amount' => 80]);
+        $b = $this->therapy(['price' => 400]);   // no deposit set on this service
+        $this->enableOnline();
+        $this->asAdminAgain();
+        $this->postJson('/api/admin/payments/verify-keys')->assertOk();
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_mode' => 'per_service'])->assertOk()->assertJsonPath('deposit_active', true);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/payments/options')->assertOk()->assertJsonPath('deposit.mode', 'per_service')->assertJsonPath('deposit.services.' . $a->id, 80);
+        $r = $this->postJson('/api/bookings/guest', $this->body($a->id, ['guest_name' => 'Ali', 'guest_phone' => '01012345678']))->assertCreated();
+        $this->assertEquals(80.0, (float) Booking::withoutGlobalScopes()->find($r->json('id'))->payment_amount);
+        $r2 = $this->postJson('/api/bookings/guest', $this->body($b->id, ['guest_name' => 'Sara', 'guest_phone' => '01012345679', 'appointment_start' => '11:00']))->assertCreated();
+        $this->assertSame('unpaid', $r2->json('payment_status'));   // this service has no deposit
+        $this->asAdminAgain();
+        $this->putJson('/api/admin/payments', ['deposit_mode' => 'fixed'])->assertStatus(422);   // fixed needs an amount
+        $this->putJson('/api/admin/payments', ['deposit_mode' => 'fixed', 'deposit_amount' => 500])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $r3 = $this->postJson('/api/bookings/guest', $this->body($a->id, ['guest_name' => 'Omar', 'guest_phone' => '01012345680', 'appointment_start' => '12:00']))->assertCreated();
+        $this->assertEquals(300.0, (float) Booking::withoutGlobalScopes()->find($r3->json('id'))->payment_amount);   // capped at the price
     }
 
     public function test_failed_payment_frees_the_slot_and_unpaid_holds_expire(): void
