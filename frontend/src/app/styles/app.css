@@ -1579,3 +1579,18 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .card:not(.row):not(article)>.btn{margin-top:14px}
 .card:not(.row):not(article)>.btn+p{margin-top:10px}
 @media(max-width:767px){.card:not(.row):not(article)>.btn{width:100%}}
+
+/* Booking detail sheet: shared bottom-sheet pattern (grip + swipe-down lives in BottomSheet) */
+.sheet{transition:transform .18s ease;max-height:88vh;overflow-y:auto;padding-top:12px;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+.sh-grip{display:flex;justify-content:center;padding:0 0 12px;touch-action:none;cursor:grab}
+.sh-grip span{width:44px;height:5px;border-radius:99px;background:var(--line)}
+.sh-name{font-family:var(--font-body);font-weight:800;font-size:22px;margin-bottom:2px}
+.sheet .row.sh-acts{margin-top:16px;gap:8px}
+.sheet .row.sh-acts .btn{flex:1;white-space:nowrap;padding:0 10px;font-size:15px}
+/* detail rows: label above value so the eye scans one column */
+.dt-r{display:block;padding:8px 0;border-bottom:1px dashed var(--line,#dde5e4);font-size:15px}
+.dt-r>span.muted{display:block;font-size:13px;margin-bottom:1px}
+.dt-r b{display:block;text-align:start;font-weight:700;min-width:0;overflow-wrap:anywhere}
+/* the whole booking card opens the sheet (inner buttons excluded in JS) */
+.card.tappable{cursor:pointer;transition:border-color .15s ease}
+.card.tappable:hover{border-color:var(--accent)}
