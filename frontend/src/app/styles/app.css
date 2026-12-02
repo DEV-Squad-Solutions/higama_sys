@@ -1571,3 +1571,11 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .bk .h{display:flex;align-items:center;gap:8px}
 [data-mode="dark"] .adx-x,[data-mode="dark"] .adx-menu{background:var(--adx-surface);color:var(--adx-ink);border-color:var(--adx-line)}
 [data-mode="dark"] .adx-x:hover,[data-mode="dark"] .adx-menu:hover{background:#1b2a2f;color:#7fd6dc;border-color:#24545a}
+
+/* Consistent standalone form buttons (project-wide button layout):
+   action buttons that sit directly in a form card get steady spacing and
+   go full width on mobile, like .auth-btn. Flex/grid list cards (article, .row)
+   and grid stacks (.bk stretches already) are excluded on purpose. */
+.card:not(.row):not(article)>.btn{margin-top:14px}
+.card:not(.row):not(article)>.btn+p{margin-top:10px}
+@media(max-width:767px){.card:not(.row):not(article)>.btn{width:100%}}
