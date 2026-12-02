@@ -81,12 +81,13 @@ async function shot(name, route, who, mode, width) {
   await p.close();
   console.log("shot", name);
 }
-for (const [name, route, who] of PAGES) {
+const ONLY = (process.env.ONLY || "").split(",").filter(Boolean);
+for (const [name, route, who] of PAGES.filter(([n]) => !ONLY.length || ONLY.includes(n))) {
   await shot(`${name}-mobile-light`, route, who, "light", 390);
   await shot(`${name}-mobile-dark`, route, who, "dark", 390);
 }
 // desktop views of the main screens
-for (const [name, route, who] of PAGES.filter(([n]) => ["home", "services", "admin-bookings", "admin-center", "platform"].includes(n))) {
+for (const [name, route, who] of PAGES.filter(([n]) => !ONLY.length && ["home", "services", "admin-bookings", "admin-center", "platform"].includes(n))) {
   await shot(`${name}-desktop-light`, route, who, "light", 1280);
   await shot(`${name}-desktop-dark`, route, who, "dark", 1280);
 }

@@ -74,6 +74,9 @@ export default function OverviewView({
   loading: boolean;
   onNav: (v: AdminView) => void;
 }) {
+  // guard: the API may return a non-array (error page, wrapped object, null)
+  const safeBookings: Booking[] = Array.isArray(bookings) ? bookings : [];
+
   const cards = [
     {
       icon: "bookings" as IconName,
@@ -113,7 +116,7 @@ export default function OverviewView({
     {
       icon: "revenue" as IconName,
       label: "الإيرادات",
-      target: `${stats.totalRevenue.toLocaleString()}ج.م`,
+      target: `${(stats.totalRevenue ?? 0).toLocaleString()}ج.م`,
       color: "#F5A623",
       nav: "bookings" as AdminView,
     },
@@ -171,7 +174,7 @@ export default function OverviewView({
                 </tr>
               </thead>
               <tbody>
-                {bookings.slice(0, 6).map((b, i) => (
+                {safeBookings.slice(0, 6).map((b, i) => (
                   <tr
                     key={b.id}
                     style={{ animationDelay: `${i * 40}ms` }}
@@ -201,4 +204,3 @@ export default function OverviewView({
     </div>
   );
 }
-
