@@ -49,7 +49,7 @@ function Bookings() {
   return (<div className="bk"><Msg err={e2} />
     <div className="adx-stats">{stats.map((s) => <div className="adx-stat" data-tone={s.tone} key={s.label}><span className="adx-stat-ic"><I n={s.icon} /></span><div><b>{num(s.value)}</b><small>{s.label}</small></div></div>)}</div>
     <div className="adx-sec"><h2>كل الحجوزات</h2><span className="tag mute">{num(rows.length)} حجز</span></div>
-    {!rows.length ? <div className="state"><h3>مفيش حجوزات لسه</h3></div> : rows.map((b) => (
+    {!rows.length ? <div className="state"><span className="ic"><I n="calendar" /></span><h3>مفيش حجوزات لسه</h3></div> : rows.map((b) => (
     <article className="card bk" key={b.id}><div className="h"><h3>{b.user?.name || b.guest_name}</h3><span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · {fmtTime(b.appointment_start.slice(0, 5))}</span><span dir="ltr">{b.user?.phone || b.guest_phone}</span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr">{b.booking_ref}</span></div>
       {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {money(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
@@ -232,7 +232,7 @@ function Consults() {
   const { d, err, load } = useLoad<{ id: number; name: string; phone: string | null; message: string | null; type: string; doctor_reply: string | null }[]>("/consultations");
   const [r, setR] = useState<Record<number, string>>({});
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  return (<div className="bk">{!d.length ? <div className="state"><h3>مفيش استشارات</h3></div> : d.map((c) => <article className="card" key={c.id}><b>{c.name}</b> <span className="tag mute">{c.type}</span><p>{c.message}</p>
+  return (<div className="bk">{!d.length ? <div className="state"><span className="ic"><I n="comments" /></span><h3>مفيش استشارات</h3></div> : d.map((c) => <article className="card" key={c.id}><b>{c.name}</b> <span className="tag mute">{c.type}</span><p>{c.message}</p>
     {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : <><textarea className="inp" placeholder="الرد" value={r[c.id] || ""} onChange={(x) => setR({ ...r, [c.id]: x.target.value })} /><button className="btn sm" disabled={!r[c.id]} onClick={async () => { await api.put(`/consultations/${c.id}`, { doctor_reply: r[c.id] }); load(); }}>إرسال الرد</button></>}</article>)}</div>);
 }
 

@@ -25,3 +25,9 @@ import "./app/styles/motion.css";
 import Root from "./app/Root";
 
 createRoot(document.getElementById("root")!).render(<StrictMode><Root /></StrictMode>);
+
+// calm placeholder for images that fail to load
+document.addEventListener("error", (e) => {
+  const t = e.target;
+  if (t instanceof HTMLImageElement && !t.classList.contains("img-fallback")) t.classList.add("img-fallback");
+}, true);

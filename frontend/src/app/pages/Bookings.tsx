@@ -15,7 +15,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function Done() {
   const { state } = useLocation() as { state?: { b: { booking_ref: string; appointment_date: string; appointment_start: string }; s: { name_ar: string } } };
   const { link, center } = useCenter();
-  if (!state) return <div className="narrow"><div className="state"><h3>مفيش حجز جديد</h3><Link className="btn" to={link("/book")}>احجز الآن</Link></div></div>;
+  if (!state) return <div className="narrow"><div className="state"><span className="ic"><I n="calendar-plus" /></span><h3>مفيش حجز جديد</h3><Link className="btn" to={link("/book")}>احجز الآن</Link></div></div>;
   const { b, s } = state;
   return (
     <div className="narrow" style={{ textAlign: "center", paddingTop: 20 }}><div className="okmark"><I n="check" /></div><h1 style={{ fontSize: 34 }}>تم الحجز بنجاح</h1><p className="muted">هيتواصل معاك فريقنا لتأكيد الموعد.</p>
