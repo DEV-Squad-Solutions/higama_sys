@@ -10,6 +10,7 @@ import { ForgotPassword, Login, ResetPassword, Signup, VerifyEmail } from "./pag
 import { About, Gallery, Profile, Works } from "./pages/Content";
 import Admin from "./pages/Admin";
 import Platform from "./pages/Platform";
+import PlatformDoctor from "./pages/PlatformDoctor";
 import Booking from "./pages/Booking";
 import { PayStub } from "./pages/Pay";
 import { Bookings, Done } from "./pages/Bookings";
@@ -38,6 +39,7 @@ function Pages() {
         <Route path="admin" element={<Admin />} />
         <Route path="admin/:tab" element={<Admin />} />
         <Route path="platform" element={<Platform />} />
+        <Route path="platform/doctor" element={<PlatformDoctor />} />
         <Route path="profile" element={<Profile />} />
         <Route path="bookings" element={<Bookings />} />
         <Route path="*" element={<Navigate to="" replace />} />

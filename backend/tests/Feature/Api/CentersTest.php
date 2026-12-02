@@ -214,6 +214,25 @@ class CentersTest extends ApiTestCase
         foreach ($r->json('data') as $l) $this->assertSame($a->id, $l['center_id']);
     }
 
+    public function test_super_admin_sees_one_doctors_bookings_in_any_center(): void
+    {
+        $a = $this->center('Doc Alpha'); $b = $this->center('Doc Beta');
+        $docA = $this->makeUser('specialist', ['center_id' => $a->id]);
+        $hours = array_fill_keys(range(0, 6), ['start' => '10:00', 'end' => '18:00']);
+        $s1 = \App\Models\Specialist::withoutGlobalScopes()->forceCreate(['center_id' => $a->id, 'name' => 'Dr One', 'hours' => $hours, 'is_active' => true, 'user_id' => $docA->id]);
+        $s2 = \App\Models\Specialist::withoutGlobalScopes()->forceCreate(['center_id' => $a->id, 'name' => 'Dr Two', 'hours' => $hours, 'is_active' => true]);
+        $cust = $this->makeUser('customer', ['center_id' => $a->id]);
+        app(\App\Support\CurrentCenter::class)->set($a);
+        $this->booking($cust, null, ['specialist_id' => $s1->id]);
+        $this->booking($cust, null, ['specialist_id' => $s2->id, 'appointment_date' => now()->addDay()->toDateString()]);
+        Sanctum::actingAs($this->makeUser('super_admin'));
+        $h = ['X-Center' => $a->slug];
+        $this->getJson('/api/admin/specialists', $h)->assertOk()->assertJsonCount(2);
+        $this->getJson('/api/bookings?specialist_id=' . $s1->id, $h)->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/bookings', $h)->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson('/api/admin/specialists', ['X-Center' => $b->slug])->assertOk()->assertJsonCount(0);
+    }
+
     public function test_center_admin_cannot_add_admins_via_platform(): void
     {
         $a = $this->center('A');

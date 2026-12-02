@@ -119,9 +119,10 @@ function RoleSwitch() {
   const adm = user.role === "admin" || user.role === "staff" || (sa && inCenter);
   const doc = user.role === "specialist" || !!user.is_specialist;
   const items: { k: string; to: string; label: string; icon: string; on: boolean }[] = [];
-  if (sa) items.push({ k: "platform", to: link("/platform"), label: "المنصة", icon: "layer-group", on: /^\/platform/.test(rest) });
+  if (sa) items.push({ k: "platform", to: link("/platform"), label: "المنصة", icon: "layer-group", on: /^\/platform(\/?$)/.test(rest) });
   if (adm) items.push({ k: "admin", to: link("/admin"), label: "لوحة الإدارة", icon: "user-shield", on: /^\/admin/.test(rest) && !/^\/admin\/(mybookings|myhours)/.test(rest) && !(user.role === "specialist") });
   if (doc) items.push({ k: "doc", to: link(user.role === "specialist" ? "/admin" : "/admin/mybookings"), label: "لوحة الدكتور", icon: "user-doctor", on: user.role === "specialist" ? /^\/admin/.test(rest) : /^\/admin\/(mybookings|myhours)/.test(rest) });
+  if (sa && !inCenter) items.push({ k: "pdoc", to: "/platform/doctor", label: "لوحة الدكتور", icon: "user-doctor", on: /^\/platform\/doctor/.test(rest) });
   if (items.length && (inCenter || !sa)) items.push({ k: "cust", to: link("/"), label: "واجهة العميل", icon: "eye", on: !/^\/(admin|platform)/.test(rest) });
   if (items.length < 2) return null;
   return <nav className="rsw wrap" aria-label="تبديل اللوحة" style={{ "--n": items.length } as React.CSSProperties}>{items.map((i) => <Link key={i.k} to={i.to} className={`pill-b ${i.on ? "on" : ""}`} aria-current={i.on ? "page" : undefined}><I n={i.icon} />{i.label}</Link>)}</nav>;
