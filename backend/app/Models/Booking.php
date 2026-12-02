@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 
 class Booking extends Model
 {
-    use \App\Models\Concerns\BelongsToCenter;
+    use \App\Models\Concerns\BelongsToCenter, \Illuminate\Database\Eloquent\SoftDeletes;
     protected $fillable = [
         'user_id', 'therapy_session_id',
         'appointment_date', 'appointment_time',   // ← بدل slot_id

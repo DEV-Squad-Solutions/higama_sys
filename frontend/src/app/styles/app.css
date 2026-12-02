@@ -1594,3 +1594,10 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 /* the whole booking card opens the sheet (inner buttons excluded in JS) */
 .card.tappable{cursor:pointer;transition:border-color .15s ease}
 .card.tappable:hover{border-color:var(--accent)}
+
+/* Bookings filter bar */
+.flt{display:grid;gap:10px;padding:14px}
+.flt .flt-top{display:grid;grid-template-columns:auto 1fr;gap:8px}
+.flt .chips .cb{min-height:40px;padding:0 14px;font-size:14px}
+.flt .flt-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+@media(max-width:600px){.flt .flt-top{grid-template-columns:1fr}.flt input[type="date"]{width:100%}}

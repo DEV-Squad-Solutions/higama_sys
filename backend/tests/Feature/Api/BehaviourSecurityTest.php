@@ -196,7 +196,8 @@ class BehaviourSecurityTest extends ApiTestCase
         $this->putJson('/api/bookings/' . $b->id, ['status' => 'confirmed'])->assertOk();
         $this->putJson('/api/bookings/' . $b->id, ['status' => 'bogus'])->assertStatus(422);
         $this->deleteJson('/api/bookings/' . $b->id)->assertOk();
-        $this->assertDatabaseMissing('bookings', ['id' => $b->id]);
+        // soft delete: the row is hidden, not removed
+        $this->assertSoftDeleted('bookings', ['id' => $b->id]);
     }
 
     // ── Consultations ─────────────────────────────────────
