@@ -1477,7 +1477,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .btn[disabled],.btn:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
 .btn:focus-visible,.fbtn:focus-visible,.tabbar a:focus-visible{outline-offset:2px;border-radius:var(--r-pill)}
 @keyframes pol-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-main>*,.narrow>*,.wrap>.card,.bk>.card{animation:pol-in .32s var(--ease-out) both}
+/* backwards, not both: a lingering identity transform would turn this element into the containing block of every position:fixed child (drawer, sheets, sticky bars), which then sit relative to the whole page instead of the screen */
+main>*,.narrow>*,.wrap>.card,.bk>.card{animation:pol-in .32s var(--ease-out) backwards}
 /* empty / error / loading states */
 .state{display:flex;flex-direction:column;align-items:center;max-width:460px;margin:var(--s5) auto;padding:var(--s7) var(--s5);background:var(--surface);border:1px dashed var(--line);border-radius:var(--r-md)}
 .state h3{font-size:20px;margin:0 0 var(--s2)}
@@ -1491,7 +1492,7 @@ main>*,.narrow>*,.wrap>.card,.bk>.card{animation:pol-in .32s var(--ease-out) bot
 .adx .state{padding:var(--s7) var(--s5);max-width:none;margin:0}
 .sk{min-height:16px;border-radius:var(--r-sm)}
 /* notices */
-.notice{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-md);font-weight:600;line-height:1.6;animation:pol-in .25s var(--ease-out) both}
+.notice{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-md);font-weight:600;line-height:1.6;animation:pol-in .25s var(--ease-out) backwards}
 /* broken / missing images get a calm placeholder instead of a broken icon */
 img{max-width:100%}
 img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--surface-2)}
@@ -1568,3 +1569,5 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .bk-open{all:unset;cursor:pointer;display:block;flex:1;min-width:0}.bk-open:focus-visible{outline:2px solid var(--primary,#0b7f86);outline-offset:3px;border-radius:8px}.bk-open h3{margin:0}.bk-open h3 i{font-size:.7em;opacity:.55;margin-inline-start:4px}
 .dt-r{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line,#dde5e4);font-size:15px}.dt-r b{text-align:end;font-weight:600;min-width:0;overflow-wrap:anywhere}
 .bk .h{display:flex;align-items:center;gap:8px}
+[data-mode="dark"] .adx-x,[data-mode="dark"] .adx-menu{background:var(--adx-surface);color:var(--adx-ink);border-color:var(--adx-line)}
+[data-mode="dark"] .adx-x:hover,[data-mode="dark"] .adx-menu:hover{background:#1b2a2f;color:#7fd6dc;border-color:#24545a}
