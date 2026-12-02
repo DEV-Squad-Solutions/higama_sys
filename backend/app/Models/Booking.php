@@ -31,6 +31,7 @@ class Booking extends Model
         'goals'            => 'array',
         'appointment_date' => 'date',
         'blood_thinner' => 'boolean',
+        'is_deposit' => 'boolean',
 
     ];
 

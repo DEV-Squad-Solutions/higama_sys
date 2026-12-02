@@ -60,18 +60,18 @@ function Bookings() {
 
 function Services() {
   const { d, err, load } = useLoad<Service[]>("/all-sessions");
-  const empty = { id: 0, name: "", name_ar: "", price: "", duration_minutes: "60", category: "", description: "" };
+  const empty = { id: 0, name: "", name_ar: "", price: "", deposit_amount: "", duration_minutes: "60", category: "", description: "" };
   const [f, setF] = useState<typeof empty | null>(null); const [m, setM] = useState(""); const [e, setE] = useState(""); const [file, setFile] = useState<File | null>(null);
   const save = async () => {
     setE(""); try {
       const image_path = file ? await upload(file) : undefined;
-      const body = { name: f!.name_ar, name_ar: f!.name_ar, price: Number(f!.price), duration_minutes: Number(f!.duration_minutes), category: f!.category || null, description: f!.description || null, ...(image_path ? { image_path } : {}) };
+      const body = { name: f!.name_ar, name_ar: f!.name_ar, price: Number(f!.price), deposit_amount: Number(f!.deposit_amount) || null, duration_minutes: Number(f!.duration_minutes), category: f!.category || null, description: f!.description || null, ...(image_path ? { image_path } : {}) };
       await (f!.id ? api.put(`/sessions/${f!.id}`, body) : api.post("/sessions", body)); setM("تم الحفظ."); setF(null); setFile(null); load();
     } catch (x) { setE(errorText(x)); }
   };
   const del = async (s: Service) => { if (!window.confirm(`حذف "${clean(s.name_ar)}"؟`)) return; try { await api.delete(`/sessions/${s.id}`); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  if (f) return (<div className="card"><Msg err={e} /><Fld id="s-n" label="اسم الخدمة" v={f.name_ar} set={(v) => setF({ ...f, name_ar: v })} /><Fld id="s-p" label="السعر (ج.م)" v={String(f.price)} set={(v) => setF({ ...f, price: v })} inputMode="numeric" dir="ltr" />
+  if (f) return (<div className="card"><Msg err={e} /><Fld id="s-n" label="اسم الخدمة" v={f.name_ar} set={(v) => setF({ ...f, name_ar: v })} /><Fld id="s-p" label="السعر (ج.م)" v={String(f.price)} set={(v) => setF({ ...f, price: v })} inputMode="numeric" dir="ltr" /><Fld id="s-dep" label="عربون الحجز لهذه الخدمة (ج.م، لو العربون لكل خدمة)" v={String(f.deposit_amount ?? "")} set={(v) => setF({ ...f, deposit_amount: v.replace(/[^\d]/g, "") })} inputMode="numeric" dir="ltr" />
     <Fld id="s-d" label="المدة بالدقايق" v={String(f.duration_minutes)} set={(v) => setF({ ...f, duration_minutes: v })} inputMode="numeric" dir="ltr" /><Fld id="s-c" label="التصنيف (cupping / massage / recovery)" v={f.category || ""} set={(v) => setF({ ...f, category: v })} dir="ltr" />
     <div className="fld"><label htmlFor="s-t">الوصف</label><textarea id="s-t" className="inp" value={f.description || ""} onChange={(x) => setF({ ...f, description: x.target.value })} /></div>
     <div className="fld"><label htmlFor="s-i">صورة (اختياري)</label><input id="s-i" type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} /></div>
@@ -79,7 +79,7 @@ function Services() {
   return (<div className="bk"><Msg ok={m} err={e} /><button className="btn" onClick={() => { setM(""); setF(empty); }}><I n="plus" />خدمة جديدة</button>
     {d.map((s) => <article className="card" key={s.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>{own(s.image_url || s.icon_url) ? <img className="simg" src={own(s.image_url || s.icon_url)!} width={48} height={48} alt="" /> : null}
       <div style={{ flex: 1 }}><b>{clean(s.name_ar)}</b><div className="muted" style={{ fontSize: 14 }}>{money(s.price)} · {s.duration_minutes} د</div></div>
-      <button className="btn sm sec" onClick={() => setF({ id: s.id, name: s.name, name_ar: s.name_ar, price: String(s.price), duration_minutes: String(s.duration_minutes), category: s.category || "", description: s.description || "" })}>تعديل</button>
+      <button className="btn sm sec" onClick={() => setF({ id: s.id, name: s.name, name_ar: s.name_ar, price: String(s.price), deposit_amount: s.deposit_amount ? String(s.deposit_amount) : "", duration_minutes: String(s.duration_minutes), category: s.category || "", description: s.description || "" })}>تعديل</button>
       <button className="btn sm ghost" onClick={() => del(s)} aria-label="حذف"><I n="trash" /></button></article>)}</div>);
 }
 
@@ -188,19 +188,29 @@ function Specialists() {
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف المتخصص؟")) { try { await api.delete(`/admin/specialists/${s.id}`); load(); } catch (x) { setE(errorText(x)); } } }}><I n="trash" /></button>{acc === s.id ? <Account sp={s} done={() => { setAcc(null); load(); }} /> : null}{open === s.id ? <Hours sp={s} done={() => { setOpen(null); load(); }} /> : null}</article>)}</div>);
 }
 
-interface PaySet { pay_at_center: boolean; card_enabled: boolean; wallet_enabled: boolean; instapay_enabled: boolean; mode: string; payout_note: string | null; refund_fee_percent: number; merchant_id_saved: boolean; api_key_saved: boolean; secret_key_saved: boolean; online_ready: boolean }
+interface PaySet { pay_at_center: boolean; card_enabled: boolean; wallet_enabled: boolean; instapay_enabled: boolean; mode: string; payout_note: string | null; refund_fee_percent: number; merchant_id_saved: boolean; api_key_saved: boolean; secret_key_saved: boolean; online_ready: boolean; deposit_mode: string; keys_verified: boolean; deposit_enabled: boolean; deposit_amount: number | null; deposit_active: boolean }
 function Payments() {
   const { d, err, load } = useLoad<PaySet>("/admin/payments");
   const [f, setF] = useState<PaySet | null>(null); const [k, setK] = useState({ merchant_id: "", api_key: "", secret_key: "" });
   const [ok, setOk] = useState(""); const [e2, setE2] = useState("");
   useEffect(() => { if (d) setF(d); }, [d]);
+  const [vmsg, setVmsg] = useState<{ ok: boolean; t: string } | null>(null);
   if (!f) return <Msg err={err} />;
   const tog = (key: keyof PaySet, label: string, hint?: string) => (
-    <button type="button" className="sw ok" role="switch" aria-checked={!!f[key]} onClick={() => setF({ ...f, [key]: !f[key] })}><span><b>{label}</b>{hint ? <><br /><span className="muted" style={{ fontSize: 14 }}>{hint}</span></> : null}</span><span className="knob" /></button>);
+    <button type="button" className="sw ok" role="switch" aria-checked={!!f[key]} disabled={key === "deposit_enabled" && !f.deposit_enabled && !f.keys_verified} onClick={() => setF({ ...f, [key]: !f[key] })}><span><b>{label}</b>{hint ? <><br /><span className="muted" style={{ fontSize: 14 }}>{hint}</span></> : null}</span><span className="knob" /></button>);
   const save = async () => {
     setOk(""); setE2("");
-    try { await api.put("/admin/payments", { pay_at_center: f.pay_at_center, card_enabled: f.card_enabled, wallet_enabled: f.wallet_enabled, instapay_enabled: f.instapay_enabled, mode: f.mode, payout_note: f.payout_note || null, refund_fee_percent: Number(f.refund_fee_percent) || 0, ...k }); setK({ merchant_id: "", api_key: "", secret_key: "" }); setOk("تم حفظ إعدادات الدفع."); load(); }
+    try { await api.put("/admin/payments", { pay_at_center: f.pay_at_center, card_enabled: f.card_enabled, wallet_enabled: f.wallet_enabled, instapay_enabled: f.instapay_enabled, mode: f.mode, payout_note: f.payout_note || null, refund_fee_percent: Number(f.refund_fee_percent) || 0, deposit_enabled: !!f.deposit_enabled, deposit_mode: f.deposit_mode, deposit_amount: f.deposit_enabled && f.deposit_mode === "fixed" ? Number(f.deposit_amount) || null : f.deposit_amount, ...k }); setK({ merchant_id: "", api_key: "", secret_key: "" }); setOk("تم حفظ إعدادات الدفع."); load(); }
     catch (x) { setE2(errorText(x)); }
+  };
+  const verify = async () => {
+    setOk(""); setE2(""); setVmsg(null);
+    try {
+      await api.put("/admin/payments", { ...(k.merchant_id ? { merchant_id: k.merchant_id } : {}), ...(k.api_key ? { api_key: k.api_key } : {}), ...(k.secret_key ? { secret_key: k.secret_key } : {}), mode: f.mode });
+      setK({ merchant_id: "", api_key: "", secret_key: "" });
+      const r = await api.post("/admin/payments/verify-keys");
+      setVmsg({ ok: r.data.ok, t: r.data.message }); load();
+    } catch (x) { setE2(errorText(x)); }
   };
   const saved = (b: boolean) => (b ? "محفوظ (اكتب قيمة جديدة لتغييره)" : "لسه مش مدخل");
   return (
@@ -210,12 +220,19 @@ function Payments() {
       {tog("card_enabled", "كروت (فيزا / ماستركارد)")}
       {tog("wallet_enabled", "محافظ الموبايل (فودافون كاش وغيرها)")}
       {tog("instapay_enabled", "إنستا باي")}
+      <h3>عربون جدية الحجز</h3>
+      {tog("deposit_enabled", "العميل لازم يدفع عربون على فودافون كاش", "الحجز مش بيتأكد غير بعد دفع العربون أونلاين، وباقي المبلغ في المركز. محتاج محافظ الموبايل ومفاتيح كاشير بعد ما تضغط (تحقق من المفاتيح) وتنجح.")}
+      {f.deposit_enabled ? <div className="fld"><span className="flbl">طريقة تحديد العربون</span><div className="seg" role="radiogroup">{[["fixed", "مبلغ ثابت لكل الحجوزات"], ["per_service", "مبلغ لكل خدمة"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.deposit_mode === v} onClick={() => setF({ ...f, deposit_mode: v })}>{l}</button>)}</div></div> : null}
+      {f.deposit_enabled && f.deposit_mode === "per_service" ? <p className="muted" style={{ fontSize: 14 }}>حدد العربون في صفحة تعديل كل خدمة. الخدمة اللي ملهاش عربون بتتحجز عادي.</p> : null}
+      {f.deposit_enabled && f.deposit_mode === "fixed" ? <Fld id="k-dep" label="مبلغ العربون (ج.م)" v={f.deposit_amount ? String(f.deposit_amount) : ""} set={(v) => setF({ ...f, deposit_amount: Number(v.replace(/[^\d]/g, "")) || null })} inputMode="numeric" dir="ltr" /> : null}
       <h3>حساب كاشير بتاعك</h3>
       <p className="muted" style={{ fontSize: 14 }}>الفلوس بتروح مباشرة على حسابك في كاشير، والتحويل لبنكك أو كارتك بتظبطه من لوحة كاشير. المفاتيح بتتخزن مشفّرة ومش بتظهر تاني.</p>
       <Fld id="k-m" label={`Merchant ID: ${saved(f.merchant_id_saved)}`} v={k.merchant_id} set={(v) => setK({ ...k, merchant_id: v })} dir="ltr" autoComplete="off" />
       <Fld id="k-a" label={`Payment API Key: ${saved(f.api_key_saved)}`} v={k.api_key} set={(v) => setK({ ...k, api_key: v })} type="password" dir="ltr" autoComplete="new-password" />
       <Fld id="k-s" label={`Secret Key: ${saved(f.secret_key_saved)}`} v={k.secret_key} set={(v) => setK({ ...k, secret_key: v })} type="password" dir="ltr" autoComplete="new-password" />
       <div className="fld"><span className="flbl">وضع كاشير</span><div className="seg" role="radiogroup">{[["test", "تجريبي"], ["live", "حقيقي"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.mode === v} onClick={() => setF({ ...f, mode: v })}>{l}</button>)}</div></div>
+      <button type="button" className="btn sec" onClick={verify}><I n="check" /> تحقق من المفاتيح</button>
+      <p className={vmsg ? (vmsg.ok ? "notice ok" : "notice err") : "muted"} style={{ fontSize: 14 }} role="status">{vmsg ? vmsg.t : f.keys_verified ? "المفاتيح اتأكد منها ✔" : "المفاتيح لسه ما اتأكدش منها. لازم تتأكد قبل تفعيل العربون."}</p>
       <Fld id="k-r" label="خصم الاسترداد لو الحجز المدفوع اتلغى (%)" v={String(f.refund_fee_percent)} set={(v) => setF({ ...f, refund_fee_percent: Math.min(100, Math.max(0, Number(v.replace(/\D/g, "")) || 0)) })} inputMode="numeric" dir="ltr" />
       <Fld id="k-n" label="ملاحظة عن مكان استلام الفلوس (للعرض فقط)" v={f.payout_note || ""} set={(v) => setF({ ...f, payout_note: v })} maxLength={500} />
       <p className="muted" style={{ fontSize: 14 }}>رابط الإشعارات (Webhook) اللي تحطه في لوحة كاشير: <b dir="ltr">{location.origin}/v2/api/payments/kashier/webhook</b></p>

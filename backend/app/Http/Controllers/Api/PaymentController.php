@@ -23,7 +23,7 @@ class PaymentController extends Controller
     {
         $s = CenterPaymentSetting::forCenter($this->center()->id);
         $ch = $s->onlineChannels();
-        return response()->json(['pay_at_center' => $s->pay_at_center || ! $ch, 'online' => $ch, 'currency' => config('payments.currency'), 'refund_fee_percent' => (int) $s->refund_fee_percent]);
+        return response()->json(['pay_at_center' => $s->pay_at_center || ! $ch, 'online' => $ch, 'deposit' => $s->depositActive() ? ['mode' => $s->deposit_mode, 'amount' => (float) $s->deposit_amount, 'channel' => 'wallet', 'services' => $s->deposit_mode === 'per_service' ? \App\Models\TherapySession::where('deposit_amount', '>', 0)->pluck('deposit_amount', 'id')->map(fn ($v) => (float) $v)->all() : (object) []] : null, 'currency' => config('payments.currency'), 'refund_fee_percent' => (int) $s->refund_fee_percent]);
     }
 
     // ---- center admin -------------------------------------------------
@@ -37,23 +37,38 @@ class PaymentController extends Controller
         $d = $request->validate([
             'pay_at_center' => 'sometimes|boolean', 'card_enabled' => 'sometimes|boolean', 'wallet_enabled' => 'sometimes|boolean',
             'instapay_enabled' => 'sometimes|boolean', 'mode' => 'sometimes|in:test,live', 'payout_note' => 'nullable|string|max:500',
-            'refund_fee_percent' => 'sometimes|integer|min:0|max:100', 'merchant_id' => 'nullable|string|max:120', 'api_key' => 'nullable|string|max:500', 'secret_key' => 'nullable|string|max:500',
+            'deposit_enabled' => 'sometimes|boolean', 'deposit_amount' => 'nullable|numeric|min:1|max:100000', 'deposit_mode' => 'sometimes|in:fixed,per_service', 'refund_fee_percent' => 'sometimes|integer|min:0|max:100', 'merchant_id' => 'nullable|string|max:120', 'api_key' => 'nullable|string|max:500', 'secret_key' => 'nullable|string|max:500',
         ]);
         $s = CenterPaymentSetting::forCenter($this->center()->id);
         // Blank key field = keep the saved key. Keys are write-only.
         foreach (['merchant_id', 'api_key', 'secret_key'] as $k) {
             if (! filled($d[$k] ?? null)) unset($d[$k]);
         }
+        $before = $s->keysFingerprint();
         $s->fill($d);
+        $turnedOff = false;
+        if ($s->deposit_enabled && $s->keysFingerprint() !== $before) { $s->deposit_enabled = false; $turnedOff = true; }   // new keys / mode: verify again first
         $wantsOnline = $s->card_enabled || $s->wallet_enabled || $s->instapay_enabled;
         if ($wantsOnline && ! $s->hasKeys()) {
             return response()->json(['message' => 'أدخل بيانات حساب كاشير (Merchant ID و API Key و Secret Key) قبل تفعيل الدفع الأونلاين.', 'error' => 'KEYS_REQUIRED'], 422);
+        }
+        if ($s->deposit_enabled && (($s->deposit_mode === 'fixed' && (float) $s->deposit_amount <= 0) || ! $s->wallet_enabled || ! $s->keysVerified())) {
+            return response()->json(['message' => 'لتفعيل عربون الحجز: اكتب مبلغ العربون (أو اختار عربون لكل خدمة)، وفعّل محافظ الموبايل (فودافون كاش)، وأدخل بيانات كاشير واضغط (تحقق من المفاتيح) لحد ما تتأكد.', 'error' => 'DEPOSIT_NEEDS_WALLET'], 422);
         }
         if (! $wantsOnline && ! $s->pay_at_center) {
             return response()->json(['message' => 'لازم تفضّل طريقة دفع واحدة على الأقل (الدفع في المركز أو أونلاين).', 'error' => 'NO_PAYMENT_METHOD'], 422);
         }
         $s->save();
-        return response()->json($s->toAdmin());
+        return response()->json($s->toAdmin() + ($turnedOff ? ['deposit_turned_off' => true] : []));
+    }
+
+    /** Checks the saved keys against the gateway and remembers the result for exactly these keys. Never echoes a key. */
+    public function verifyKeys(KashierGateway $gw)
+    {
+        $s = CenterPaymentSetting::forCenter($this->center()->id);
+        $r = $gw->verifyKeys($s);
+        $s->forceFill(['keys_verified_hash' => $r['ok'] ? $s->keysFingerprint() : null, 'keys_verified_at' => $r['ok'] ? now() : null])->save();
+        return response()->json($r + ['settings' => $s->toAdmin()], 200);
     }
 
     /** The owner marks a refund as paid after sending it from the Kashier dashboard. */

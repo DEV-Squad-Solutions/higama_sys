@@ -38,10 +38,12 @@ export default function Booking() {
   const [conditions, setConditions] = useState<string[]>([]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const [popts, setPopts] = useState<{ pay_at_center: boolean; online: string[]; refund_fee_percent?: number }>({ pay_at_center: true, online: [] });
+  const [popts, setPopts] = useState<{ pay_at_center: boolean; online: string[]; refund_fee_percent?: number; deposit?: { mode: string; amount: number; channel: string; services: Record<string, number> } | null }>({ pay_at_center: true, online: [] });
   const [pay, setPay] = useState<string>("center");
   useEffect(() => { api.get("/payments/options").then((r) => { setPopts(r.data); setPay(r.data.pay_at_center ? "center" : r.data.online[0] || "center"); }).catch(() => {}); }, []);
   const s: Service | undefined = list?.find((x) => x.id === sid);
+  const dep = !onBehalf && popts.deposit && s ? Math.min((popts.deposit.mode === "per_service" ? popts.deposit.services[String(s.id)] : popts.deposit.amount) || 0, s.price || Infinity) : 0;   // deposit due now for this service (0 = none)
+  const eff = dep > 0 ? "wallet" : pay;
 
   const loadSlots = () => api.post<Record<string, Slot[]>>("/slots/batch", { dates: days.map(iso), ...(sid ? { therapy_session_id: sid } : {}) }).then((r) => setSlots(r.data)).catch(() => setSlots({}));
   // Slots are re-read whenever the service changes, step 2 is opened, or the page comes back to the foreground, so a stale list can't offer a taken time.
@@ -71,7 +73,7 @@ export default function Booking() {
         therapy_session_id: s.id, appointment_date: date, appointment_start: time,
         gender: f.gender === "m" ? "male" : "female", blood_thinner: f.thinner,
         complaints, conditions: conditions.length ? conditions : ["لا يوجد"], goals: complaints.length ? complaints : ["عام"],
-        payment_method: onBehalf || pay === "center" ? "center" : "online", return_base: pay === "center" ? undefined : location.origin + link("/").replace(/\/$/, ""), payment_channel: pay === "center" ? undefined : pay,
+        payment_method: onBehalf || eff === "center" ? "center" : "online", return_base: eff === "center" ? undefined : location.origin + link("/").replace(/\/$/, ""), payment_channel: eff === "center" ? undefined : eff,
         pain_level: f.pain || undefined, injury_location: f.place || undefined, notes: f.notes || undefined,
       });
       if (r.data.guest_token && !onBehalf) saveGuestToken(r.data.guest_token);
@@ -148,12 +150,12 @@ export default function Booking() {
         <div className="fld"><span className="flbl">مستوى الألم</span><div className="seg" role="radiogroup">{[["خفيف", "خفيف"], ["متوسط", "متوسط"], ["شديد", "شديد"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.pain === v} onClick={() => setF({ ...f, pain: v })}>{l}</button>)}</div></div>
         <div className="fld"><label htmlFor="b-pl">مكان الألم</label><input id="b-pl" className="inp" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} placeholder="مثال: أسفل الظهر" /></div>
         <div className="fld"><label htmlFor="b-nt">ملاحظات</label><textarea id="b-nt" className="inp" value={f.notes} maxLength={500} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="أي معلومة تحب نعرفها..." /></div></div></details>
-      {popts.online.length && !onBehalf ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">طريقة الدفع</span>
+      {dep > 0 ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">عربون جدية الحجز</span><p className="muted" style={{ fontSize: 15 }}>المركز بيطلب عربون <b>{money(dep)}</b> يتدفع على فودافون كاش (محفظة موبايل) لتأكيد الحجز، والباقي بتدفعه في المركز. الحجز بيتأكد أوتوماتيك أول ما الدفع ينجح. لو اتلغى بعد الدفع بيتم رد العربون بعد خصم {popts.refund_fee_percent ?? 10}%.</p></div> : popts.online.length && !onBehalf ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">طريقة الدفع</span>
         <div className="chips" role="radiogroup">{[...(popts.pay_at_center ? [["center", "الدفع في المركز"]] : []), ...popts.online.map((c) => [c, { card: "كارت", wallet: "محفظة موبايل", instapay: "إنستا باي" }[c] || c])].map(([v, l]) =>
           <button key={v} type="button" role="radio" className="cb" aria-checked={pay === v} aria-pressed={pay === v} onClick={() => setPay(v)}>{l}</button>)}</div>
         {pay !== "center" ? <p className="muted" style={{ fontSize: 14 }}>هتتحول لصفحة الدفع الآمنة لدفع {money(s.price)} كاملة، والحجز بيتأكد بعد الدفع. لو اتلغى بعد الدفع بيتم رد المبلغ بعد خصم {popts.refund_fee_percent ?? 10}%.</p> : null}</div> : null}
       <div style={{ height: 100 }} />
-      <div className="sticky-act"><div className="in"><div className="sum"><span className="muted">الإجمالي</span><b>{money(s.price)}</b></div>
-        <button className="btn" disabled={busy} onClick={submit}>{busy ? "جارٍ الحجز..." : pay === "center" ? <>تأكيد الحجز <I n="check" /></> : <>ادفع وأكّد <I n="lock" /></>}</button></div></div></div>
+      <div className="sticky-act"><div className="in"><div className="sum"><span className="muted">{dep > 0 ? "العربون الآن" : "الإجمالي"}</span><b>{money(dep > 0 ? dep : s.price)}</b></div>
+        <button className="btn" disabled={busy} onClick={submit}>{busy ? "جارٍ الحجز..." : eff === "center" ? <>تأكيد الحجز <I n="check" /></> : <>ادفع وأكّد <I n="lock" /></>}</button></div></div></div>
   );
 }
