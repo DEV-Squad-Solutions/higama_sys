@@ -13,7 +13,7 @@ export function Logo({ size = 44 }: { size?: number }) {
   const src = center?.logo_path ? (center.logo_path.startsWith("http") || center.logo_path.startsWith("/") ? center.logo_path : `/v2/storage/${center.logo_path}`) : !slug ? "/assets/logo-er.webp" : null;
   return src
     ? <img src={src} alt="" width={size} height={size} style={{ height: size, width: "auto" }} />
-    : <span className="lmark" style={{ width: size, height: size }}>{(center?.name || "?")[0]}</span>;
+    : <span className="lmark" style={{ width: size, height: size }}><span>{(center?.name || "?")[0]}</span></span>;
 }
 
 function Header() {
