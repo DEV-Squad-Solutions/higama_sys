@@ -4,6 +4,7 @@ import { AuthProvider } from "./lib/auth";
 import { CenterProvider, useCenter } from "./lib/center";
 import ErrorLayer from "./lib/ErrorLayer";
 import Shell from "./layout/Shell";
+import { I } from "./lib/ui";
 import { Home, Services, ServiceDetail } from "./pages/Public";
 import { ForgotPassword, Login, ResetPassword, Signup, VerifyEmail } from "./pages/Auth";
 import { About, Gallery, Profile, Works } from "./pages/Content";
@@ -16,7 +17,7 @@ import { Bookings, Done } from "./pages/Bookings";
 
 function Pages() {
   const { missing } = useCenter();
-  if (missing) return <div className="wrap"><div className="state"><h3>المركز غير موجود</h3><p className="muted">الرابط غلط أو المركز متوقف.</p></div></div>;
+  if (missing) return <div className="wrap"><div className="state err"><span className="ic"><I n="triangle-exclamation" /></span><h3>المركز غير موجود</h3><p className="muted">الرابط غلط أو المركز متوقف.</p></div></div>;
   return (
     <Routes>
       <Route element={<Shell />}>
