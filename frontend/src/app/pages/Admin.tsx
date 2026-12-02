@@ -79,6 +79,7 @@ const PAY_CHIPS: [string, string][] = [["", "الكل"], ["paid", "مدفوع أ
 function Bookings() {
   const today0 = new Date().toLocaleDateString("en-CA");
   const [date, setDate] = useState(today0); const [qLive, setQLive] = useState(""); const [q, setQ] = useState("");
+  const [fOpen, setFOpen] = useState(false); const [dDate, setDD] = useState(today0); const [dSt, setDS] = useState(""); const [dPay, setDP] = useState("");
   const [st, setSt] = useState(""); const [pay, setPay] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(qLive), 400); return () => clearTimeout(t); }, [qLive]);
   const path = useMemo(() => { const p = new URLSearchParams(); if (date) p.set("date", date); if (q.trim()) p.set("q", q.trim()); if (st) p.set("status", st); if (pay) p.set("payment", pay); const s = p.toString(); return "/bookings" + (s ? "?" + s : ""); }, [date, q, st, pay]);
@@ -93,6 +94,8 @@ function Bookings() {
     try { await api.delete(`/bookings/${b.id}`); load(); } catch (x) { setE(errorText(x)); }
   };
   const filtered = !!(date || q.trim() || st || pay);
+  const nActive = (st ? 1 : 0) + (pay ? 1 : 0) + (date !== today0 ? 1 : 0);
+  const dayLabel = date === today0 ? "النهارده" : date === "" ? "كل الأيام" : new Date(date + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
   if (err) return <Msg err={err} />;
   if (!d) return <div className="card sk" style={{ height: 160 }} />;
   const rows = d.data;
@@ -107,20 +110,36 @@ function Bookings() {
   const tone: Record<string, string> = { pending: "warn", confirmed: "ok", completed: "mute", cancelled: "danger" };
   return (<div className="bk"><Msg err={e2} />
     <div className="adx-stats">{stats.map((s) => <div className="adx-stat" data-tone={s.tone} key={s.label}><span className="adx-stat-ic"><I n={s.icon} /></span><div><b>{num(s.value)}</b><small>{s.label}</small></div></div>)}</div>
-    <div className="adx-sec"><h2>الحجوزات</h2><span className="tag mute">{num(d.total)} نتيجة</span></div>
+    <div className="adx-sec"><h2>الحجوزات</h2></div>
     <div className="card flt">
-      <div className="flt-top">
-        <div className="flt-date">
-          <input type="date" className="flt-date-inp" value={date} onChange={(x) => setDate(x.target.value)} aria-label="فلتر باليوم" />
-          <span className="flt-date-view" aria-hidden="true"><I n="calendar" />{date ? new Date(date + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" }) : "كل الأيام"}</span>
-        </div>
-        <input className="inp" placeholder="بحث بالاسم أو الموبايل أو رقم الحجز" value={qLive} onChange={(x) => setQLive(x.target.value)} aria-label="بحث في الحجوزات" />
+      <div className="flt-bar">
+        <div className="flt-search"><I n="magnifying-glass" /><input value={qLive} onChange={(x) => setQLive(x.target.value)} placeholder="بحث بالاسم أو الموبايل أو رقم الحجز" aria-label="بحث في الحجوزات" /></div>
+        <button type="button" className="flt-btn" onClick={() => { setDD(date); setDS(st); setDP(pay); setFOpen(true); }} aria-label="فلتر الحجوزات" aria-haspopup="dialog"><I n="filter" />{nActive ? <span className="flt-badge">{ar(nActive)}</span> : null}</button>
       </div>
-      <div className="flt-group"><span className="flt-lbl">اليوم</span><div className="chips" role="radiogroup" aria-label="فلتر اليوم">{[[today0, "النهارده"], ["", "كل الأيام"]].map(([v, l]) => <button key={l} type="button" className="cb" aria-pressed={date === v} onClick={() => setDate(v)}>{l}</button>)}</div></div>
-      <div className="flt-group"><span className="flt-lbl">الحالة</span><div className="chips" role="radiogroup" aria-label="فلتر بالحالة">{STATUS_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={st === v} onClick={() => setSt(v)}>{l}</button>)}</div></div>
-      <div className="flt-group"><span className="flt-lbl">الدفع</span><div className="chips" role="radiogroup" aria-label="فلتر بالدفع">{PAY_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={pay === v} onClick={() => setPay(v)}>{l}</button>)}</div></div>
-      {filtered ? <div className="flt-foot"><button type="button" className="btn sm ghost" onClick={() => { setDate(""); setQLive(""); setQ(""); setSt(""); setPay(""); }}><I n="xmark" />مسح الفلاتر</button></div> : null}
+      <div className="flt-strip">
+        <span className="flt-day"><input type="date" className="flt-date-inp" value={date} onChange={(x) => setDate(x.target.value)} aria-label="اختيار يوم الفلتر" /><I n="calendar" />{dayLabel}</span>
+        <span className="flt-count muted">{num(d.total)} نتيجة</span>
+      </div>
+      {st || pay ? <div className="flt-active">
+        {st ? <button type="button" className="cb" onClick={() => setSt("")}>{STATUS_CHIPS.find(([v]) => v === st)?.[1]}<I n="xmark" /></button> : null}
+        {pay ? <button type="button" className="cb" onClick={() => setPay("")}>{PAY_CHIPS.find(([v]) => v === pay)?.[1]}<I n="xmark" /></button> : null}
+      </div> : null}
     </div>
+    {fOpen ? <BottomSheet label="فلتر الحجوزات" onClose={() => setFOpen(false)}>
+      <div className="flt-sheet">
+        <div className="flt-group"><span className="flt-lbl">اليوم</span><div className="opts">
+          <button type="button" className="opt" aria-pressed={dDate === today0} onClick={() => setDD(today0)}>النهارده<span className="opt-ck"><I n="check" /></span></button>
+          <button type="button" className="opt" aria-pressed={dDate === ""} onClick={() => setDD("")}>كل الأيام<span className="opt-ck"><I n="check" /></span></button>
+        </div>
+        <div className="flt-date" style={{ marginTop: 8 }}>
+          <input type="date" className="flt-date-inp" value={dDate} onChange={(x) => setDD(x.target.value)} aria-label="اختيار يوم معين" />
+          <span className="flt-date-view" aria-hidden="true"><I n="calendar" />{dDate && dDate !== today0 ? new Date(dDate + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" }) : "أو اختر يوم معين"}</span>
+        </div></div>
+        <div className="flt-group"><span className="flt-lbl">الحالة</span><div className="opts">{STATUS_CHIPS.map(([v, l]) => <button key={v} type="button" className="opt" aria-pressed={dSt === v} onClick={() => setDS(v)}>{l}<span className="opt-ck"><I n="check" /></span></button>)}</div></div>
+        <div className="flt-group"><span className="flt-lbl">الدفع</span><div className="opts">{PAY_CHIPS.map(([v, l]) => <button key={v} type="button" className="opt" aria-pressed={dPay === v} onClick={() => setDP(v)}>{l}<span className="opt-ck"><I n="check" /></span></button>)}</div></div>
+        <div className="flt-foot2"><button type="button" className="btn ghost" onClick={() => { setDate(today0); setSt(""); setPay(""); setFOpen(false); }}>مسح</button><button type="button" className="btn" onClick={() => { setDate(dDate); setSt(dSt); setPay(dPay); setFOpen(false); }}>تطبيق</button></div>
+      </div>
+    </BottomSheet> : null}
     {!rows.length ? <div className="state"><span className="ic"><I n="calendar" /></span><h3>{filtered ? "مفيش نتايج للفلاتر دي" : "مفيش حجوزات لسه"}</h3></div> : rows.map((b) => (
     <article className="card bk tappable" key={b.id} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a")) return; setSel(b.id); }}><div className="h"><button type="button" className="bk-open" onClick={() => setSel(b.id)} aria-label={`تفاصيل حجز ${b.user?.name || b.guest_name}`}><h3>{b.user?.name || b.guest_name} <I n="chevron-left" /></h3></button>{b.payment_status === "paid" ? <span className="tag ok" title="مدفوع أونلاين"><I n="circle-check" /> {b.is_deposit ? "عربون مدفوع" : "مدفوع"}</span> : null}<span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · <bdi>{fmtTime(b.appointment_start.slice(0, 5))}</bdi></span><span><bdi>{ar(b.user?.phone || b.guest_phone)}</bdi></span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr"><bdi>{b.booking_ref}</bdi></span></div>
@@ -239,7 +258,7 @@ function Account({ sp, done }: { sp: Spec; done: () => void }) {
   const save = async () => { setE(""); try { await api.post(`/admin/specialists/${sp.id}/account`, { ...(id.includes("@") ? { email: id.trim() } : { phone: id.trim() }), password: pw }); done(); } catch (x) { setE(errorText(x)); } };
   return (<div style={{ width: "100%" }}><Msg err={e} /><p className="muted" style={{ fontSize: 14, margin: "4px 0" }}>{sp.has_login ? "له حساب دخول. اكتب بيانات جديدة لتغيير الدخول أو كلمة السر." : "حساب دخول للدكتور: يشوف الحجوزات ويضيف ويلغي زي الأدمن (من غير باقي الإعدادات)."}</p>
     <Fld id={`ac-i-${sp.id}`} label="الموبايل أو الإيميل" v={id} set={setId} maxLength={120} /><Fld id={`ac-p-${sp.id}`} label="كلمة السر (٨ حروف على الأقل، حرف كبير وصغير ورقم)" v={pw} set={setPw} maxLength={128} />
-    {user?.role === "admin" && !sp.has_login ? <button className="btn sm sec" style={{ marginInlineEnd: 8 }} onClick={async () => { try { await api.post(`/admin/specialists/${sp.id}/account`, { self: true }); done(); } catch (x) { setE(errorText(x)); } }}>أنا المتخصص (أدمن المركز)</button> : null}<button className="btn sm" disabled={id.trim().length < 5 || pw.length < 8} onClick={save}>{sp.has_login ? "تحديث الحساب" : "إنشاء الحساب"}</button></div>);
+    {user?.role === "admin" && !sp.has_login ? <button className="btn sec block" onClick={async () => { try { await api.post(`/admin/specialists/${sp.id}/account`, { self: true }); done(); } catch (x) { setE(errorText(x)); } }}>أنا المتخصص (أدمن المركز)</button> : null}<button className="btn block" disabled={id.trim().length < 5 || pw.length < 8} onClick={save}>{sp.has_login ? "تحديث الحساب" : "إنشاء الحساب"}</button></div>);
 }
 function Specialists() {
   const { d, err, load } = useLoad<Spec[]>("/admin/specialists");
@@ -252,13 +271,18 @@ function Specialists() {
     <Fld id="sp-b" label="نبذة (اختياري)" v={f.bio} set={(v) => setF({ ...f, bio: v })} maxLength={600} />
     <div className="fld"><input type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} aria-label="صورة" /></div>
     <button className="btn" disabled={f.name.trim().length < 2} onClick={add}><I n="plus" />إضافة</button></div>
-    {d.map((s) => <article className="card" key={s.id} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", opacity: s.is_active ? 1 : 0.6 }}>
-      {own(s.photo_url) ? <img className="simg" src={own(s.photo_url)!} width={48} height={48} alt="" /> : <span className="avatar">{s.name.slice(0, 1)}</span>}
-      <span style={{ flex: 1 }}><b>{s.name}</b>{s.title ? <><br /><small className="muted">{s.title}</small></> : null}{!s.is_active ? <><br /><small className="muted">موقوف</small></> : null}{!s.hours ? <><br /><small style={{ color: "var(--danger,#b3261e)" }}>مفيش مواعيد: مش بيظهر للعملاء</small></> : null}</span>
-      <button className="btn sm sec" onClick={async () => { try { await api.put(`/admin/specialists/${s.id}`, { is_active: !s.is_active }); load(); } catch (x) { setE(errorText(x)); } }}>{s.is_active ? "إيقاف" : "تفعيل"}</button>
-      <button className="btn sm sec" onClick={() => setOpen(open === s.id ? null : s.id)}><I n="clock" />المواعيد</button>
-      <button className="btn sm sec" onClick={() => setAcc(acc === s.id ? null : s.id)}><I n="key" />{s.has_login ? "الدخول ✓" : "حساب دخول"}</button>
-      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف المتخصص؟")) { try { await api.delete(`/admin/specialists/${s.id}`); load(); } catch (x) { setE(errorText(x)); } } }}><I n="trash" /></button>{acc === s.id ? <Account sp={s} done={() => { setAcc(null); load(); }} /> : null}{open === s.id ? <Hours sp={s} done={() => { setOpen(null); load(); }} /> : null}</article>)}</div>);
+    {d.map((s) => <article className="card spc" key={s.id} style={{ opacity: s.is_active ? 1 : 0.6 }}>
+      <div className="spc-head">
+        {own(s.photo_url) ? <img className="simg" src={own(s.photo_url)!} width={48} height={48} alt="" /> : <span className="avatar">{s.name.slice(0, 1)}</span>}
+        <span className="spc-name"><b>{s.name}</b>{s.title ? <><br /><small className="muted">{s.title}</small></> : null}{!s.is_active ? <><br /><small className="muted">موقوف</small></> : null}{!s.hours ? <><br /><small style={{ color: "var(--danger,#b3261e)" }}>مفيش مواعيد: مش بيظهر للعملاء</small></> : null}</span>
+        <button className="btn sm ghost ic" aria-label="حذف المتخصص" onClick={async () => { if (window.confirm("حذف المتخصص؟")) { try { await api.delete(`/admin/specialists/${s.id}`); load(); } catch (x) { setE(errorText(x)); } } }}><I n="trash" /></button>
+      </div>
+      <div className="act-row">
+        <button className="btn sm sec" onClick={async () => { try { await api.put(`/admin/specialists/${s.id}`, { is_active: !s.is_active }); load(); } catch (x) { setE(errorText(x)); } }}>{s.is_active ? "إيقاف" : "تفعيل"}</button>
+        <button className="btn sm sec" onClick={() => setOpen(open === s.id ? null : s.id)}><I n="clock" />المواعيد</button>
+        <button className="btn sm sec" onClick={() => setAcc(acc === s.id ? null : s.id)}><I n="key" />{s.has_login ? "الدخول ✓" : "حساب دخول"}</button>
+      </div>
+      {acc === s.id ? <Account sp={s} done={() => { setAcc(null); load(); }} /> : null}{open === s.id ? <Hours sp={s} done={() => { setOpen(null); load(); }} /> : null}</article>)}</div>);
 }
 
 interface PaySet { pay_at_center: boolean; card_enabled: boolean; wallet_enabled: boolean; instapay_enabled: boolean; mode: string; payout_note: string | null; refund_fee_percent: number; merchant_id_saved: boolean; api_key_saved: boolean; secret_key_saved: boolean; online_ready: boolean; deposit_mode: string; keys_verified: boolean; deposit_enabled: boolean; deposit_amount: number | null; deposit_active: boolean }
