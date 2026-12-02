@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, type Center, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -74,17 +74,32 @@ function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => 
   </BottomSheet>;
 }
 
+const STATUS_CHIPS: [string, string][] = [["", "الكل"], ["pending", "قيد المراجعة"], ["confirmed", "مؤكد"], ["completed", "مكتمل"], ["cancelled", "ملغي"]];
+const PAY_CHIPS: [string, string][] = [["", "الكل"], ["paid", "مدفوع أونلاين"], ["center", "في المركز"], ["unpaid", "غير مدفوع"]];
 function Bookings() {
-  const { d, err, load } = useLoad<{ data: BK[] }>("/bookings");
+  const today0 = new Date().toLocaleDateString("en-CA");
+  const [date, setDate] = useState(today0); const [qLive, setQLive] = useState(""); const [q, setQ] = useState("");
+  const [st, setSt] = useState(""); const [pay, setPay] = useState("");
+  useEffect(() => { const t = setTimeout(() => setQ(qLive), 400); return () => clearTimeout(t); }, [qLive]);
+  const path = useMemo(() => { const p = new URLSearchParams(); if (date) p.set("date", date); if (q.trim()) p.set("q", q.trim()); if (st) p.set("status", st); if (pay) p.set("payment", pay); const s = p.toString(); return "/bookings" + (s ? "?" + s : ""); }, [date, q, st, pay]);
+  const { d, err, load } = useLoad<{ data: BK[]; total: number }>(path);
   const [e2, setE] = useState(""); const [sel, setSel] = useState<number | null>(null);
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
+  const del = async (b: BK) => {
+    const paid = b.payment_status === "paid";
+    if (!window.confirm(paid
+      ? `الحجز ${b.booking_ref} مدفوع (${money(Number(b.payment_amount))}). الحذف هيخفيه من القايمة بس — سجل الدفع بيفضل موجود، والاسترداد بيتم حسب سياسة الاسترداد مش لوحده. متأكد من الحذف؟`
+      : `حذف الحجز ${b.booking_ref} من القايمة؟ (حذف مؤقت — بيتخزن في السجل وممكن يترجع)`)) return;
+    try { await api.delete(`/bookings/${b.id}`); load(); } catch (x) { setE(errorText(x)); }
+  };
+  const filtered = !!(date || q.trim() || st || pay);
   if (err) return <Msg err={err} />;
   if (!d) return <div className="card sk" style={{ height: 160 }} />;
   const rows = d.data;
   const count = (s: string) => rows.filter((b) => b.status === s).length;
   const today = new Date().toLocaleDateString("en-CA");
   const stats = [
-    { label: "إجمالي الحجوزات", value: rows.length, icon: "calendar-days", tone: "teal" },
+    { label: "إجمالي النتايج", value: d.total, icon: "calendar-days", tone: "teal" },
     { label: "بانتظار التأكيد", value: count("pending"), icon: "hourglass-half", tone: "amber" },
     { label: "حجوزات مؤكدة", value: count("confirmed"), icon: "circle-check", tone: "green" },
     { label: "حجوزات النهارده", value: rows.filter((b) => b.appointment_date.slice(0, 10) === today).length, icon: "sun", tone: "navy" },
@@ -92,14 +107,25 @@ function Bookings() {
   const tone: Record<string, string> = { pending: "warn", confirmed: "ok", completed: "mute", cancelled: "danger" };
   return (<div className="bk"><Msg err={e2} />
     <div className="adx-stats">{stats.map((s) => <div className="adx-stat" data-tone={s.tone} key={s.label}><span className="adx-stat-ic"><I n={s.icon} /></span><div><b>{num(s.value)}</b><small>{s.label}</small></div></div>)}</div>
-    <div className="adx-sec"><h2>كل الحجوزات</h2><span className="tag mute">{num(rows.length)} حجز</span></div>
-    {!rows.length ? <div className="state"><span className="ic"><I n="calendar" /></span><h3>مفيش حجوزات لسه</h3></div> : rows.map((b) => (
+    <div className="adx-sec"><h2>الحجوزات</h2><span className="tag mute">{num(d.total)} نتيجة</span></div>
+    <div className="card flt">
+      <div className="flt-top">
+        <input type="date" className="inp" value={date} onChange={(x) => setDate(x.target.value)} aria-label="فلتر باليوم" />
+        <input className="inp" placeholder="بحث بالاسم أو الموبايل أو رقم الحجز" value={qLive} onChange={(x) => setQLive(x.target.value)} aria-label="بحث في الحجوزات" />
+      </div>
+      <div className="chips" role="radiogroup" aria-label="فلتر اليوم">{[[today0, "النهارده"], ["", "كل الأيام"]].map(([v, l]) => <button key={l} type="button" className="cb" aria-pressed={date === v} onClick={() => setDate(v)}>{l}{v === today0 && date === v ? ` · ${new Date(v + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" })}` : ""}</button>)}</div>
+      <div className="chips" role="radiogroup" aria-label="فلتر بالحالة">{STATUS_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={st === v} onClick={() => setSt(v)}>{l}</button>)}</div>
+      <div className="chips" role="radiogroup" aria-label="فلتر بالدفع">{PAY_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={pay === v} onClick={() => setPay(v)}>{l}</button>)}</div>
+      {filtered ? <div className="flt-foot"><span className="muted" style={{ fontSize: 14 }}>{date === today0 ? "نهارده" : date ? date : "كل الأيام"}{q.trim() ? ` · بحث: ${q.trim()}` : ""}</span><button type="button" className="btn sm ghost" onClick={() => { setDate(""); setQLive(""); setQ(""); setSt(""); setPay(""); }}><I n="xmark" />مسح الفلاتر</button></div> : null}
+    </div>
+    {!rows.length ? <div className="state"><span className="ic"><I n="calendar" /></span><h3>{filtered ? "مفيش نتايج للفلاتر دي" : "مفيش حجوزات لسه"}</h3></div> : rows.map((b) => (
     <article className="card bk tappable" key={b.id} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a")) return; setSel(b.id); }}><div className="h"><button type="button" className="bk-open" onClick={() => setSel(b.id)} aria-label={`تفاصيل حجز ${b.user?.name || b.guest_name}`}><h3>{b.user?.name || b.guest_name} <I n="chevron-left" /></h3></button>{b.payment_status === "paid" ? <span className="tag ok" title="مدفوع أونلاين"><I n="circle-check" /> {b.is_deposit ? "عربون مدفوع" : "مدفوع"}</span> : null}<span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · <bdi>{fmtTime(b.appointment_start.slice(0, 5))}</bdi></span><span><bdi>{ar(b.user?.phone || b.guest_phone)}</bdi></span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr"><bdi>{b.booking_ref}</bdi></span></div>
       {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {money(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
       {b.refund_status === "due" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>استرداد مستحق للعميل: {money(Number(b.refund_amount))} <button className="btn sm" onClick={async () => { try { await api.post(`/admin/bookings/${b.id}/refund-done`); load(); } catch (x) { setE(errorText(x)); } }}>تم الاسترداد</button></span></div> : b.refund_status === "refunded" ? <p className="muted" style={{ fontSize: 14 }}>تم استرداد {money(Number(b.refund_amount))}</p> : null}
       <div className="act">{b.status === "pending" && b.payment_status !== "paid" && b.payment_status !== "pending" ? <button className="btn sm" onClick={() => set(b.id, "confirmed")}>تأكيد</button> : null}{b.status === "confirmed" ? <button className="btn sm" onClick={() => set(b.id, "completed")}>تمت الجلسة</button> : null}
-        {["pending", "confirmed"].includes(b.status) ? <button className="btn sm ghost" onClick={() => set(b.id, "cancelled")}>إلغاء</button> : null}</div></article>))}{sel ? <BookingDetail b={rows.find((x) => x.id === sel)} onClose={() => setSel(null)} act={set} /> : null}</div>);
+        {["pending", "confirmed"].includes(b.status) ? <button className="btn sm ghost" onClick={() => set(b.id, "cancelled")}>إلغاء</button> : null}
+        <button className="btn sm ghost" aria-label={`حذف حجز ${b.user?.name || b.guest_name}`} onClick={() => del(b)}><I n="trash" /></button></div></article>))}{sel ? <BookingDetail b={rows.find((x) => x.id === sel)} onClose={() => setSel(null)} act={set} /> : null}</div>);
 }
 
 function Services() {
