@@ -826,3 +826,21 @@ a,button,summary,label,[role=button],[role=tab],[data-a],[data-car-prev],[data-c
 .nav-scrim{z-index:calc(var(--z-modal,900) - 1)}
 html.nav-open .adm-side{z-index:var(--z-modal,900)}
 .adm-side .alogo>div{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:start}.adm-side .alogo small{display:block}
+
+/* ---- mobile top row + section tabs (one clean toolbar, no 2+1 wrapping) ---- */
+@media(max-width:767px){
+  .navtools{flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 6px}
+  .navtools .btn{flex:0 0 auto;min-height:44px;padding:0 16px;font-size:14px;gap:8px;white-space:nowrap}
+  .navtools .back-btn{margin:0;border:1.5px solid var(--line);background:var(--surface);color:var(--text)}
+  .navtools .menu-btn{margin-inline-start:auto}
+  .adm-top{padding:6px 0 2px}.adm-top h1{font-size:26px;line-height:1.25;margin:4px 0 2px}.adm-top p{font-size:14px;line-height:1.6}
+  /* few tabs (platform): one even row, icon over label */
+  .atabs.ptabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:10px 0}
+  .atabs.ptabs a{flex-direction:column;gap:4px;min-height:58px;padding:6px 4px;font-size:12.5px;border-radius:16px}
+  .atabs.ptabs a svg,.atabs.ptabs a i{font-size:16px}
+  /* many tabs (center admin): a single swipeable row instead of a tall 2-column block */
+  .atabs:not(.ptabs){display:flex;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x proximity;gap:6px;padding:8px 0;-webkit-overflow-scrolling:touch}
+  .atabs:not(.ptabs) a{flex:0 0 auto;min-height:44px;padding:0 14px;scroll-snap-align:start;font-size:13.5px}
+  .atabs:not(.ptabs) a span{overflow:visible;text-overflow:clip}
+}
+@media(max-width:767px){.back-btn{border:1.5px solid var(--line);background:var(--surface);color:var(--text);min-height:44px;padding:0 16px;font-size:14px}}
