@@ -124,6 +124,9 @@ return [
     ],
 
     // Where the React app lives (links inside emails). Must be the exact origin the customers open.
+    // Where the built index.html lives, for the SEO page renderer (default: public/index.html).
+    'seo_index_path' => env('SEO_INDEX_PATH'),
+
     'frontend_url' => env('FRONTEND_URL', env('APP_URL', 'http://localhost')),
 
     // When true, an account with an email address must confirm it before booking. Keep false until mail is configured.

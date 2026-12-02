@@ -90,7 +90,7 @@ class EmailOtpTest extends ApiTestCase
     public function test_resend_has_a_cooldown_then_works_and_old_code_stops_working(): void
     {
         Mail::fake();
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\SlidingThrottle::class);
         $this->reg()->assertStatus(201);
         $old = $this->code();
         $this->postJson('/api/auth/email/otp/send', ['email' => 'nour@example.test'])->assertStatus(429);

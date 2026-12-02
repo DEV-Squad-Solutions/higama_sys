@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { api, setCenterSlug, type Center } from "./api";
 import { applyBrand } from "./brand";
+import { applySeo } from "./seo";
+import { useLocation } from "react-router-dom";
 
 interface Ctx { center: Center | null; slug: string | null; base: string; link: (p: string) => string; missing: boolean }
 const C = createContext<Ctx>({ center: null, slug: null, base: "", link: (p) => p, missing: false });
@@ -17,6 +19,8 @@ export function CenterProvider({ slug, children }: { slug: string | null; childr
       .then((r) => { setCenter(r.data); applyBrand(r.data.theme); document.title = r.data.name; })
       .catch(() => setMissing(true));
   }, [slug]);
+  const { pathname } = useLocation();
+  useEffect(() => { if (center && (!slug || center.slug === slug)) applySeo(center, slug ? pathname : `/c/${center.slug}${pathname === "/" ? "" : pathname}`); }, [center, pathname, slug]);
   const base = slug ? `/c/${slug}` : "";
   return <C.Provider value={{ center, slug, base, link: (p) => base + p, missing }}>{children}</C.Provider>;
 }

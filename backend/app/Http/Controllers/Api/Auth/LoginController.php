@@ -30,7 +30,7 @@ class LoginController extends Controller
 
         // Per-account lockout on top of the per-IP throttle, so a spread-out guessing attack stops too.
         $lockKey = 'login:' . $center->id . ':' . mb_strtolower($id);
-        if (RateLimiter::tooManyAttempts($lockKey, 10)) {
+        if (\App\Support\SlidingWindow::tooMany($lockKey, 10, 900)) {
             return response()->json(['message' => 'Too many attempts. Try again later.'], 429);
         }
 
@@ -46,7 +46,8 @@ class LoginController extends Controller
             // Pasted passwords often carry a stray space or newline at the end.
             ?? $users->first(fn ($u) => trim($data['password']) !== $data['password'] && Hash::check(trim($data['password']), $u->password));
         if (! $user) {
-            RateLimiter::hit($lockKey, 900);
+            \App\Support\SlidingWindow::hit($lockKey, 900);
+            \App\Models\AuditLog::record('auth.login_failed', null, $center->id, null, 401);
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
 
@@ -57,7 +58,7 @@ class LoginController extends Controller
 
         // A client who signed up with an email must confirm it first (the right password proves it is their account, so a fresh code is sent).
         if ($user->verification_required && ! $user->email_verified_at) {
-            RateLimiter::clear($lockKey);
+            \App\Support\SlidingWindow::clear($lockKey, 900);
             $sent = \App\Support\EmailOtp::issue($user);
             return response()->json([
                 'message' => 'لازم تأكد إيميلك الأول. بعتنالك كود من 6 أرقام.', 'error' => 'EMAIL_NOT_VERIFIED',
@@ -65,8 +66,9 @@ class LoginController extends Controller
             ], 403);
         }
 
-        RateLimiter::clear($lockKey);
+        \App\Support\SlidingWindow::clear($lockKey, 900);
         $user->forceFill(['last_login_at' => now()])->save();
+        if ($user->role !== 'customer') \App\Models\AuditLog::record('auth.login', $user, $user->center_id ?? $center->id, $user->id, 200);
 
         return response()->json([
             'user' => $user->toSelf(),

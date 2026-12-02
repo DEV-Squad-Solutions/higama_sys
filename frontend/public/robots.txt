@@ -1,4 +1,17 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /platform
+Disallow: /login
+Disallow: /profile
 Disallow: /bookings
+Disallow: /book
+Disallow: /pay
+Disallow: /c/*/admin
+Disallow: /c/*/platform
+Disallow: /c/*/login
+Disallow: /c/*/profile
+Disallow: /c/*/bookings
+Disallow: /c/*/book
+Disallow: /c/*/pay
+# Sitemap: add the live address at launch, e.g. Sitemap: https://YOUR-DOMAIN/v2/api/sitemap.xml
