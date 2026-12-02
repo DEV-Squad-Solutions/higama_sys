@@ -14,7 +14,7 @@ export default function Platform() {
   const [f, setF] = useState({ name: "", name_ar: "", slug: "", admin_name: "", admin_email: "", admin_phone: "", admin_password: "" }); const [e, setE] = useState(""); const [m, setM] = useState("");
   const load = useCallback(() => { api.get<C[]>("/platform/centers").then((r) => setD(r.data)).catch((x) => setE(errorText(x))); api.get("/platform/users").then((r) => setUsers(r.data.data)).catch(() => undefined); }, []);
   const [themes, setThemes] = useState<Th[]>([]);
-  useEffect(() => { api.get<Th[]>("/platform/themes").then((r) => setThemes(r.data)).catch(() => {}); }, []);
+  useEffect(() => { if (user?.role === "super_admin") api.get<Th[]>("/platform/themes").then((r) => setThemes(r.data)).catch(() => {}); }, [user]);
   useEffect(() => { if (user?.role === "super_admin") load(); }, [user, load]);
   if (!ready) return null;
   if (user?.role !== "super_admin") return <Navigate to="/login" replace />;

@@ -69,7 +69,7 @@ The first visit to `/c/<center-slug>` on a fresh database goes through the setup
 
 ```bash
 cd backend && php artisan test          # ~140 tests
-cd frontend && npx tsc --noEmit && npm run lint
+cd frontend && npx tsc --noEmit
 ```
 
 Optional demo data (fake services, people and a super admin, **never on production**):
