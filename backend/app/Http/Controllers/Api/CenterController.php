@@ -176,6 +176,35 @@ class CenterController extends Controller
         return response()->json(['message' => 'ok']);
     }
 
+    /** Super admin adds one more admin account inside a center (for himself or anyone). Email/phone only need to be unique inside that center. */
+    public function platformAddAdmin(Request $request, int $id)
+    {
+        $c = Center::findOrFail($id);
+        $request->merge(['phone' => \App\Support\Phone::normalize($request->input('phone'))]);
+        $d = $request->validate([
+            'name' => 'required|string|min:2|max:255',
+            'email' => ['nullable', 'required_without:phone', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->where('center_id', $c->id)],
+            'phone' => ['nullable', 'required_without:email', 'string', 'max:20', new \App\Rules\EgyptianPhone(), \Illuminate\Validation\Rule::unique('users', 'phone')->where('center_id', $c->id)],
+            'password' => ['required', 'string', 'max:128', Password::min(8)->mixedCase()->numbers()],
+        ]);
+        $u = new User(['name' => $d['name'], 'email' => $d['email'] ?? null, 'phone' => $d['phone'] ?? null, 'password' => $d['password']]);
+        $u->forceFill(['role' => 'admin', 'center_id' => $c->id])->save();
+        return response()->json($u->only(['id', 'name', 'email', 'phone', 'role', 'center_id']), 201);
+    }
+
+    /** Audit trail. Super admin: all centers (optional ?center_id). Center admin: only their own center. */
+    public function audit(Request $request)
+    {
+        $u = $request->user();
+        $q = \App\Models\AuditLog::query()->orderByDesc('id');
+        if ($u->role === 'super_admin') {
+            $q->when($request->query('center_id'), fn ($q, $v) => $q->where('center_id', $v));
+        } else {
+            $q->where('center_id', $u->center_id);
+        }
+        return response()->json($q->paginate(50));
+    }
+
     public function platformUsers(Request $request)
     {
         $q = User::withoutGlobalScopes()->leftJoin('centers', 'centers.id', '=', 'users.center_id')

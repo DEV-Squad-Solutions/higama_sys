@@ -13,6 +13,7 @@ export default function Platform() {
   const [d, setD] = useState<C[] | null>(null); const [users, setUsers] = useState<{ id: number; name: string; role: string; center_name: string | null; email: string | null; phone: string | null }[]>([]);
   const [f, setF] = useState({ name: "", name_ar: "", slug: "", admin_name: "", admin_email: "", admin_phone: "", admin_password: "" }); const [e, setE] = useState(""); const [m, setM] = useState("");
   const load = useCallback(() => { api.get<C[]>("/platform/centers").then((r) => setD(r.data)).catch((x) => setE(errorText(x))); api.get("/platform/users").then((r) => setUsers(r.data.data)).catch(() => undefined); }, []);
+  const [ad, setAd] = useState<number | null>(null); const [af, setAf] = useState({ name: "", email: "", phone: "", password: "" });
   const [themes, setThemes] = useState<Th[]>([]);
   useEffect(() => { if (user?.role === "super_admin") api.get<Th[]>("/platform/themes").then((r) => setThemes(r.data)).catch(() => {}); }, [user]);
   useEffect(() => { if (user?.role === "super_admin") load(); }, [user, load]);
@@ -27,6 +28,8 @@ export default function Platform() {
     try { await api.delete(`/platform/centers/${c.id}`, { data: { confirm: typed.trim() } }); setM("تم حذف المركز."); load(); } catch (x) { setE(errorText(x)); }
   };
   const pick = async (c: C, t: Th) => { setE(""); try { await api.put(`/platform/centers/${c.id}`, { theme_preset: t.id }); setM(`ثيم ${c.name_ar || c.name}: ${t.name_ar}.`); load(); } catch (x) { setE(errorText(x)); } };
+  const openAdd = (c: C) => { if (ad === c.id) { setAd(null); return; } setAd(c.id); setAf({ name: user?.name || "", email: user?.email || "", phone: user?.phone || "", password: "" }); };
+  const addAdmin = async (c: C) => { setE(""); setM(""); try { await api.post(`/platform/centers/${c.id}/admins`, { name: af.name, email: af.email || null, phone: af.phone || null, password: af.password }); setM(`اتضاف أدمن في ${c.name_ar || c.name}. يدخل من صفحة دخول المركز بنفس الإيميل أو الموبايل.`); setAd(null); load(); } catch (x) { setE(errorText(x)); } };
   const toggle = async (c: C) => { await api.put(`/platform/centers/${c.id}`, { is_active: !c.is_active }); load(); };
   return (
     <div className="wrap"><div className="page-h"><h1>المنصة</h1><p className="muted">المراكز والمستخدمين. للسوبر أدمن فقط.</p></div>
@@ -40,8 +43,13 @@ export default function Platform() {
         <div className="pl-act">
           <button className="btn sm" onClick={async () => { try { await navigator.clipboard.writeText(url); setM(`اتنسخ رابط ${c.name_ar || c.name}.`); } catch { setM(url); } }}><I n="link" />نسخ الرابط</button>
           <a className="btn sm sec" href={`/c/${c.slug}`} target="_blank" rel="noopener noreferrer"><I n="arrow-up-right-from-square" />فتح</a>
+          <a className="btn sm sec" href={`/c/${c.slug}/login`}><I n="user-shield" />تسجيل الدخول للمركز</a>
+          <button className="btn sm sec" aria-expanded={ad === c.id} onClick={() => openAdd(c)}><I n="user-plus" />إضافة أدمن</button>
           <button className="btn sm sec" onClick={() => toggle(c)}>{c.is_active ? "إيقاف" : "تفعيل"}</button>
-          <button className="btn sm ghost" onClick={() => del(c)}><I n="trash" />حذف</button></div></article>; })}</div>
+          <button className="btn sm ghost" onClick={() => del(c)}><I n="trash" />حذف</button></div>
+        {ad === c.id ? <div className="pl-addadm"><p className="muted">أدمن جديد جوه {c.name_ar || c.name}. تقدر تحط بياناتك أنت (الإيميل أو الموبايل نفسه) عشان تدخل المركز كأدمن عادي.</p>
+          {([["name", "الاسم", undefined], ["email", "الإيميل", "ltr"], ["phone", "الموبايل", "ltr"], ["password", "كلمة السر (8+ حروف كبيرة وصغيرة وأرقام)", "ltr"]] as const).map(([k, l, dir]) => <div className="fld" key={k}><label htmlFor={`aa-${c.id}-${k}`}>{l}</label><input id={`aa-${c.id}-${k}`} className="inp" type={k === "password" ? "password" : "text"} autoComplete={k === "password" ? "new-password" : "off"} dir={dir} value={af[k]} onChange={(x) => setAf({ ...af, [k]: x.target.value })} /></div>)}
+          <button className="btn sm" disabled={af.name.trim().length < 2 || !(af.email.trim() || af.phone.trim()) || af.password.length < 8} onClick={() => addAdmin(c)}><I n="plus" />إضافة</button></div> : null}</article>; })}</div>
       <section className="card pl-form"><h2 className="pl-h" style={{ marginTop: 0 }}>مركز جديد</h2>
         <div className="pl-fields">
         {([["name", "اسم المركز"], ["name_ar", "الاسم بالعربي"], ["slug", "رابط المركز (اختياري)"], ["admin_name", "اسم الأدمن"], ["admin_email", "إيميل الأدمن"], ["admin_phone", "موبايل الأدمن"], ["admin_password", "باسورد الأدمن"]] as [keyof typeof f, string][]).map(([k, l]) =>

@@ -180,6 +180,47 @@ class CentersTest extends ApiTestCase
         $this->assertSame([], $a->fresh()->socials);
     }
 
+    public function test_super_admin_adds_admin_inside_a_center(): void
+    {
+        $a = $this->center('A'); $b = $this->center('B');
+        $super = \App\Models\User::withoutGlobalScopes()->forceCreate(['name' => 'S', 'email' => 's@x.test', 'password' => 'Passw0rdAa1', 'role' => 'super_admin']);
+        Sanctum::actingAs($super);
+        $body = ['name' => 'Me', 'email' => 's@x.test', 'password' => 'Passw0rdAa1'];
+        $r = $this->postJson('/api/platform/centers/' . $a->id . '/admins', $body)->assertCreated();
+        $this->assertSame('admin', $r->json('role'));
+        $this->assertSame($a->id, $r->json('center_id'));
+        $this->assertArrayNotHasKey('password', $r->json());
+        $this->postJson('/api/platform/centers/' . $a->id . '/admins', $body)->assertStatus(422);        // same center, same email
+        $this->postJson('/api/platform/centers/' . $b->id . '/admins', $body)->assertCreated();          // other center is fine
+        $this->postJson('/api/platform/centers/' . $a->id . '/admins', ['name' => 'X', 'email' => 'w@x.test', 'password' => 'weak'])->assertStatus(422);
+    }
+
+    public function test_audit_trail_records_actions_without_secrets_and_is_scoped(): void
+    {
+        $a = $this->center('Alpha One'); $b = $this->center('Beta Two');
+        $super = $this->makeUser('super_admin');
+        Sanctum::actingAs($super);
+        $this->postJson('/api/platform/centers/' . $a->id . '/admins', ['name' => 'Me', 'email' => 'me@x.test', 'password' => 'Passw0rdAa1'])->assertCreated();
+        $row = \App\Models\AuditLog::where('center_id', $a->id)->latest('id')->first();
+        $this->assertNotNull($row);
+        $this->assertSame($super->id, $row->actor_id);
+        $this->assertSame('super_admin', $row->actor_role);
+        $this->assertSame(201, $row->status);
+        $this->assertStringNotContainsString('Passw0rd', json_encode($row->toArray()));
+        \App\Models\AuditLog::record('x', $super, $b->id);
+        $this->getJson('/api/platform/audit')->assertOk();
+        Sanctum::actingAs($this->adminOf($a));
+        $r = $this->getJson('/api/admin/audit')->assertOk();
+        foreach ($r->json('data') as $l) $this->assertSame($a->id, $l['center_id']);
+    }
+
+    public function test_center_admin_cannot_add_admins_via_platform(): void
+    {
+        $a = $this->center('A');
+        Sanctum::actingAs($this->adminOf($a));
+        $this->postJson('/api/platform/centers/' . $a->id . '/admins', ['name' => 'X', 'email' => 'w@x.test', 'password' => 'Passw0rdAa1'])->assertForbidden();
+    }
+
     public function test_unknown_center_header_is_404_for_visitors(): void
     {
         $this->center('A');

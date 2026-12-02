@@ -68,7 +68,7 @@ Route::prefix('auth')->group(function () {
 });
 
 // Protected
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->group(function () {
     Route::post('/logout', LogoutController::class);
     Route::get('/me',      [UserController::class, 'me']);
     Route::put('/me',      [UserController::class, 'update']);
@@ -128,6 +128,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/centers', [CenterController::class, 'platformStore']);
         Route::put('/centers/{id}', [CenterController::class, 'platformUpdate']);
         Route::delete('/centers/{id}', [CenterController::class, 'platformDestroy']);
+        Route::post('/centers/{id}/admins', [CenterController::class, 'platformAddAdmin']);
+        Route::get('/audit', [CenterController::class, 'audit']);
         Route::get('/users', [CenterController::class, 'platformUsers']);
     });
 
@@ -140,6 +142,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/specialists/{specialist}/account', [\App\Http\Controllers\Api\SpecialistController::class, 'account']);
         Route::get('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'show']);
         Route::put('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'update']);
+        Route::get('/admin/audit', [CenterController::class, 'audit']);
         Route::get('/admin/center', [CenterController::class, 'mine']);
         Route::put('/admin/center', [CenterController::class, 'updateMine']);
         Route::get ('/admin/work-schedule',       [ScheduleController::class, 'getWorkSchedule']);

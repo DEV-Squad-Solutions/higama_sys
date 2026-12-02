@@ -47,6 +47,7 @@ class LoginController extends Controller
             ?? $users->first(fn ($u) => trim($data['password']) !== $data['password'] && Hash::check(trim($data['password']), $u->password));
         if (! $user) {
             RateLimiter::hit($lockKey, 900);
+            \App\Models\AuditLog::record('auth.login_failed', null, $center->id, null, 401);
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
 
@@ -67,6 +68,7 @@ class LoginController extends Controller
 
         RateLimiter::clear($lockKey);
         $user->forceFill(['last_login_at' => now()])->save();
+        if ($user->role !== 'customer') \App\Models\AuditLog::record('auth.login', $user, $user->center_id ?? $center->id, $user->id, 200);
 
         return response()->json([
             'user' => $user->toSelf(),
