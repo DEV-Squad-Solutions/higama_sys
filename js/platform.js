@@ -13,7 +13,8 @@ const PLAT = (() => {
 
   const avatar = (u, sz) => u.avatar ? `<img class="avt" src="${esc(u.avatar)}" alt="" width="${sz}" height="${sz}" style="width:${sz}px;height:${sz}px">` : `<span class="avt avt-l" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .45)}px" aria-hidden="true">${esc([...(u.name || "?").trim()][0] || "?")}</span>`;
   function personaBox() {
-    return `<div class="persona">${SESSION && SESSION.role === "super" ? `<small>عرض كـ (تجربة)</small><select data-plat="persona" aria-label="عرض كمستخدم تاني للتجربة">${[SESSION, ...USERS.filter((u) => u.id !== SESSION.id)].map((u) => `<option value="${u.id}" ${u.id === PERSONA.id ? "selected" : ""}>${u.id === SESSION.id ? "أنا · " : ""}${esc(u.name)} · ${ROLES[u.role][1]}</option>`).join("")}</select>` : ""}<a class="ni" href="#/profile">${avatar(PERSONA, 22)}<span>ملفي الشخصي</span></a><button class="ni" data-plat="layout" aria-label="تغيير شكل القائمة">${ic(ADM_LAYOUT === "top" ? "table-columns" : "bars-staggered")}<span>${ADM_LAYOUT === "top" ? "قائمة جانبية" : "قائمة أفقية"}</span></button>${SESSION ? `<button class="ni" data-auth="logout">${ic("right-from-bracket")}<span>تسجيل الخروج</span></button>` : ""}</div>`;
+    const acct = `<div class="acct-card">${avatar(PERSONA, 44)}<div class="acct-id"><b>${esc(PERSONA.name)}</b><span class="role-badge">${ROLES[PERSONA.role] ? ROLES[PERSONA.role][1] : ""}</span></div></div>`;
+    return `<div class="persona">${acct}<a class="ni" href="#/profile">${ic("user")}<span>ملفي الشخصي</span></a><button class="ni" data-plat="layout" aria-label="تغيير شكل القائمة">${ic(ADM_LAYOUT === "top" ? "table-columns" : "bars-staggered")}<span>${ADM_LAYOUT === "top" ? "قائمة جانبية" : "قائمة أفقية"}</span></button>${SESSION ? `<button class="ni" data-auth="logout">${ic("right-from-bracket")}<span>تسجيل الخروج</span></button>` : ""}</div>`;
   }
   function gate() {
     if (GUEST) return AUTH.loginCard();

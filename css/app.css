@@ -844,3 +844,49 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
   .atabs:not(.ptabs) a span{overflow:visible;text-overflow:clip}
 }
 @media(max-width:767px){.back-btn{border:1.5px solid var(--line);background:var(--surface);color:var(--text);min-height:44px;padding:0 16px;font-size:14px}}
+
+/* ---- mobile drawer: tidy (RTL, one icon column, header strip, scrollable bottom with safe area) ---- */
+@media(max-width:767px){
+  html.nav-open .adm-side{align-items:stretch;gap:4px;padding:calc(14px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));width:min(320px,88vw);text-align:start;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  html.nav-open .adm-side>*{flex:none}
+  /* every row: icon column + label, same height and spacing */
+  html.nav-open .adm-side .ni{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border-radius:14px;font-size:15px;line-height:1.3;text-align:start}
+  html.nav-open .adm-side .ni>i,html.nav-open .adm-side .ni>svg{flex:0 0 24px;width:24px;height:auto;text-align:center;font-size:17px}
+  html.nav-open .adm-side .ni>span{display:block;flex:1 1 auto;min-width:0;text-align:start}
+  /* green strip: a proper button row, arrow beside its label */
+  html.nav-open .adm-side .back-plat{margin:0 0 10px;min-height:50px;border-radius:14px;justify-content:flex-start;gap:12px;color:#fff}
+  html.nav-open .adm-side .back-plat>i,html.nav-open .adm-side .back-plat>svg{flex:0 0 24px}
+  /* center block */
+  html.nav-open .adm-side .alogo{display:flex;flex-direction:row;align-items:center;gap:12px;margin:2px 0 12px;padding:10px 12px;border:1.5px solid var(--line);border-radius:16px;background:var(--surface-2,transparent)}
+  html.nav-open .adm-side .alogo>div{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:start}
+  html.nav-open .adm-side .alogo b{font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+  html.nav-open .adm-side .alogo small{font-size:12.5px;color:var(--text-muted)}
+  html.nav-open .adm-side .alogo img,html.nav-open .adm-side .alogo svg,html.nav-open .adm-side .alogo>:first-child:not(div){flex:0 0 40px}
+  /* section list */
+  html.nav-open .adm-side .side-tabs{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+  html.nav-open .adm-side .side-tabs small,html.nav-open .adm-side .nav-mode small{display:block;padding:10px 6px 4px;font-size:12.5px;color:var(--text-muted);font-weight:700}
+  /* navigation-style switch */
+  html.nav-open .adm-side .nav-mode{display:grid;gap:6px;padding:8px 0 4px;margin-top:6px;border-top:1px solid var(--line)}
+  html.nav-open .adm-side .nav-mode .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  html.nav-open .adm-side .nav-mode .seg button{min-height:46px;padding:0 8px;font-size:13.5px;gap:8px;white-space:nowrap}
+  /* "view as (trial)" */
+  html.nav-open .adm-side .persona{margin:10px 0 0;padding:12px;gap:8px;border-radius:16px}
+  html.nav-open .adm-side .persona select{min-height:46px;font-size:14px;padding:0 10px;text-overflow:ellipsis}
+  html.nav-open .adm-side .persona .ni{min-height:46px}
+  html.nav-open .adm-side>a.ni[href="#/"]{margin-top:10px}
+}
+
+/* ---- one font system: Tajawal for text, Cairo for headings; same family in controls ---- */
+button,input,select,textarea{font-family:inherit}
+body{font-family:var(--font-body);font-weight:500;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,h4{font-family:var(--font-display)}
+.btn,.ni,.atabs a,.tabs button{font-family:var(--font-body);font-weight:700}
+
+/* ---- account card (side menu) ---- */
+.persona{display:flex;flex-direction:column;gap:4px;padding:12px;margin:14px 12px 0;border:1.5px solid var(--line);border-radius:18px;background:var(--surface-2,transparent)}
+.acct-card{display:flex;align-items:center;gap:12px;padding:4px 2px 12px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.acct-card .avt{flex:none;border-radius:50%}
+.acct-id{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:start}
+.acct-id b{font-size:15px;line-height:1.3;overflow-wrap:anywhere;font-family:var(--font-display)}
+.role-badge{align-self:flex-start;font-size:12px;font-weight:700;line-height:1;padding:5px 10px;border-radius:999px;background:var(--accent-soft);color:var(--primary)}
+html.nav-open .dev{display:none}
