@@ -40,7 +40,7 @@ export const SvcImg = ({ s, size }: { s: Service; size: number }) =>
     <img
       className="simg"
       src={img(s)!}
-      alt=""
+      alt={clean(s.name_ar || s.name)}
       width={size}
       height={size}
       loading="lazy"
@@ -307,7 +307,7 @@ export function Home() {
             >
               <img
                 src={own(heroImg) || "/assets/team-photo.webp"}
-                alt=""
+                alt={center.name_ar || center.name}
                 width={615}
                 height={1100}
                 fetchPriority="high"

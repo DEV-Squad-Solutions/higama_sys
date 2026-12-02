@@ -42,7 +42,7 @@ class ProjectionTest extends ApiTestCase
 
     public function test_change_password_needs_current_one_enforces_strength_and_signs_out_other_sessions(): void
     {
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\SlidingThrottle::class);
         $this->signupConfirmed(['name' => 'Pw Test', 'email' => 'pw@example.com', 'password' => 'Password123!', 'password_confirmation' => 'Password123!']);
         $a = $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->json('token');
         $b = $this->postJson('/api/auth/login', ['email' => 'pw@example.com', 'password' => 'Password123!'])->json('token');
@@ -66,7 +66,7 @@ class ProjectionTest extends ApiTestCase
 
     public function test_deactivated_specialist_cannot_sign_in_or_be_booked_and_can_return(): void
     {
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\SlidingThrottle::class);
         $admin = $this->makeUser('admin');
         $sp = \App\Models\Specialist::create(['name' => 'Dr X', 'hours' => array_fill_keys(range(0, 6), ['start' => '10:00', 'end' => '18:00'])]);
         $u = $this->makeUser('specialist', ['email' => 'drx@example.com', 'password' => 'Password123!']);

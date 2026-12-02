@@ -364,7 +364,7 @@ class BehaviourSecurityTest extends ApiTestCase
     public function test_an_account_is_locked_after_ten_wrong_passwords_from_any_address(): void
     {
         \App\Models\User::forceCreate(['name' => 'A', 'email' => 'lock@t.test', 'password' => 'Passw0rd!x', 'role' => 'customer', 'center_id' => \App\Models\Center::default()->id]);
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\SlidingThrottle::class);
         for ($i = 0; $i < 10; $i++) {
             $this->postJson('/api/auth/login', ['identifier' => 'lock@t.test', 'password' => 'wrong-' . $i])->assertStatus(401);
         }
