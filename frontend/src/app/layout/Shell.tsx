@@ -96,10 +96,12 @@ function Footer() {
           {center.address ? <li className="fadr"><i className="fa-solid fa-location-dot" /><span>{center.address}</span></li> : null}
         </ul><div className="socials">
           {wa ? <a href={wa} aria-label="واتساب" target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-whatsapp" /></a> : null}
-          {(center.socials || []).map((s) => <a key={s.url} href={s.url} aria-label={s.type} target="_blank" rel="noopener noreferrer"><i className={`fa-brands fa-${soc[s.type] || "link"}`} /></a>)}
+          {(center.socials || []).filter((s) => /^https?:\/\//i.test(s.url)).map((s, i) => soc[s.type]
+            ? <a key={i} href={s.url} aria-label={s.label || s.type} target="_blank" rel="noopener noreferrer"><i className={`fa-brands fa-${soc[s.type]}`} /></a>
+            : <a key={i} className="soc-other" href={s.url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-link" /><span>{s.label || s.url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</span></a>)}
         </div></div>
       </div></div>
-      <div className="wrap fcopy"><span>جميع الحقوق محفوظة © {new Date().getFullYear()} · {center.name}</span><Link to={link("/admin")}>لوحة الإدارة</Link></div>
+      <div className="wrap fcopy"><span>جميع الحقوق محفوظة © {new Date().getFullYear()} · {center.name}</span></div>
     </footer>
   );
 }

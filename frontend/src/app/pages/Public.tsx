@@ -545,7 +545,7 @@ export function Home() {
                 {f.q}
                 <I n="chevron-down" />
               </summary>
-              <div className="fa">{f.a}</div>
+              <div className="faq-a">{f.a}</div>
             </details>
           ))}
         </div>
