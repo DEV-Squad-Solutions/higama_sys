@@ -34,6 +34,9 @@ Route::post('/setup', [SetupController::class, 'store'])->middleware('slide:5,60
 Route::get('/centers', [CenterController::class, 'index']);
 Route::get('/center', [CenterController::class, 'current']);
 Route::get('/centers/{slug}', [CenterController::class, 'show']);
+Route::get('/sitemap.xml', [\App\Http\Controllers\Api\SeoController::class, 'sitemap']);
+Route::get('/robots.txt', [\App\Http\Controllers\Api\SeoController::class, 'robots']);
+Route::get('/seo/{slug}/{path?}', [\App\Http\Controllers\Api\SeoController::class, 'page'])->where('path', '[a-z]*')->middleware('slide:60,60');
 Route::get('/branches', [ContentController::class, 'branches']);
 Route::get('/works', [ContentController::class, 'works']);
 Route::get('/gallery', [ContentController::class, 'gallery']);

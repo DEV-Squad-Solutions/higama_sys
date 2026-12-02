@@ -90,7 +90,7 @@ function Footer() {
           <div className="row fcta"><Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك</Link>{wa ? <a className="btn sm sec" href={wa} target="_blank" rel="noopener noreferrer"><I n="comments" />كلمنا واتساب</a> : null}</div></div>
         <nav className="fcol" aria-label="روابط مهمة"><h4>روابط مهمة</h4><ul>
           <li><Link to={link("/about")}>من نحن</Link></li><li><Link to={link("/gallery")}>معرض الأعمال</Link></li><li><Link to={link("/works")}>سابقة الأعمال</Link></li></ul></nav>
-        <div className="fcol"><h4>تواصل معنا</h4><ul>
+        <address className="fcol" style={{ fontStyle: "normal" }}><h4>تواصل معنا</h4><ul>
           {center.phone ? <li><a href={`tel:${center.phone}`}><i className="fa-solid fa-phone" /><span dir="ltr">{center.phone}</span></a></li> : null}
           {center.map_url ? <li><a href={center.map_url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-map-location-dot" /><span>الموقع على الخريطة</span></a></li> : null}
           {center.address ? <li className="fadr"><i className="fa-solid fa-location-dot" /><span>{center.address}</span></li> : null}
@@ -99,7 +99,7 @@ function Footer() {
           {(center.socials || []).filter((s) => /^https?:\/\//i.test(s.url)).map((s, i) => soc[s.type]
             ? <a key={i} href={s.url} aria-label={s.label || s.type} target="_blank" rel="noopener noreferrer"><i className={`fa-brands fa-${soc[s.type]}`} /></a>
             : <a key={i} className="soc-other" href={s.url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-link" /><span>{s.label || s.url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</span></a>)}
-        </div></div>
+        </div></address>
       </div></div>
       <div className="wrap fcopy"><span>جميع الحقوق محفوظة © {new Date().getFullYear()} · {center.name}</span></div>
     </footer>
