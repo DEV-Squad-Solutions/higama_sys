@@ -39,23 +39,35 @@ public function update(Request $request)
     $user = $request->user();
     if ($request->filled('phone')) $request->merge(['phone' => \App\Support\Phone::normalize($request->input('phone'))]);
 
+    $center = fn ($q) => $user->center_id === null ? $q->whereNull('center_id') : $q->where('center_id', $user->center_id);
     $validated = $request->validate([
         'name'   => 'sometimes|string|max:255',
-        'phone'  => ['nullable', 'string', 'max:20', new \App\Rules\EgyptianPhone()],
+        'email'  => ['sometimes', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id)->where($center)],
+        'phone'  => ['nullable', 'string', 'max:20', new \App\Rules\EgyptianPhone(), \Illuminate\Validation\Rule::unique('users', 'phone')->ignore($user->id)->where($center)],
         'age'    => 'nullable|integer|min:1|max:120',
         'weight' => 'nullable|numeric|min:1|max:500',
         'bio'    => 'nullable|string|max:600',
         // changing the password requires the current one
-        'password' => 'nullable|string|min:8|max:128|confirmed|required_with:current_password',
+        'password' => 'nullable|string|min:8|max:128|confirmed',
         'current_password' => 'required_with:password|nullable|string|current_password:sanctum',
-    ]);
+    ], ['current_password.current_password' => 'الباسورد الحالي غلط.']);
 
+    // A new email changes how the account signs in, so it needs the current password and must be confirmed again.
+    $emailChanged = isset($validated['email']) && mb_strtolower($validated['email']) !== mb_strtolower((string) $user->email);
+    if ($emailChanged) {
+        if (! $request->filled('current_password') || ! \Illuminate\Support\Facades\Hash::check((string) $request->input('current_password'), $user->password)) {
+            return response()->json(['message' => 'اكتب الباسورد الحالي عشان تغيّر الإيميل.', 'errors' => ['current_password' => ['required']]], 422);
+        }
+        $validated['email_verified_at'] = null;
+    } else {
+        unset($validated['email']);
+    }
     unset($validated['current_password']);
     if (empty($validated['password'])) {
         unset($validated['password']);
     } // otherwise the model's 'hashed' cast hashes it
 
-    $user->update($validated);
+    $user->forceFill($validated)->save();   // $validated holds only the fields checked above
 
     return response()->json([
         'message' => 'Profile updated successfully',

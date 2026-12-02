@@ -71,7 +71,7 @@ function TabBar() {
       <NavLink to={link("/services")}><I n="list" /><span>الخدمات</span></NavLink>
       <NavLink className="cta" to={link("/book")}><span className="pill"><I n="calendar-plus" /><span>احجز</span></span></NavLink>
       <NavLink to={link("/bookings")}><I n="clipboard-list" /><span>حجوزاتي</span></NavLink>
-      {user ? <NavLink to={link("/profile")}><I n="user" /><span>حسابي</span></NavLink> : <NavLink to={link("/login")}><I n="right-to-bracket" /><span>دخول</span></NavLink>}
+      {user ? <NavLink to={link("/profile")}><I n="user" /><span>الملف الشخصي</span></NavLink> : <NavLink to={link("/login")}><I n="right-to-bracket" /><span>دخول</span></NavLink>}
     </nav>
   );
 }

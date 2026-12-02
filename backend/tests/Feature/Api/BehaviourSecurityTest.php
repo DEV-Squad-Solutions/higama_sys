@@ -100,7 +100,8 @@ class BehaviourSecurityTest extends ApiTestCase
     {
         $u = $this->makeUser();
         Sanctum::actingAs($u);
-        $this->putJson('/api/me', ['name' => 'N', 'role' => 'admin', 'email' => 'hijack@example.test', 'google_id' => 'zz', 'id' => 999])->assertOk();
+        $this->putJson('/api/me', ['name' => 'N', 'role' => 'admin', 'email' => 'hijack@example.test', 'google_id' => 'zz', 'id' => 999])->assertStatus(422);   // an email change needs the current password
+        $this->putJson('/api/me', ['name' => 'N', 'role' => 'admin', 'google_id' => 'zz', 'id' => 999])->assertOk();
         $u->refresh();
         $this->assertSame('customer', $u->role);
         $this->assertNotSame('hijack@example.test', $u->email);
