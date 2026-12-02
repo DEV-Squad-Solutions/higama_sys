@@ -20,7 +20,7 @@ class SpecialistSelfController extends Controller
     {
         $sp = $this->mine($r);
         $today = now()->toDateString();
-        return response()->json($sp->only(['id', 'name', 'title', 'is_active', 'hours']) + [
+        return response()->json($sp->only(['id', 'name', 'title', 'bio', 'photo_url', 'is_active', 'hours']) + [
             'days_off' => array_values(array_filter($sp->days_off ?? [], fn ($d) => $d >= $today)),
             'today_count' => \App\Models\Booking::where('specialist_id', $sp->id)->whereDate('appointment_date', $today)->whereIn('status', ['pending', 'confirmed'])->count(),
             'upcoming_count' => \App\Models\Booking::where('specialist_id', $sp->id)->whereDate('appointment_date', '>=', $today)->whereIn('status', ['pending', 'confirmed'])->count(),
@@ -31,6 +31,9 @@ class SpecialistSelfController extends Controller
     {
         $sp = $this->mine($r);
         $d = $r->validate([
+            'name' => 'sometimes|string|min:2|max:120',
+            'title' => 'sometimes|nullable|string|max:120',
+            'bio' => 'sometimes|nullable|string|max:1000',
             'hours' => 'sometimes|nullable|array',
             'hours.*' => 'array',
             'hours.*.start' => 'required|date_format:H:i',
@@ -38,6 +41,7 @@ class SpecialistSelfController extends Controller
             'days_off' => 'sometimes|nullable|array|max:120',
             'days_off.*' => 'date_format:Y-m-d|after_or_equal:today',
         ]);
+        foreach (['name', 'title', 'bio'] as $k) if (array_key_exists($k, $d)) $sp->$k = $d[$k];   // the public card on the site
         if (array_key_exists('hours', $d)) {
             $h = [];
             foreach (($d['hours'] ?? []) as $dow => $v) {
@@ -51,6 +55,19 @@ class SpecialistSelfController extends Controller
             sort($off);
             $sp->days_off = $off;
         }
+        $sp->save();
+        return $this->show($r);
+    }
+
+    /** The doctor's own photo on the public team card. */
+    public function photo(Request $r)
+    {
+        $r->validate(['photo' => 'required|file|mimes:jpg,jpeg,png,webp|max:3072'], ['photo.max' => 'الصورة أكبر من 3 ميجا.', 'photo.mimes' => 'الصورة لازم تكون JPG أو PNG أو WebP.']);
+        $sp = $this->mine($r);
+        $disk = \Illuminate\Support\Facades\Storage::disk('public');
+        $path = $r->file('photo')->storeAs('centers/' . $sp->center_id, 'doc-' . $sp->id . '-' . \Illuminate\Support\Str::random(10) . '.' . $r->file('photo')->extension(), 'public');
+        if ($sp->photo_path) $disk->delete($sp->photo_path);
+        $sp->photo_path = $path;
         $sp->save();
         return $this->show($r);
     }

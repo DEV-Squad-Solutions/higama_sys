@@ -1561,3 +1561,7 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .pl-addadm{display:grid;gap:var(--s3,12px);margin-top:var(--s4,16px);padding-top:var(--s4,16px);border-top:1px dashed var(--line)}
 .pl-addadm .btn{justify-self:start}
 .pl-act{flex-wrap:wrap}
+
+/* skip link: fully hidden until it gets keyboard focus (it used to show over the admin top tabs on phones) */
+.skip:not(:focus){position:absolute!important;top:auto!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+.skip:focus{position:fixed;top:12px}
