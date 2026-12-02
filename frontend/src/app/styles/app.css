@@ -1565,3 +1565,6 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 /* skip link: fully hidden until it gets keyboard focus (it used to show over the admin top tabs on phones) */
 .skip:not(:focus){position:absolute!important;top:auto!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
 .skip:focus{position:fixed;top:12px}
+.bk-open{all:unset;cursor:pointer;display:block;flex:1;min-width:0}.bk-open:focus-visible{outline:2px solid var(--primary,#0b7f86);outline-offset:3px;border-radius:8px}.bk-open h3{margin:0}.bk-open h3 i{font-size:.7em;opacity:.55;margin-inline-start:4px}
+.dt-r{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px dashed var(--line,#dde5e4);font-size:15px}.dt-r b{text-align:end;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.bk .h{display:flex;align-items:center;gap:8px}
