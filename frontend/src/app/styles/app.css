@@ -1000,3 +1000,11 @@ html.nav-open .adm-side{z-index:var(--z-modal,900)}
 .th-sw:not(.on) i{display:none}
 [data-mode="dark"] body{background:var(--bg);color:var(--text)}
 [data-mode="dark"] img.logo,[data-mode="dark"] .logo img{background:#fff;border-radius:10px}
+
+/* ---- icons: one size/alignment system (Font Awesome Free, bundled locally) ---- */
+i.fa-solid,i.fa-regular,i.fa-brands{display:inline-block;width:1.25em;flex:none;text-align:center;line-height:1;vertical-align:-.14em;font-size:1em}
+:where(h1,h2,h3,h4,label,p,small,b,td,th,.muted,.lbl-i,button:not(.btn):not(.ni),a:not(.btn):not(.ni):not(.pill-b)) > i:not(:only-child){margin-inline-end:.45em}
+.btn>i,.ni>i,.pill-b>i,.notice>i,.chip>i{margin:0}
+.btn,.ni,.pill-b,.notice,.chip{gap:10px}
+.ni,.notice{align-items:center}
+.ni>i{width:1.5em;font-size:1.1em}

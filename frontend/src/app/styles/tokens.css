@@ -27,7 +27,7 @@
   --danger: #B3261E; --danger-soft: #FADAD7;
   --focus: #0B7A83;
   /* type: Cairo (geometric, matches the logo lettering) for display, Tajawal for body */
-  --font-body: 'Tajawal', system-ui, sans-serif;
+  --font-body: 'Tajawal', 'Cairo', system-ui, sans-serif;
   --font-display: 'Cairo', 'Tajawal', sans-serif;
   --fw-display: 800;
   /* shape + space + motion */
