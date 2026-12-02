@@ -1,19 +1,19 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
-import { api, errorText, getCenterSlug, type Center, type Service } from "../lib/api";
+import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { api, errorText, type Center, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
-import { I, money, clean } from "../lib/ui";
+import { I, money, clean, num } from "../lib/ui";
+import { Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
 import { own } from "./Public";
-import { type Instr, type InsSection } from "../lib/instructions";
 
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
-  ["center", "بيانات المركز", "building", "settings"], ["instructions", "التعليمات", "clipboard-list", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
-  ["mybookings", "حجوزاتي كدكتور", "user-doctor", "dual"], ["myhours", "مواعيدي", "calendar-days", "specialist"], ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
+  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
+  ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
-const can = (u: { role: string; perms: string[] | null; is_specialist?: boolean }, k: string | null) => !k || (k === "dual" ? (u.role === "admin" || u.role === "super_admin") && !!u.is_specialist : k === "specialist" ? u.role === "specialist" || !!u.is_specialist : k === "bookings" ? u.role === "admin" || u.role === "super_admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" || u.role === "super_admin" : u.role === "admin" || u.role === "super_admin" || !!u.perms?.includes(k));
+const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
 
 function useLoad<T>(path: string) {
   const [d, setD] = useState<T | null>(null); const [err, setErr] = useState("");
@@ -30,17 +30,27 @@ async function upload(file: File): Promise<string> {
   return (await api.post<{ path: string }>("/admin/upload", fd)).data.path;
 }
 
-function Bookings({ mine = false }: { mine?: boolean } = {}) {
-  const { user } = useAuth();
-  const [scope, setScope] = useState(user?.role === "specialist" || mine ? "today" : "");
-  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>(`/bookings?${[scope ? `scope=${scope}` : "", mine ? "mine=1" : ""].filter(Boolean).join("&")}`);
+function Bookings() {
+  const { d, err, load } = useLoad<{ data: { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null } | null; therapy_session: { name_ar: string } | null }[] }>("/bookings");
   const [e2, setE] = useState("");
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />;
   if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  const SC: [string, string][] = [["today", "النهارده"], ["upcoming", "القادمة"], ["past", "السابقة"], ["", "الكل"]];
-  return (<div className="bk"><div className="pills" role="tablist" aria-label="عرض الحجوزات">{SC.map(([k, l]) => <button key={k} className={`pill-b ${scope === k ? "on" : ""}`} aria-selected={scope === k} onClick={() => setScope(k)}>{l}</button>)}</div><Msg err={e2} />{!d.data.length ? <div className="state"><h3>{scope === "today" ? "مفيش حجوزات النهارده" : scope === "upcoming" ? "مفيش حجوزات قادمة" : "مفيش حجوزات لسه"}</h3></div> : d.data.map((b) => (
-    <article className="card bk" key={b.id}><div className="h"><h3>{b.user?.name || b.guest_name}</h3><span className="tag mute">{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
+  const rows = d.data;
+  const count = (s: string) => rows.filter((b) => b.status === s).length;
+  const today = new Date().toLocaleDateString("en-CA");
+  const stats = [
+    { label: "إجمالي الحجوزات", value: rows.length, icon: "calendar-days", tone: "teal" },
+    { label: "بانتظار التأكيد", value: count("pending"), icon: "hourglass-half", tone: "amber" },
+    { label: "حجوزات مؤكدة", value: count("confirmed"), icon: "circle-check", tone: "green" },
+    { label: "حجوزات النهارده", value: rows.filter((b) => b.appointment_date.slice(0, 10) === today).length, icon: "sun", tone: "navy" },
+  ];
+  const tone: Record<string, string> = { pending: "warn", confirmed: "ok", completed: "mute", cancelled: "danger" };
+  return (<div className="bk"><Msg err={e2} />
+    <div className="adx-stats">{stats.map((s) => <div className="adx-stat" data-tone={s.tone} key={s.label}><span className="adx-stat-ic"><I n={s.icon} /></span><div><b>{num(s.value)}</b><small>{s.label}</small></div></div>)}</div>
+    <div className="adx-sec"><h2>كل الحجوزات</h2><span className="tag mute">{num(rows.length)} حجز</span></div>
+    {!rows.length ? <div className="state"><h3>مفيش حجوزات لسه</h3></div> : rows.map((b) => (
+    <article className="card bk" key={b.id}><div className="h"><h3>{b.user?.name || b.guest_name}</h3><span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · {fmtTime(b.appointment_start.slice(0, 5))}</span><span dir="ltr">{b.user?.phone || b.guest_phone}</span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr">{b.booking_ref}</span></div>
       {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {money(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
       {b.refund_status === "due" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>استرداد مستحق للعميل: {money(Number(b.refund_amount))} <button className="btn sm" onClick={async () => { try { await api.post(`/admin/bookings/${b.id}/refund-done`); load(); } catch (x) { setE(errorText(x)); } }}>تم الاسترداد</button></span></div> : b.refund_status === "refunded" ? <p className="muted" style={{ fontSize: 14 }}>تم استرداد {money(Number(b.refund_amount))}</p> : null}
@@ -78,16 +88,17 @@ function Schedule() {
   type Row = NonNullable<typeof d>[number];
   const N = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const [full, setFull] = useState<Row[]>([]); const [m, setM] = useState(""); const [e, setE] = useState("");
-  useEffect(() => { if (d) setFull(N.map((_, i) => d.find((r) => r.day_of_week === i) || { day_of_week: i, start_time: "12:00:00", end_time: "22:00:00", slot_duration: 60, is_active: false, audience: "all" as const })); }, [d]);
+  useEffect(() => { if (d) setFull(N.map((_, i) => d.find((r) => r.day_of_week === i) || { day_of_week: i, start_time: "12:00:00", end_time: "22:00:00", slot_duration: 60, is_active: false, audience: "all" })); }, [d]);
   const up = (i: number, p: Partial<Row>) => setFull((cur) => cur.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const save = async () => { setE(""); setM(""); try { await api.put("/admin/work-schedule", { schedules: full.map((r) => ({ ...r, start_time: r.start_time.slice(0, 5), end_time: r.end_time.slice(0, 5), audience: r.audience || "all" })) }); setM("تم حفظ المواعيد."); } catch (x) { setE(errorText(x)); } };
+  const save = async () => { setE(""); setM(""); try { await api.put("/admin/work-schedule", { schedules: full.map((r) => ({ ...r, audience: r.audience || "all", start_time: r.start_time.slice(0, 5), end_time: r.end_time.slice(0, 5) })) }); setM("تم حفظ المواعيد."); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   return (<div className="bk"><Msg ok={m} err={e} />{full.map((r, i) => <div className="card" key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
     <b>{N[i]}</b><button className="sw" style={{ width: "auto" }} role="switch" aria-checked={r.is_active} onClick={() => up(i, { is_active: !r.is_active })}><span>{r.is_active ? "شغال" : "إجازة"}</span><span className="knob" /></button>
     {r.is_active ? <div className="row" style={{ gridColumn: "1/-1" }}><input className="inp" type="time" dir="ltr" value={r.start_time.slice(0, 5)} onChange={(x) => up(i, { start_time: x.target.value })} /><input className="inp" type="time" dir="ltr" value={r.end_time.slice(0, 5)} onChange={(x) => up(i, { end_time: x.target.value })} />
       <input className="inp" inputMode="numeric" dir="ltr" style={{ width: 80 }} value={r.slot_duration} onChange={(x) => up(i, { slot_duration: Number(x.target.value) || 60 })} aria-label="مدة الموعد" /></div> : null}
-    {r.is_active ? <div className="aud" style={{ gridColumn: "1/-1" }}><span className="flbl">اليوم ده لمين؟</span>
-      <div className="seg" role="radiogroup" aria-label={`اليوم ده لمين: ${N[i]}`}>{([["all", "للجميع"], ["men", "رجال فقط"], ["women", "سيدات فقط"]] as const).map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(r.audience || "all") === v} onClick={() => up(i, { audience: v })}>{l}</button>)}</div></div> : null}</div>)}
+    {r.is_active ? <div style={{ gridColumn: "1/-1" }}><span className="flbl">اليوم ده لمين؟</span>
+      <div className="seg" role="radiogroup" aria-label={`جمهور يوم ${N[i]}`}>{([["all", "للجميع"], ["men", "رجال فقط"], ["women", "سيدات فقط"]] as const).map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={(r.audience || "all") === v} onClick={() => up(i, { audience: v })}>{l}</button>)}</div></div> : null}</div>)}
+    <p className="muted">اليوم المخصص للرجال أو للسيدات بيظهر للعميل في صفحة الحجز، ومش بيقبل حجز من الجنس التاني.</p>
     <button className="btn" onClick={save}>حفظ المواعيد</button></div>);
 }
 
@@ -107,42 +118,6 @@ function CenterForm() {
       {hero ? <button type="button" className="btn sm ghost" onClick={() => { setHero(null); setHeroUrl(null); setM("اضغط حفظ."); }}><I n="trash" />إزالة الصورة</button> : null}</div>
     <p className="muted" style={{ marginTop: 14 }}>شكل المركز (الثيم) بيحدده مسؤول المنصة.</p>
     <button className="btn" onClick={save}>حفظ</button></div>);
-}
-
-/** The center's client instructions: sections > groups > items, plain text. Shown on the booking confirmation page and in the client dashboard. */
-function InstructionsEditor() {
-  const { d, err } = useLoad<Center>("/admin/center");
-  const [ins, setIns] = useState<Instr>({ sections: [] }); const [m, setM] = useState(""); const [e, setE] = useState("");
-  useEffect(() => { if (d) setIns((d.content?.instructions as Instr | undefined) || { sections: [] }); }, [d]);
-  const sec = (i: number, p: Partial<InsSection>) => setIns((c) => ({ ...c, sections: c.sections.map((s, j) => (j === i ? { ...s, ...p } : s)) }));
-  const grp = (i: number, g: number, p: Record<string, unknown>) => sec(i, { groups: ins.sections[i].groups.map((x, y) => (y === g ? { ...x, ...p } : x)) });
-  const item = (i: number, g: number, k: number, p: Record<string, unknown>) => grp(i, g, { items: ins.sections[i].groups[g].items.map((x, y) => (y === k ? { ...x, ...p } : x)) });
-  const save = async () => {
-    setE(""); setM("");
-    const clean = { ...ins, sections: ins.sections.map((s) => ({ ...s, groups: s.groups.map((g) => ({ ...g, items: g.items.filter((x) => x.text.trim()).map((x) => ({ text: x.text.trim(), ...(x.notes?.filter((n) => n.trim()).length ? { notes: x.notes.filter((n) => n.trim()) } : {}) })) })).filter((g) => g.items.length) })) };
-    try { const c = { ...(d?.content || {}) }; delete c.hero_image_url; await api.put("/admin/center", { content: { ...c, instructions: clean } }); setIns(clean); setM("تم حفظ التعليمات. بتظهر للعميل في صفحة تأكيد الحجز وفي حجوزاتي."); } catch (x) { setE(errorText(x)); }
-  };
-  if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  return (<div className="bk"><Msg ok={m} err={e} />
-    <p className="muted" style={{ margin: 0, fontSize: 14 }}>التعليمات بتظهر للعميل بعد الحجز وفي صفحة حجوزاتي. القسم اللي له "كلمة الخدمة" (مثل: حجامة) بيتفتح لوحده لو الخدمة المحجوزة فيها الكلمة دي.</p>
-    {ins.sections.map((s, i) => (<div className="card ins-ed" key={i}>
-      <Fld id={`i-t${i}`} label="عنوان القسم" v={s.title} set={(v) => sec(i, { title: v })} />
-      <Fld id={`i-s${i}`} label="سطر فرعي (اختياري)" v={s.subtitle || ""} set={(v) => sec(i, { subtitle: v })} />
-      <Fld id={`i-m${i}`} label="كلمة الخدمة (اختياري)" v={s.match || ""} set={(v) => sec(i, { match: v || null })} />
-      {s.groups.map((g, gi) => (<div className="ins-ed-g" key={gi}>
-        <Fld id={`i-g${i}-${gi}`} label="عنوان المجموعة (مثل: قبل الجلسة)" v={g.title || ""} set={(v) => grp(i, gi, { title: v })} />
-        {g.items.map((it, k) => (<div className="ins-ed-i" key={k}>
-          <div className="fld"><label htmlFor={`i-x${i}-${gi}-${k}`}>البند {k + 1}</label><textarea id={`i-x${i}-${gi}-${k}`} className="inp" value={it.text} maxLength={700} onChange={(x) => item(i, gi, k, { text: x.target.value })} /></div>
-          <div className="fld"><label htmlFor={`i-n${i}-${gi}-${k}`}>ملاحظات تحت البند (سطر لكل ملاحظة، اختياري)</label><textarea id={`i-n${i}-${gi}-${k}`} className="inp" value={(it.notes || []).join("\n")} onChange={(x) => item(i, gi, k, { notes: x.target.value.split("\n") })} /></div>
-          <button type="button" className="btn sm ghost" onClick={() => grp(i, gi, { items: g.items.filter((_, y) => y !== k) })}><I n="trash" />حذف البند</button></div>))}
-        <div className="row"><button type="button" className="btn sm sec" onClick={() => grp(i, gi, { items: [...g.items, { text: "" }] })}><I n="plus" />بند جديد</button>
-          <button type="button" className="btn sm ghost" onClick={() => sec(i, { groups: s.groups.filter((_, y) => y !== gi) })}><I n="trash" />حذف المجموعة</button></div></div>))}
-      <div className="row"><button type="button" className="btn sm sec" onClick={() => sec(i, { groups: [...s.groups, { title: "", items: [{ text: "" }] }] })}><I n="plus" />مجموعة جديدة</button>
-        <button type="button" className="btn sm ghost" onClick={() => { if (window.confirm("حذف القسم كله؟")) setIns({ ...ins, sections: ins.sections.filter((_, y) => y !== i) }); }}><I n="trash" />حذف القسم</button></div></div>))}
-    <button type="button" className="btn sec" onClick={() => setIns({ ...ins, sections: [...ins.sections, { title: "", groups: [{ title: "", items: [{ text: "" }] }] }] })}><I n="plus" />قسم جديد</button>
-    <div className="card"><div className="fld"><label htmlFor="i-notice">رسالة اعتذار / ختام (اختياري)</label><textarea id="i-notice" className="inp" value={ins.notice || ""} maxLength={500} onChange={(x) => setIns({ ...ins, notice: x.target.value })} /></div>
-      <div className="fld"><label htmlFor="i-foot">ملاحظة بعد الجلسة (اختياري)</label><textarea id="i-foot" className="inp" value={ins.footer || ""} maxLength={600} onChange={(x) => setIns({ ...ins, footer: x.target.value })} /></div></div>
-    <button className="btn" onClick={save}>حفظ التعليمات</button></div>);
 }
 
 function Works() {
@@ -183,7 +158,7 @@ function Account({ sp, done }: { sp: Spec; done: () => void }) {
   const save = async () => { setE(""); try { await api.post(`/admin/specialists/${sp.id}/account`, { ...(id.includes("@") ? { email: id.trim() } : { phone: id.trim() }), password: pw }); done(); } catch (x) { setE(errorText(x)); } };
   return (<div style={{ width: "100%" }}><Msg err={e} /><p className="muted" style={{ fontSize: 14, margin: "4px 0" }}>{sp.has_login ? "له حساب دخول. اكتب بيانات جديدة لتغيير الدخول أو كلمة السر." : "حساب دخول للدكتور: يشوف الحجوزات ويضيف ويلغي زي الأدمن (من غير باقي الإعدادات)."}</p>
     <Fld id={`ac-i-${sp.id}`} label="الموبايل أو الإيميل" v={id} set={setId} maxLength={120} /><Fld id={`ac-p-${sp.id}`} label="كلمة السر (٨ حروف على الأقل، حرف كبير وصغير ورقم)" v={pw} set={setPw} maxLength={128} />
-    {(user?.role === "admin" || user?.role === "super_admin") && !sp.has_login ? <button className="btn sm sec" style={{ marginInlineEnd: 8 }} onClick={async () => { try { await api.post(`/admin/specialists/${sp.id}/account`, { self: true }); done(); } catch (x) { setE(errorText(x)); } }}>أنا المتخصص (أدمن المركز)</button> : null}<button className="btn sm" disabled={id.trim().length < 5 || pw.length < 8} onClick={save}>{sp.has_login ? "تحديث الحساب" : "إنشاء الحساب"}</button></div>);
+    {user?.role === "admin" && !sp.has_login ? <button className="btn sm sec" style={{ marginInlineEnd: 8 }} onClick={async () => { try { await api.post(`/admin/specialists/${sp.id}/account`, { self: true }); done(); } catch (x) { setE(errorText(x)); } }}>أنا المتخصص (أدمن المركز)</button> : null}<button className="btn sm" disabled={id.trim().length < 5 || pw.length < 8} onClick={save}>{sp.has_login ? "تحديث الحساب" : "إنشاء الحساب"}</button></div>);
 }
 function Specialists() {
   const { d, err, load } = useLoad<Spec[]>("/admin/specialists");
@@ -261,54 +236,84 @@ function Consults() {
     {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : <><textarea className="inp" placeholder="الرد" value={r[c.id] || ""} onChange={(x) => setR({ ...r, [c.id]: x.target.value })} /><button className="btn sm" disabled={!r[c.id]} onClick={async () => { await api.put(`/consultations/${c.id}`, { doctor_reply: r[c.id] }); load(); }}>إرسال الرد</button></>}</article>)}</div>);
 }
 
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
 
-const DOW_ORDER = [6, 0, 1, 2, 3, 4, 5];
-function MyHours() {
-  const { d, err, load } = useLoad<{ name: string; hours: Record<string, { start: string; end: string }> | null; days_off: string[]; today_count: number; upcoming_count: number }>("/specialist/me");
-  const [h, setH] = useState<Record<string, { on: boolean; start: string; end: string }> | null>(null);
-  const [off, setOff] = useState<string[]>([]); const [nd, setNd] = useState(""); const [m, setM] = useState(""); const [e, setE] = useState("");
-  useEffect(() => { if (!d) return; const x: Record<string, { on: boolean; start: string; end: string }> = {}; for (let i = 0; i < 7; i++) { const v = d.hours?.[String(i)]; x[String(i)] = { on: !!v, start: v?.start || "10:00", end: v?.end || "18:00" }; } setH(x); setOff(d.days_off || []); }, [d]);
-  if (err) return <Msg err={err} />;
-  if (!d || !h) return <div className="card sk" style={{ height: 160 }} />;
-  const save = async () => {
-    setM(""); setE("");
-    const hours: Record<string, { start: string; end: string }> = {};
-    for (const k of Object.keys(h)) if (h[k].on) hours[k] = { start: h[k].start, end: h[k].end };
-    try { await api.put("/specialist/me", { hours, days_off: off }); setM("اتحفظت مواعيدك. العملاء هيشوفوا الأوقات دي بس."); load(); } catch (x) { setE(errorText(x)); }
-  };
-  return (<div className="stack">
-    <div className="pl-stats" style={{ gap: 10 }}><span className="tag ok">النهارده: {d.today_count} حجز</span><span className="tag mute">القادمة: {d.upcoming_count} حجز</span></div>
-    <section className="card"><h3 style={{ marginTop: 0 }}>أيام وساعات تواجدي</h3><p className="muted" style={{ marginTop: 4 }}>اختار الأيام اللي بتكون موجود فيها وحدد الساعات. العميل بيحجز في الأوقات دي بس.</p>
-      <div className="myh">{DOW_ORDER.map((i) => { const k = String(i); const v = h[k]; return (
-        <div className={`myh-row ${v.on ? "on" : ""}`} key={k}>
-          <label className="myh-d"><input type="checkbox" checked={v.on} onChange={(ev) => setH({ ...h, [k]: { ...v, on: ev.target.checked } })} /><b>{DAYN[i]}</b></label>
-          {v.on ? <div className="myh-t"><input aria-label={`من - ${DAYN[i]}`} className="inp" type="time" dir="ltr" value={v.start} onChange={(ev) => setH({ ...h, [k]: { ...v, start: ev.target.value } })} /><span>إلى</span><input aria-label={`إلى - ${DAYN[i]}`} className="inp" type="time" dir="ltr" value={v.end} onChange={(ev) => setH({ ...h, [k]: { ...v, end: ev.target.value } })} /></div> : <span className="muted">إجازة</span>}
-        </div>); })}</div></section>
-    <section className="card"><h3 style={{ marginTop: 0 }}>أيام إجازة محددة</h3><p className="muted" style={{ marginTop: 4 }}>أي يوم تضيفه هنا مش هيظهر للحجز حتى لو من أيامك العادية.</p>
-      <div className="myh-add"><input aria-label="تاريخ الإجازة" className="inp" type="date" dir="ltr" min={new Date().toISOString().slice(0, 10)} value={nd} onChange={(ev) => setNd(ev.target.value)} /><button className="btn sm" onClick={() => { if (nd && !off.includes(nd)) setOff([...off, nd].sort()); setNd(""); }}><I n="plus" />إضافة</button></div>
-      <div className="myh-chips">{off.length ? off.map((x) => <span className="tag mute" key={x}>{fmtDate(x)}<button aria-label="حذف" onClick={() => setOff(off.filter((y) => y !== x))}><I n="xmark" /></button></span>) : <span className="muted">مفيش أيام إجازة.</span>}</div></section>
-    <Msg ok={m} err={e} />
-    <div><button className="btn" onClick={save}><I n="floppy-disk" />حفظ المواعيد</button></div>
-  </div>);
-}
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, myhours: MyHours, mybookings: () => <Bookings mine />, services: Services, schedule: Schedule, center: CenterForm, instructions: InstructionsEditor, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
+const GROUPS: [string, string[]][] = [
+  ["العمليات", ["bookings", "schedule", "consults", "payments"]],
+  ["المحتوى", ["services", "specialists", "works", "gallery"]],
+  ["الإعدادات", ["center", "staff"]],
+];
+const DESC: Record<string, string> = {
+  bookings: "تابع الحجوزات، أكدها، وراجع حالة الدفع.",
+  services: "أضف الخدمات وعدّل الأسعار والتفاصيل.",
+  schedule: "اضبط المواعيد المتاحة وأيام العمل.",
+  center: "حدّث بيانات المركز ومعلومات التواصل.",
+  works: "اعرض نماذج من سابقة الأعمال.",
+  gallery: "أضف صور وفيديوهات لمعرض المركز.",
+  specialists: "أدر ملفات المتخصصين وصورهم.",
+  payments: "راجع عمليات الدفع والاسترداد.",
+  staff: "أضف أعضاء الفريق وحدد صلاحياتهم.",
+  consults: "اقرأ استشارات العملاء ورد عليها.",
+};
 
 export default function Admin() {
-  const { user, ready } = useAuth();
-  const { link } = useCenter();
+  const { user, ready, logout } = useAuth();
+  const { center, link } = useCenter();
+  const nav = useNavigate();
   const { tab } = useParams();
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    document.documentElement.classList.add("adx-mode");
+    return () => { document.documentElement.classList.remove("adx-mode", "adx-lock"); };
+  }, []);
+  useEffect(() => { document.documentElement.classList.toggle("adx-lock", open); }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
   if (!ready) return null;
-  if (!user || !(user.role === "admin" || user.role === "staff" || user.role === "specialist" || (user.role === "super_admin" && getCenterSlug()))) return <Navigate to={link("/login")} replace />;
-  const all = TABS.filter((t) => can(user, t[3]));
-  const dual = (user.role === "admin" || user.role === "super_admin") && !!user.is_specialist;
-  const DOC = ["mybookings", "myhours"];
-  const inDoc = dual && !!tab && DOC.includes(tab);
-  const mine = dual ? all.filter((t) => (DOC.includes(t[0])) === inDoc) : all;
+  if (!user || !(user.role === "admin" || user.role === "staff" || user.role === "specialist")) return <Navigate to={link("/login")} replace />;
+  const mine = TABS.filter((t) => can(user, t[3]));
   const cur = mine.find((t) => t[0] === tab) || mine[0];
   const View = VIEW[cur[0]];
+  const groups = GROUPS.map(([label, keys]) => [label, keys.map((k) => mine.find((t) => t[0] === k)).filter(Boolean) as typeof mine] as const).filter((g) => g[1].length);
+
   return (
-    <div className="wrap"><div className="page-h adm-h"><h1>{user.role === "specialist" || inDoc ? "لوحة الدكتور" : "لوحة الإدارة"}</h1></div>
-            <nav className="atabs" aria-label="أقسام الإدارة">{mine.map((t) => <Link key={t[0]} to={link(`/admin/${t[0]}`)} aria-selected={cur[0] === t[0]}><I n={t[2]} />{t[1]}</Link>)}</nav>
-      <div style={{ marginTop: 12, paddingBottom: 90 }}><View /></div></div>
+    <div className="adx">
+      <a className="skip" href="#adx-main">تخطّي للقائمة الجانبية</a>
+      <div className={"adx-scrim" + (open ? " on" : "")} onClick={() => setOpen(false)} />
+      <aside id="adx-side" className={"adx-side" + (open ? " open" : "")} aria-label="تنقل لوحة الإدارة">
+        <div className="adx-brand">
+          <Link className="adx-logo" to={link("/")} onClick={() => setOpen(false)}><Logo size={40} /><span><b>{center?.name || "المركز"}</b><small>لوحة الإدارة</small></span></Link>
+          <button className="adx-x" aria-label="إغلاق القائمة" onClick={() => setOpen(false)}><I n="xmark" /></button>
+        </div>
+        <nav className="adx-nav">
+          {groups.map(([label, items]) => <div className="adx-grp" key={label}><small>{label}</small>{items.map((t) => <Link key={t[0]} to={link(`/admin/${t[0]}`)} className={"adx-link" + (cur[0] === t[0] ? " on" : "")} aria-current={cur[0] === t[0] ? "page" : undefined} onClick={() => setOpen(false)}><I n={t[2]} /><span>{t[1]}</span></Link>)}</div>)}
+        </nav>
+        <div className="adx-side-foot">
+          <Link className="adx-link" to={link("/")} onClick={() => setOpen(false)}><I n="arrow-up-right-from-square" /><span>زيارة الموقع</span></Link>
+          <button className="adx-link adx-logout" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" /><span>تسجيل الخروج</span></button>
+        </div>
+      </aside>
+
+      <div className="adx-shell">
+        <header className="adx-top">
+          <button className="adx-menu" aria-label="فتح القائمة" aria-expanded={open} aria-controls="adx-side" onClick={() => setOpen(true)}><I n="bars" /></button>
+          <div className="adx-top-title">
+            <small>لوحة الإدارة</small>
+            <h1>{cur[1]}</h1>
+            <p>{DESC[cur[0]] || ""}</p>
+          </div>
+          <div className="adx-top-actions">
+            <div className="adx-user"><span className="adx-av">{(user.name || "أ")[0]}</span><span className="adx-uname">{user.name}</span></div>
+          </div>
+        </header>
+        <main id="adx-main" className="adx-main"><View /></main>
+      </div>
+    </div>
   );
 }

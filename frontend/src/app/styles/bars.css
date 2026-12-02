@@ -1,9 +1,13 @@
 /* Bars: header, tab bar, section tabs, drawer/rail, save bar. Motion + interactivity layer. */
 :root{--bar-ease:cubic-bezier(.22,.8,.3,1);--bar-spring:cubic-bezier(.34,1.56,.64,1)}
 
-/* shared press + ripple */
-.rip{position:relative;overflow:hidden}
-.rip>.ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.18;transform:scale(0);animation:rip .55s var(--bar-ease) forwards}
+/* shared press + ripple.
+   The ripple must be absolutely positioned on its own: React re-renders the
+   pressed link during navigation and resets its className, dropping the .rip
+   class. If position came from .rip>.ripple the span rejoined the flex flow and
+   stretched the bottom bar to ~4x its height (appearing mid-screen). */
+.rip,.btn:has(>.ripple),.tabbar a:has(>.ripple){position:relative;overflow:hidden}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.18;transform:scale(0);animation:rip .55s var(--bar-ease) forwards}
 @keyframes rip{to{transform:scale(1);opacity:0}}
 .btn,.atabs a,.ni,.tabbar a,.hdr .nav a,.back-btn,.menu-btn,.pin-row,.nav-mode .seg button{transition:background-color .2s var(--bar-ease),color .2s var(--bar-ease),border-color .2s var(--bar-ease),box-shadow .25s var(--bar-ease),transform .18s var(--bar-ease)}
 .btn:active,.atabs a:active,.ni:active,.back-btn:active,.menu-btn:active,.pin-row:active,.nav-mode .seg button:active{transform:scale(.96)}
@@ -20,13 +24,16 @@
 .hdr .avatar{transition:transform .25s var(--bar-spring),box-shadow .25s}.hdr .avatar:hover{transform:scale(1.08);box-shadow:0 0 0 3px var(--accent-soft)}
 .scroll-prog{position:fixed;top:0;inset-inline:0;height:3px;z-index:calc(var(--z-header,50) + 1);background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 50%,#fff));transform-origin:var(--prog-origin,right);transform:scaleX(0);pointer-events:none}
 
-/* bottom tab bar: floating glass, sliding active pill, icon bounce, CTA glow */
-.tabbar{background:color-mix(in srgb,var(--surface) 86%,transparent);backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(15,23,42,.07);transition:transform .35s var(--bar-ease);padding-bottom:env(safe-area-inset-bottom)}
-.tabbar.hide{transform:translateY(110%)}
+/* bottom tab bar: always pinned, solid surface (no backdrop-filter: iOS/Android
+   can detach a filtered fixed layer and paint it mid-screen while scrolling or
+   when the keyboard opens), sliding active pill, icon bounce, CTA glow */
+.tabbar{background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -8px 28px rgba(15,23,42,.07);padding-bottom:env(safe-area-inset-bottom)}
+/* keyboard open (mobile): keep the bar from riding up to the middle of the screen */
+html.kb-open .tabbar{display:none!important}
 .tabbar a{position:relative}
 .tabbar a:not(.cta)::before{content:"";position:absolute;top:6px;width:52px;height:30px;border-radius:999px;background:var(--accent-soft);transform:scale(0);transition:transform .35s var(--bar-spring)}
 .tabbar a[aria-current]:not(.cta)::before{transform:scale(1)}
-.tabbar a i,.tabbar a>span{position:relative}
+.tabbar a i,.tabbar a>span:not(.ripple){position:relative}
 .tabbar a:active i{transform:translateY(-2px) scale(1.15)}
 .tabbar a[aria-current] i{animation:tabpop .45s var(--bar-spring)}
 @keyframes tabpop{0%{transform:scale(.7)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
@@ -88,7 +95,7 @@ html.nav-pin .adm-side,html.nav-pin .adm-main{transition:padding .3s var(--bar-e
 .tabbar.hide{transform:none}
 .tabbar a{flex:1 1 0;min-width:0;min-height:48px;height:48px;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;line-height:1.2}
 .tabbar a.cta{flex:1.2 1 0}
-.tabbar a.cta span.pill{width:auto;min-width:76px;height:48px;min-height:48px;padding:0 14px;margin-top:-12px;animation:none;border-radius:16px}
+.tabbar a.cta span.pill{width:auto;min-width:76px;height:44px;min-height:44px;padding:0 14px;margin-top:0;animation:none;border-radius:16px}
 .tabbar a:not(.cta)::before{display:none}
 @media(min-width:768px){.tabbar{display:none}}
 @media(max-width:767px){body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}.is-admin body{padding-bottom:0}}

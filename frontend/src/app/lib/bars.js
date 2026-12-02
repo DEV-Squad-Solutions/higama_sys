@@ -17,22 +17,31 @@
   function onScroll() {
     var y = window.scrollY, h = document.documentElement.scrollHeight - innerHeight;
     prog.style.transform = "scaleX(" + (h > 0 ? Math.min(1, y / h) : 0) + ")";
-    var hdr = document.querySelector(".hdr"), tb = document.querySelector(".tabbar");
+    var hdr = document.querySelector(".hdr");
     var d = y - last;
     if (Math.abs(d) > 4) {
       var down = d > 0;
       if (hdr) hdr.classList.toggle("hide", down && y > 120);
-      if (tb) tb.classList.toggle("hide", down && y > 160 && !document.documentElement.classList.contains("nav-open"));
       last = y;
     }
     if (hdr) hdr.classList.toggle("scrolled", y > 8);
     if (y <= 120 && hdr) hdr.classList.remove("hide");
-    if (y <= 160 && tb) tb.classList.remove("hide");
-    ticking = false; return;
-    last = y; ticking = false;
+    ticking = false;
   }
   window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   window.addEventListener("hashchange", function () { last = 0; setTimeout(onScroll, 50); });
+  /* On-screen keyboard: some in-app browsers shrink the layout viewport, which
+     lifts a fixed bottom bar into the middle of the screen. Hide it instead. */
+  if (window.visualViewport && window.matchMedia && matchMedia("(pointer:coarse)").matches) {
+    var baseH = window.innerHeight;
+    var onViewport = function () {
+      var h = window.visualViewport.height;
+      if (h > baseH * 0.9) baseH = window.innerHeight;
+      document.documentElement.classList.toggle("kb-open", h < baseH * 0.78);
+    };
+    window.visualViewport.addEventListener("resize", onViewport);
+    window.addEventListener("orientationchange", function () { setTimeout(function () { baseH = window.innerHeight; onViewport(); }, 250); });
+  }
   /* save bar: mark clean/dirty so it can slide */
   function syncSave() {
     var s = document.querySelector(".adm-save"); if (!s) return;

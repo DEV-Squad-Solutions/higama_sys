@@ -13,7 +13,7 @@ export function Logo({ size = 44 }: { size?: number }) {
   const src = center?.logo_path ? (center.logo_path.startsWith("http") || center.logo_path.startsWith("/") ? center.logo_path : `/v2/storage/${center.logo_path}`) : !slug ? "/assets/logo-er.webp" : null;
   return src
     ? <img src={src} alt="" width={size} height={size} style={{ height: size, width: "auto" }} />
-    : <span className="lmark" style={{ width: size, height: size }}>{(center?.name || "?")[0]}</span>;
+    : <span className="lmark" style={{ width: size, height: size }}><span>{(center?.name || "?")[0]}</span></span>;
 }
 
 function Header() {
@@ -50,7 +50,7 @@ function Header() {
         {user ? (<>
           <Link className="avatar" to={link("/profile")} aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
           <button className="btn sm ghost logout" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" /></button>
-        </>) : <Link className="btn sm sec" to={link("/login")}><I n="right-to-bracket" />دخول</Link>}
+        </>) : <Link className="btn sm sec login-btn" to={link("/login")}><I n="right-to-bracket" /><span className="login-label">دخول</span></Link>}
       </div>
     </div></header>
   );
