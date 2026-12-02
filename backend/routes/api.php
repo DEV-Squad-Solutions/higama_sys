@@ -29,8 +29,8 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 // Public
-Route::get('/setup/status', [SetupController::class, 'status'])->middleware('throttle:30,1');
-Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:5,1');
+Route::get('/setup/status', [SetupController::class, 'status'])->middleware('slide:30,60');
+Route::post('/setup', [SetupController::class, 'store'])->middleware('slide:5,60');
 Route::get('/centers', [CenterController::class, 'index']);
 Route::get('/center', [CenterController::class, 'current']);
 Route::get('/centers/{slug}', [CenterController::class, 'show']);
@@ -39,28 +39,28 @@ Route::get('/works', [ContentController::class, 'works']);
 Route::get('/gallery', [ContentController::class, 'gallery']);
 Route::get('/specialists', [\App\Http\Controllers\Api\SpecialistController::class, 'index']);
 Route::get('/payments/options', [\App\Http\Controllers\Api\PaymentController::class, 'options']);
-Route::post('/payments/kashier/webhook', [\App\Http\Controllers\Api\PaymentController::class, 'webhook'])->middleware('throttle:120,1');
-Route::post('/payments/stub/{booking}/{result}', [\App\Http\Controllers\Api\PaymentController::class, 'stub'])->withoutScopedBindings()->middleware('throttle:20,1');
+Route::post('/payments/kashier/webhook', [\App\Http\Controllers\Api\PaymentController::class, 'webhook'])->middleware('slide:120,60');
+Route::post('/payments/stub/{booking}/{result}', [\App\Http\Controllers\Api\PaymentController::class, 'stub'])->withoutScopedBindings()->middleware('slide:20,60');
 Route::get('/payments/stub/{booking}', [\App\Http\Controllers\Api\PaymentController::class, 'stubInfo']);
-Route::post('/bookings/guest', [BookingController::class, 'store'])->middleware('throttle:10,1');
-Route::get('/guest/bookings', [BookingController::class, 'guestBookings'])->middleware('throttle:60,1');
-Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCancel'])->middleware('throttle:20,1');
-Route::post('/guest/bookings/{booking}/feedback', [BookingController::class, 'guestFeedback'])->middleware('throttle:20,1');
+Route::post('/bookings/guest', [BookingController::class, 'store'])->middleware('slide:10,60');
+Route::get('/guest/bookings', [BookingController::class, 'guestBookings'])->middleware('slide:60,60');
+Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCancel'])->middleware('slide:20,60');
+Route::post('/guest/bookings/{booking}/feedback', [BookingController::class, 'guestFeedback'])->middleware('slide:20,60');
 Route::get('/sessions',      [TherapySessionController::class, 'index']);
 Route::get('/slots',         [SlotController::class, 'index']);
-Route::post('/slots/batch',  [SlotController::class, 'batch'])->middleware('throttle:30,1');
+Route::post('/slots/batch',  [SlotController::class, 'batch'])->middleware('slide:30,60');
 Route::prefix('auth')->group(function () {
 
-    Route::post('/register', RegisterController::class)->middleware('throttle:10,1');
+    Route::post('/register', RegisterController::class)->middleware('slide:10,60');
 
-    Route::post('/login', LoginController::class)->middleware('throttle:5,1');
-    Route::post('/email/otp/send', [\App\Http\Controllers\Api\Auth\EmailOtpController::class, 'send'])->middleware('throttle:8,1');
-    Route::post('/email/otp/confirm', [\App\Http\Controllers\Api\Auth\EmailOtpController::class, 'confirm'])->middleware('throttle:15,1');
-    Route::post('/email/verify', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'verify'])->middleware('throttle:20,1');
+    Route::post('/login', LoginController::class)->middleware('slide:5,60');
+    Route::post('/email/otp/send', [\App\Http\Controllers\Api\Auth\EmailOtpController::class, 'send'])->middleware('slide:8,60');
+    Route::post('/email/otp/confirm', [\App\Http\Controllers\Api\Auth\EmailOtpController::class, 'confirm'])->middleware('slide:15,60');
+    Route::post('/email/verify', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'verify'])->middleware('slide:20,60');
 
-    Route::post('/forgot-password', ForgotPasswordController::class)->middleware('throttle:5,1');
+    Route::post('/forgot-password', ForgotPasswordController::class)->middleware('slide:5,60');
 
-    Route::post('/reset-password', ResetPasswordController::class)->middleware('throttle:5,1');
+    Route::post('/reset-password', ResetPasswordController::class)->middleware('slide:5,60');
 
     Route::get('/google/redirect', [GoogleController::class,'redirect']);
 
@@ -72,9 +72,9 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
     Route::post('/logout', LogoutController::class);
     Route::get('/me',      [UserController::class, 'me']);
     Route::put('/me',      [UserController::class, 'update']);
-    Route::post('/me/password', [UserController::class, 'changePassword'])->middleware('throttle:6,1');
-    Route::post('/auth/email/resend', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'resend'])->middleware('throttle:3,1');
-    Route::post('/me/avatar', [UserController::class, 'avatar'])->middleware('throttle:20,1');
+    Route::post('/me/password', [UserController::class, 'changePassword'])->middleware('slide:6,60');
+    Route::post('/auth/email/resend', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'resend'])->middleware('slide:3,60');
+    Route::post('/me/avatar', [UserController::class, 'avatar'])->middleware('slide:20,60');
     Route::delete('/me/avatar', [UserController::class, 'removeAvatar']);
     Route::get('/me/next-session', [TherapySessionController::class, 'nextSession']);
     Route::get('/specialist/me', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'show']);   // 404 unless the account is linked to a specialist
@@ -89,7 +89,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
      // ============================================================
     // Admin-only routes
     // ============================================================
-    Route::post('/admin/upload', [ContentController::class, 'upload'])->middleware('throttle:60,1');
+    Route::post('/admin/upload', [ContentController::class, 'upload'])->middleware('slide:60,60');
     Route::post('/bookings/{booking}/feedback', [BookingController::class, 'feedback']);
     Route::middleware('perm:services')->group(function () {
         Route::get('/all-sessions', [TherapySessionController::class, 'all']);

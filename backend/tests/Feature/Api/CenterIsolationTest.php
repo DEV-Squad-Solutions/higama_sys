@@ -39,7 +39,7 @@ class CenterIsolationTest extends ApiTestCase
 
     public function test_one_person_is_admin_in_center_a_and_customer_in_center_b(): void
     {
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\SlidingThrottle::class);
         $a = $this->center('Alpha'); $b = $this->center('Beta');
         $inA = $this->makeUser('admin', ['center_id' => $a->id, 'email' => 'p@x.test', 'password' => 'AlphaPass123']);
         $inB = $this->makeUser('customer', ['center_id' => $b->id, 'email' => 'p@x.test', 'password' => 'BetaPass1234']);
@@ -73,7 +73,7 @@ class CenterIsolationTest extends ApiTestCase
 
     public function test_specialist_in_one_center_is_unaffected_by_the_other_center(): void
     {
-        $this->withoutMiddleware(\Illuminate\Routing\Middleware\ThrottleRequests::class);
+        $this->withoutMiddleware(\App\Http\Middleware\SlidingThrottle::class);
         $a = $this->center('Alpha'); $b = $this->center('Beta');
         $adminA = $this->makeUser('admin', ['center_id' => $a->id]);
         $docA = $this->makeUser('specialist', ['center_id' => $a->id, 'email' => 'dr@x.test', 'password' => 'DocPassA1234']);

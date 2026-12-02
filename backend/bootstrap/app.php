@@ -18,8 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Security headers on every response.
         $middleware->append(SecurityHeaders::class);
         // Global per-user/IP rate limit on the API (limiter defined in AppServiceProvider).
-        $middleware->alias(['perm' => \App\Http\Middleware\RequirePerm::class]);
-        $middleware->throttleApi('api');
+        $middleware->alias(['perm' => \App\Http\Middleware\RequirePerm::class, 'slide' => \App\Http\Middleware\SlidingThrottle::class]);
+        $middleware->api(prepend: [\App\Http\Middleware\SlidingThrottle::class . ':120,60']);   // global per-user/IP limit, sliding window
         $middleware->api(append: [\App\Http\Middleware\ResolveCenter::class]);
         // No web login page exists: guests are never redirected, they get a JSON 401.
         $middleware->redirectGuestsTo(fn () => null);
