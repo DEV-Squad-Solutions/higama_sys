@@ -72,7 +72,7 @@ export function AccountMenu({ plain = false }: { plain?: boolean }) {
   return (
     <div className="acct" ref={ref}>
       <button type="button" className="avatar" aria-label="قائمة الحساب" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)}>
-        {user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}
+        {user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <I n="user" />}
       </button>
       {open ? <div className="acct-menu" role="menu" aria-label="قائمة الحساب">
         <div className="acct-who"><b>{user.name}</b></div>
