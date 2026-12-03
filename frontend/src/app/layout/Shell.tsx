@@ -1,5 +1,5 @@
 import { waLink } from "../lib/wa";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCenter } from "../lib/center";
@@ -28,8 +28,7 @@ function Header() {
       <Link className="logo" to="/platform"><span><b>المنصة</b><small>إدارة المراكز والمستخدمين</small></span></Link>
       <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/platform">المنصة</NavLink><a href={firstSlug ? `/c/${firstSlug}` : "/"} target="_blank" rel="noopener noreferrer">واجهة العميل <I n="arrow-up-right-from-square" /></a></nav>
       <div className="acc">
-        <Link className="avatar" to="/profile" aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
-        <button className="btn sm ghost logout" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={async () => { await logout(); nav("/"); }}><I n="right-from-bracket" /></button>
+        <AccountMenu plain />
       </div>
     </div></header>
   );
@@ -44,15 +43,45 @@ function Header() {
         <NavLink to={link("/bookings")}>حجوزاتي</NavLink>
       </nav>
       <div className="acc">
-        <ModeButton />
+        {user ? null : <ModeButton />}
         <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
         {user && user.role !== "customer" ? <Link className="mode-btn" to={link(homeFor(user))} aria-label={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"} title={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"}><I n="gauge-high" /></Link> : null}
-        {user ? (<>
-          <Link className="avatar" to={link("/profile")} aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
-          <button className="btn sm ghost logout" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" /></button>
-        </>) : <Link className="btn sm sec login-btn" to={link("/login")}><I n="right-to-bracket" /><span className="login-label">دخول</span></Link>}
+        {user ? <AccountMenu /> : <Link className="btn sm sec login-btn" to={link("/login")}><I n="right-to-bracket" /><span className="login-label">دخول</span></Link>}
       </div>
     </div></header>
+  );
+}
+
+/** One account menu behind the avatar everywhere: profile edit, settings, theme, logout. */
+export function AccountMenu({ plain = false }: { plain?: boolean }) {
+  const { user, logout } = useAuth();
+  const { link } = useCenter();
+  const nav = useNavigate();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const [, now] = useMode();
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", onDoc); document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDoc); document.removeEventListener("keydown", onKey); };
+  }, [open]);
+  if (!user) return null;
+  const to = (p2: string) => (plain ? p2 : link(p2));
+  return (
+    <div className="acct" ref={ref}>
+      <button type="button" className="avatar" aria-label="قائمة الحساب" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((v) => !v)}>
+        {user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}
+      </button>
+      {open ? <div className="acct-menu" role="menu" aria-label="قائمة الحساب">
+        <div className="acct-who"><b>{user.name}</b>{user.email ? <small dir="ltr">{user.email}</small> : null}</div>
+        <Link role="menuitem" className="acct-item" to={to("/profile")} onClick={() => setOpen(false)}><I n="user-pen" /><span>تعديل بياناتي</span></Link>
+        <Link role="menuitem" className="acct-item" to={to("/profile")} onClick={() => setOpen(false)}><I n="gear" /><span>الإعدادات</span></Link>
+        <button type="button" role="menuitem" className="acct-item" onClick={() => setMode(now === "dark" ? "light" : "dark")}><I n={now === "dark" ? "sun" : "moon"} /><span>{now === "dark" ? "الوضع النهاري" : "الوضع الليلي"}</span></button>
+        <button type="button" role="menuitem" className="acct-item danger" onClick={async () => { setOpen(false); await logout(); nav(to("/")); }}><I n="right-from-bracket" /><span>تسجيل الخروج</span></button>
+      </div> : null}
+    </div>
   );
 }
 
