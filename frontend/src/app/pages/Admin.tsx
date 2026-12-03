@@ -11,7 +11,7 @@ import { useConfirm } from "../lib/confirm";
 
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
-  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"], ["testimonials", "آراء العملاء", "comments", "works"], ["home", "أقسام الصفحة الرئيسية", "table-columns", "settings"],
+  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"], ["testimonials", "آراء العملاء", "comments", "works"], ["h-hero", "أول الصفحة (العنوان الرئيسي)", "star", "settings"], ["h-why", "ليه تختارنا؟", "thumbs-up", "settings"], ["h-how", "احجز في ٣ خطوات", "shoe-prints", "settings"], ["h-faq", "أسئلة شائعة", "circle-question", "settings"], ["h-cta", "الدعوة للحجز (آخر الصفحة)", "bullhorn", "settings"],
   ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
 const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
@@ -233,11 +233,11 @@ function Schedule() {
 }
 
 const SOC_TYPES: [string, string][] = [["facebook", "فيسبوك"], ["instagram", "إنستجرام"], ["tiktok", "تيك توك"], ["youtube", "يوتيوب"], ["x", "X (تويتر)"], ["other", "رابط آخر"]];
-function CenterForm() {
+function CenterEdit({ onDone }: { onDone: () => void }) {
   const { d, err } = useLoad<Center>("/admin/center");
   const [f, setF] = useState<Record<string, string>>({}); const [m, setM] = useState(""); const [e, setE] = useState(""); const [socials, setSocials] = useState<{ type: string; url: string; label: string }[]>([]); const [hero, setHero] = useState<string | null>(null); const [heroUrl, setHeroUrl] = useState<string | null>(null);
   useEffect(() => { if (d) { setSocials((d.socials || []).map((x) => ({ type: x.type, url: x.url, label: x.label || "" }))); setHero((d.content?.hero_image as string) || null); setHeroUrl((d.content?.hero_image_url as string) || null); setF({ name: d.name || "", name_ar: d.name_ar || "", tagline: d.tagline || "", description: d.description || "", phone: d.phone || "", whatsapp: d.whatsapp || "", email: d.email || "", address: d.address || "", city: d.city || "", map_url: d.map_url || "" }); } }, [d]);
-  const save = async () => { setE(""); setM(""); try { const b: Record<string, unknown> = {}; Object.entries(f).forEach(([k, v]) => { b[k] = v === "" && k !== "name" ? null : v; }); b.content = { ...(d?.content || {}), hero_image: hero }; b.socials = socials.filter((x) => x.url.trim()).map((x) => ({ type: x.type, url: /^https?:\/\//i.test(x.url.trim()) ? x.url.trim() : `https://${x.url.trim()}`, ...(x.type === "other" && x.label.trim() ? { label: x.label.trim() } : {}) })); await api.put("/admin/center", b); setM("تم الحفظ."); } catch (x) { setE(errorText(x)); } };
+  const save = async () => { setE(""); setM(""); try { const b: Record<string, unknown> = {}; Object.entries(f).forEach(([k, v]) => { b[k] = v === "" && k !== "name" ? null : v; }); b.content = { ...(d?.content || {}), hero_image: hero }; b.socials = socials.filter((x) => x.url.trim()).map((x) => ({ type: x.type, url: /^https?:\/\//i.test(x.url.trim()) ? x.url.trim() : `https://${x.url.trim()}`, ...(x.type === "other" && x.label.trim() ? { label: x.label.trim() } : {}) })); await api.put("/admin/center", b); onDone(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   const t = (k: string, label: string, x: object = {}) => <Fld key={k} id={`c-${k}`} label={label} v={f[k] || ""} set={(v) => setF({ ...f, [k]: v })} {...x} />;
   return (<div className="card"><Msg ok={m} err={e} />{t("name", "اسم المركز (EN)", { dir: "ltr" })}{t("name_ar", "اسم المركز (عربي)")}{t("tagline", "شعار قصير")}
@@ -255,11 +255,26 @@ function CenterForm() {
         <button type="button" className="btn sm ghost" aria-label="حذف الرابط" onClick={() => setSocials(socials.filter((_, j) => j !== i))}><I n="trash" /></button></div>)}
       {socials.length < 12 ? <button type="button" className="btn sm sec" onClick={() => setSocials([...socials, { type: socials.some((y) => y.type === "facebook") ? (socials.some((y) => y.type === "instagram") ? "other" : "instagram") : "facebook", url: "", label: "" }])}><I n="plus" />إضافة رابط</button> : null}</div>
     <p className="muted" style={{ marginTop: 14 }}>شكل المركز (الثيم) بيحدده مسؤول المنصة.</p>
-    <button className="btn" onClick={save}>حفظ</button></div>);
+    <div style={{ display: "flex", gap: 8 }}><button className="btn" onClick={save}>حفظ</button><button className="btn sec" onClick={onDone}>إلغاء</button></div></div>);
 }
 
 type WorkRow = { id: number; title: string; client: string | null; work_date: string | null; category: string; description: string | null; result: string | null; image_path: string | null; image_url: string | null; is_published: boolean };
 const WORK_CATS: [string, string][] = [["case", "حالة"], ["team", "فريق"], ["event", "فعالية"], ["corp", "شركات"], ["course", "دورة"]];
+
+/** Centre details: read-only first, the form opens with تعديل. */
+function CenterForm() {
+  const { d, err, load } = useLoad<Center>("/admin/center");
+  const [editing, setEditing] = useState(false); const [ok, setOk] = useState("");
+  if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
+  if (editing) return <CenterEdit onDone={() => { setEditing(false); setOk("تم الحفظ."); load(); }} />;
+  const hero = (d.content?.hero_image_url as string) || null;
+  const rows: [string, string | null | undefined][] = [["اسم المركز (EN)", d.name], ["اسم المركز (عربي)", d.name_ar], ["شعار قصير", d.tagline], ["نبذة عن المركز", d.description], ["التليفون", d.phone], ["واتساب", d.whatsapp], ["الإيميل", d.email]];
+  return (<div className="card"><Msg ok={ok} err="" />
+    <dl className="prof-dl">{rows.map(([l, v]) => <div key={l}><dt>{l}</dt><dd dir="auto">{v || <span className="muted">غير محدد</span>}</dd></div>)}
+      <div><dt>صورة الصفحة الرئيسية</dt><dd>{own(hero) ? <span className="hero-prev"><img src={own(hero)!} alt="" /></span> : <span className="muted">الصورة الافتراضية</span>}</dd></div>
+      <div><dt>روابط التواصل</dt><dd>{(d.socials || []).length ? (d.socials || []).map((x) => <div key={x.url} dir="ltr" style={{ textAlign: "start" }}>{(SOC_TYPES.find((t) => t[0] === x.type) || ["", x.label || "رابط"])[1]}: {x.url}</div>) : <span className="muted">لا يوجد</span>}</dd></div></dl>
+    <button className="btn" onClick={() => { setOk(""); setEditing(true); }}><I n="pen" />تعديل</button></div>);
+}
 
 function Works() {
   const ask = useConfirm();
@@ -363,8 +378,8 @@ const SEC_DEFAULTS: Record<string, [string, string]> = {
 };
 const ITEM_DEFAULTS = { why: HOME_WHY as SecItem[], how: HOME_STEPS as SecItem[], faq: HOME_FAQ as SecItem[] };
 
-function HomeSections() {
-  const { link } = useCenter();
+/** Edits one home-page section (title, subtitle, items, hide). `bar` = compact strip shown on top of a section's own page. */
+function HomeSection({ k, bar = false }: { k: string; bar?: boolean }) {
   const { d, err, load } = useLoad<Center>("/admin/center");
   const [cur, setCur] = useState<(typeof HOME_SECS)[number] | null>(null);
   const [title, setTitle] = useState(""); const [sub, setSub] = useState(""); const [items, setItems] = useState<SecItem[]>([]); const [e, setE] = useState(""); const [m, setM] = useState("");
@@ -386,11 +401,11 @@ function HomeSections() {
   };
   const toggle = async (k: string) => { const h = hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k]; try { await put({ ...home, hidden: h }); } catch (x) { setM(errorText(x)); } };
   const fields: Record<string, [string, string][]> = { why: [["t", "العنوان"], ["d", "الوصف"]], how: [["t", "العنوان"], ["d", "الوصف"]], faq: [["q", "السؤال"], ["a", "الإجابة"]] };
-  return (<div className="bk"><p className="muted">اختار القسم اللي عايز تعدّله. أي خانة تسيبها فاضية هيظهر فيها النص الأصلي.</p><Msg err={m} />
-    {HOME_SECS.map((s) => <article className="card" key={s.k} style={{ display: "flex", gap: 10, alignItems: "center", opacity: hidden.includes(s.k) ? 0.6 : 1 }}>
-      <div style={{ flex: 1 }}><b>{s.n}</b>{hidden.includes(s.k) ? <small className="muted"> · مخفي</small> : null}<div className="muted" style={{ fontSize: 14 }}>{home[s.k]?.title || SEC_DEFAULTS[s.k][0]}</div></div>
+  return (<div className="bk">{bar ? null : <p className="muted">أي خانة تسيبها فاضية هيظهر فيها النص الأصلي.</p>}<Msg err={m} />
+    {HOME_SECS.filter((s) => s.k === k).map((s) => <article className="card" key={s.k} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", opacity: hidden.includes(s.k) ? 0.6 : 1 }}>
+      <div style={{ flex: 1 }}><small className="muted">{bar ? "نص القسم في الصفحة الرئيسية" : "القسم في الصفحة الرئيسية"}</small><br /><b>{s.n}</b>{hidden.includes(s.k) ? <small className="muted"> · مخفي</small> : null}<div className="muted" style={{ fontSize: 14 }}>{home[s.k]?.title || SEC_DEFAULTS[s.k][0]}</div>{s.sub ? <div className="muted" style={{ fontSize: 13.5 }}>{home[s.k]?.sub || SEC_DEFAULTS[s.k][1]}</div> : null}</div>
       {s.hide ? <button className="btn sm ghost" aria-label={hidden.includes(s.k) ? "إظهار" : "إخفاء"} onClick={() => toggle(s.k)}><I n={hidden.includes(s.k) ? "eye-slash" : "eye"} /></button> : null}
-      <button className="btn sm sec" onClick={() => open(s)}><I n="pen" />تعديل</button></article>)}
+      <button className="btn sm sec" onClick={() => open(s)}><I n="pen" />تعديل</button>{!bar && s.items ? <ul className="sec-prev" style={{ flexBasis: "100%" }}>{(home[s.k]?.items?.length ? home[s.k]!.items! : ITEM_DEFAULTS[s.items]).map((it, i) => <li key={i}><b>{it.t || it.q}</b><span>{it.d || it.a}</span></li>)}</ul> : null}</article>)}
     {cur ? <BottomSheet label={`تعديل: ${cur.n}`} onClose={() => setCur(null)}><div className="bk"><Msg err={e} />
       <Fld id="h-t" label="العنوان" v={title} set={setTitle} maxLength={160} placeholder={SEC_DEFAULTS[cur.k][0]} />
       {cur.sub ? <Fld id="h-s" label="النص تحت العنوان" v={sub} set={setSub} maxLength={300} placeholder={SEC_DEFAULTS[cur.k][1]} /> : null}
@@ -398,7 +413,7 @@ function HomeSections() {
         {fields[cur.items!].map(([f, l]) => <div className="fld" key={f}><label htmlFor={`h-i${i}${f}`}>{l}</label>{f === "d" || f === "a" ? <textarea id={`h-i${i}${f}`} className="inp" value={it[f] || ""} onChange={(x) => setItems(items.map((y, j) => j === i ? { ...y, [f]: x.target.value } : y))} /> : <input id={`h-i${i}${f}`} className="inp" value={it[f] || ""} onChange={(x) => setItems(items.map((y, j) => j === i ? { ...y, [f]: x.target.value } : y))} />}</div>)}
         <button type="button" className="btn sm ghost" aria-label="حذف البند" onClick={() => setItems(items.filter((_, j) => j !== i))}><I n="trash" />حذف البند</button></div>)}
         {items.length < 12 ? <button type="button" className="btn sm sec" onClick={() => setItems([...items, {}])}><I n="plus" />إضافة بند جديد</button> : null}</div> : null}
-      {cur.tab ? <Link className="btn sm sec" to={link(`/admin/${cur.tab[0]}`)}>إدارة المحتوى: {cur.tab[1]}</Link> : null}
+      
       <button className="btn" onClick={save}><I n="check" />حفظ</button></div></BottomSheet> : null}</div>);
 }
 
@@ -536,11 +551,13 @@ function Consults() {
     {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : <><textarea className="inp" placeholder="الرد" value={r[c.id] || ""} onChange={(x) => setR({ ...r, [c.id]: x.target.value })} /><button className="btn sm" disabled={!r[c.id]} onClick={async () => { await api.put(`/consultations/${c.id}`, { doctor_reply: r[c.id] }); load(); }}>إرسال الرد</button></>}</article>)}</div>);
 }
 
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, testimonials: Testimonials, home: HomeSections, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
+const withSec = (k: string, V: () => ReactNode) => function WithSec() { const { user } = useAuth(); return <>{user && can(user, "settings") ? <div className="bk" style={{ marginBottom: 12 }}><HomeSection k={k} bar /></div> : null}<V /></>; };
+const homeOnly = (k: string) => function HomeOnly() { return <HomeSection k={k} />; };
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: withSec("services", Services), schedule: Schedule, center: withSec("about", CenterForm), works: Works, testimonials: withSec("reviews", Testimonials), "h-hero": homeOnly("hero"), "h-why": homeOnly("why"), "h-how": homeOnly("how"), "h-faq": homeOnly("faq"), "h-cta": homeOnly("cta"), gallery: withSec("gallery", Gallery), specialists: withSec("team", Specialists), payments: Payments, staff: Staff, consults: Consults };
 
 const GROUPS: [string, string[]][] = [
   ["العمليات", ["bookings", "schedule", "consults", "payments"]],
-  ["المحتوى", ["services", "specialists", "home", "works", "gallery", "testimonials"]],
+  ["المحتوى", ["h-hero", "services", "specialists", "h-why", "h-how", "works", "gallery", "testimonials", "h-faq", "h-cta"]],
   ["الإعدادات", ["center", "staff"]],
 ];
 const DESC: Record<string, string> = {
@@ -550,7 +567,7 @@ const DESC: Record<string, string> = {
   center: "حدّث بيانات المركز ومعلومات التواصل.",
   works: "اعرض نماذج من سابقة الأعمال.",
   gallery: "أضف صور وفيديوهات لمعرض المركز.",
-  home: "عدّل عناوين ونصوص كل قسم في الصفحة الرئيسية، أو أخفيه.",
+  "h-hero": "عدّل العنوان والنص الأول في الصفحة الرئيسية.", "h-why": "عدّل نص ونقاط قسم \"ليه تختارنا؟\" أو أخفِه.", "h-how": "عدّل خطوات الحجز في الصفحة الرئيسية أو أخفِها.", "h-faq": "عدّل الأسئلة الشائعة أو أخفِها.", "h-cta": "عدّل نص الدعوة للحجز في آخر الصفحة الرئيسية.",
   testimonials: "أضف وعدّل آراء العملاء اللي بتظهر في الصفحة الرئيسية.",
   specialists: "أدر ملفات المتخصصين وصورهم.",
   payments: "راجع عمليات الدفع والاسترداد.",
