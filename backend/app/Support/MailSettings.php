@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Contracts\Mail\Mailable;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+
+/**
+ * One SMTP configuration for the whole platform, managed by the super admin.
+ * The password is encrypted with the app key and is never returned by the API.
+ * When nothing is saved, the .env mail settings stay in force.
+ */
+class MailSettings
+{
+    private const KEY = 'mail';
+
+    /** Ready Arabic templates: subject + opening line. {code} and {name} are replaced. */
+    public const TEMPLATES = [
+        'otp' => ['label' => 'كود تأكيد البريد', 'subject' => 'كود تأكيد بريدك: {code}', 'intro' => 'استخدم الكود ده لتأكيد بريدك وتفعيل حسابك:'],
+        'verify' => ['label' => 'رابط تأكيد البريد', 'subject' => 'أكّد بريدك الإلكتروني', 'intro' => 'اضغط على الزر لتأكيد بريدك الإلكتروني وتفعيل حسابك.'],
+        'reset' => ['label' => 'إعادة تعيين كلمة المرور', 'subject' => 'إعادة تعيين كلمة المرور', 'intro' => 'وصلنا طلب لإعادة تعيين كلمة المرور لحسابك. اضغط على الزر لاختيار كلمة مرور جديدة.'],
+    ];
+
+    private static function stored(): array
+    {
+        try {
+            if (! Schema::hasTable('platform_settings')) return [];
+            $v = DB::table('platform_settings')->where('key', self::KEY)->value('value');
+            $a = $v ? json_decode($v, true) : [];
+            return is_array($a) ? $a : [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    public static function configured(): bool
+    {
+        $s = self::stored();
+        return ! empty($s['host']) && ! empty($s['from_address']);
+    }
+
+    /** Safe view for the admin form: no password, only whether one is saved. */
+    public static function view(): array
+    {
+        $s = self::stored();
+        $tpl = [];
+        foreach (self::TEMPLATES as $k => $d) {
+            $tpl[$k] = ['label' => $d['label'], 'subject' => $s['templates'][$k]['subject'] ?? null, 'intro' => $s['templates'][$k]['intro'] ?? null, 'default_subject' => $d['subject'], 'default_intro' => $d['intro']];
+        }
+        return [
+            'configured' => self::configured(),
+            'host' => $s['host'] ?? '', 'port' => (int) ($s['port'] ?? 587), 'encryption' => $s['encryption'] ?? 'tls',
+            'username' => $s['username'] ?? '', 'has_password' => ! empty($s['password']),
+            'from_address' => $s['from_address'] ?? '', 'from_name' => $s['from_name'] ?? '',
+            'templates' => $tpl,
+        ];
+    }
+
+    public static function save(array $d): void
+    {
+        $s = self::stored();
+        foreach (['host', 'port', 'encryption', 'username', 'from_address', 'from_name'] as $k) {
+            if (array_key_exists($k, $d)) $s[$k] = $d[$k];
+        }
+        if (isset($d['password']) && $d['password'] !== '') $s['password'] = Crypt::encryptString($d['password']);
+        if (! empty($d['clear_password'])) unset($s['password']);
+        if (isset($d['templates']) && is_array($d['templates'])) {
+            foreach (array_keys(self::TEMPLATES) as $k) {
+                if (! isset($d['templates'][$k])) continue;
+                $s['templates'][$k] = ['subject' => trim((string) ($d['templates'][$k]['subject'] ?? '')) ?: null, 'intro' => trim((string) ($d['templates'][$k]['intro'] ?? '')) ?: null];
+            }
+        }
+        DB::table('platform_settings')->updateOrInsert(['key' => self::KEY], ['value' => json_encode($s, JSON_UNESCAPED_UNICODE), 'updated_at' => now(), 'created_at' => now()]);
+    }
+
+    public static function template(string $key, array $vars = []): array
+    {
+        $s = self::stored();
+        $d = self::TEMPLATES[$key];
+        $subject = $s['templates'][$key]['subject'] ?? null ?: $d['subject'];
+        $intro = $s['templates'][$key]['intro'] ?? null ?: $d['intro'];
+        $rep = [];
+        foreach ($vars as $k => $v) $rep['{' . $k . '}'] = (string) $v;
+        return ['subject' => strtr($subject, $rep), 'intro' => strtr($intro, $rep)];
+    }
+
+    /** Point the mailer at the saved SMTP settings (no-op when none are saved: .env stays). */
+    public static function apply(): void
+    {
+        if (! self::configured()) return;
+        $s = self::stored();
+        $pw = null;
+        if (! empty($s['password'])) {
+            try { $pw = Crypt::decryptString($s['password']); } catch (\Throwable) { $pw = null; }
+        }
+        config([
+            'mail.default' => 'smtp',
+            'mail.mailers.smtp.host' => $s['host'],
+            'mail.mailers.smtp.port' => (int) ($s['port'] ?? 587),
+            'mail.mailers.smtp.scheme' => ($s['encryption'] ?? 'tls') === 'ssl' ? 'smtps' : 'smtp',
+            'mail.mailers.smtp.username' => $s['username'] ?: null,
+            'mail.mailers.smtp.password' => $pw,
+            'mail.mailers.smtp.url' => null,
+            'mail.from.address' => $s['from_address'],
+            'mail.from.name' => $s['from_name'] ?: config('mail.from.name'),
+        ]);
+        try { Mail::purge('smtp'); } catch (\Throwable) { /* faked mailer in tests */ }
+    }
+
+    public static function send(string $to, Mailable $mailable): void
+    {
+        self::apply();
+        Mail::to($to)->send($mailable);
+    }
+}

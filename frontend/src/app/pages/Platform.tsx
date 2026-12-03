@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { I } from "../lib/ui";
 import { Msg } from "./Admin";
 import { useConfirm } from "../lib/confirm";
+import PlatformMail from "./PlatformMail";
 
 const ROLE_AR: Record<string, string> = { super_admin: "سوبر أدمن", admin: "أدمن", staff: "فريق", specialist: "متخصص", customer: "عميل" };
 interface Th { id: string; name_ar: string; primary: string; bg: string }
@@ -36,6 +37,7 @@ export default function Platform() {
   return (
     <div className="wrap"><div className="page-h"><h1>المنصة</h1><p className="muted">المراكز والمستخدمين. للسوبر أدمن فقط.</p></div>
       <Msg ok={m} err={e} />
+      <PlatformMail />
       <h2 className="pl-h">المراكز</h2>
       <div className="pl-grid">{(d || []).map((c) => { const url = `${location.origin}/c/${c.slug}`; return <article className="card pl-card" key={c.id}>
         <div className="pl-top"><h3>{c.name_ar || c.name}</h3><span className={`tag ${c.is_active ? "ok" : "danger"}`}>{c.is_active ? "شغال" : "متوقف"}</span></div>

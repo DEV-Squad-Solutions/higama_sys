@@ -41,7 +41,7 @@ class ForgotPasswordController extends Controller
         );
 
         try {
-            Mail::to($user->email)->send(new ResetPasswordMail($token, $user->email, $center->slug));
+            \App\Support\MailSettings::send($user->email, new ResetPasswordMail($token, $user->email, $center->slug));
         } catch (\Throwable $e) {
             Log::error('Reset mail failed: ' . $e->getMessage()); // the answer stays generic
         }

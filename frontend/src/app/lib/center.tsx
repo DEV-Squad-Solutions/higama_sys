@@ -19,6 +19,12 @@ export function CenterProvider({ slug, children }: { slug: string | null; childr
       .then((r) => { setCenter(r.data); applyBrand(r.data.theme); document.title = r.data.name; })
       .catch(() => setMissing(true));
   }, [slug]);
+  // A tab left open (or restored from the background) shows the latest admin changes when it comes back.
+  useEffect(() => {
+    const again = () => { if (document.visibilityState === "visible") api.get<Center>(slug ? `/centers/${encodeURIComponent(slug)}` : "/center").then((r) => { setCenter(r.data); applyBrand(r.data.theme); }).catch(() => undefined); };
+    document.addEventListener("visibilitychange", again);
+    return () => document.removeEventListener("visibilitychange", again);
+  }, [slug]);
   const { pathname } = useLocation();
   useEffect(() => { if (center && (!slug || center.slug === slug)) applySeo(center, slug ? pathname : `/c/${center.slug}${pathname === "/" ? "" : pathname}`); }, [center, pathname, slug]);
   const base = slug ? `/c/${slug}` : "";

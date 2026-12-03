@@ -144,6 +144,9 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
         Route::post('/centers/{id}/admins', [CenterController::class, 'platformAddAdmin']);
         Route::get('/audit', [CenterController::class, 'audit']);
         Route::get('/users', [CenterController::class, 'platformUsers']);
+        Route::get('/mail', [\App\Http\Controllers\Api\PlatformMailController::class, 'show']);
+        Route::put('/mail', [\App\Http\Controllers\Api\PlatformMailController::class, 'update']);
+        Route::post('/mail/test', [\App\Http\Controllers\Api\PlatformMailController::class, 'test'])->middleware('slide:5,60');
     });
 
     Route::middleware('can:admin')->group(function () {

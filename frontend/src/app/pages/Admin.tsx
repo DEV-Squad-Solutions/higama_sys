@@ -11,7 +11,7 @@ import { useConfirm } from "../lib/confirm";
 
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
-  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"], ["testimonials", "آراء العملاء", "comments", "works"], ["h-hero", "أول الصفحة (العنوان الرئيسي)", "star", "settings"], ["h-why", "ليه تختارنا؟", "thumbs-up", "settings"], ["h-how", "احجز في ٣ خطوات", "shoe-prints", "settings"], ["h-faq", "أسئلة شائعة", "circle-question", "settings"], ["h-cta", "الدعوة للحجز (آخر الصفحة)", "bullhorn", "settings"],
+  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"], ["testimonials", "آراء العملاء", "comments", "works"], ["h-hero", "أول الصفحة (العنوان الرئيسي)", "star", "settings"], ["h-stats", "الأرقام السريعة", "chart-simple", "settings"], ["h-why", "ليه تختارنا؟", "thumbs-up", "settings"], ["h-how", "احجز في ٣ خطوات", "shoe-prints", "settings"], ["h-faq", "أسئلة شائعة", "circle-question", "settings"], ["h-cta", "الدعوة للحجز (آخر الصفحة)", "bullhorn", "settings"],
   ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
 const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
@@ -23,7 +23,7 @@ function useLoad<T>(path: string) {
   return { d, err, load };
 }
 export const Msg = ({ ok, err }: { ok?: string; err?: string }) => err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span></div> : ok ? <div className="notice ok"><I n="circle-check" /><span>{ok}</span></div> : null;
-const Fld = ({ id, label, v, set, ...x }: { id: string; label: string; v: string; set: (s: string) => void } & Record<string, unknown>) =>
+export const Fld = ({ id, label, v, set, ...x }: { id: string; label: string; v: string; set: (s: string) => void } & Record<string, unknown>) =>
   <div className="fld"><label htmlFor={id}>{label}</label><input id={id} className="inp" value={v} onChange={(e) => set(e.target.value)} {...x} /></div>;
 
 /** Downscale and re-encode photos to JPEG before uploading: iPhone shots arrive huge (and sometimes HEIC), and the public site shows them as JPEG anyway. Falls back to the original file when the browser can't decode it. */
@@ -357,8 +357,9 @@ function Testimonials() {
 type SecItem = Record<string, string>;
 type SecData = { title?: string | null; sub?: string | null; items?: SecItem[] | null };
 /** key, name, has subtitle, item kind (null = no list), where its own items are managed. */
-const HOME_SECS: { k: string; n: string; sub: boolean; items: "why" | "how" | "faq" | null; tab?: [string, string]; hide: boolean }[] = [
+const HOME_SECS: { k: string; n: string; sub: boolean; items: "why" | "how" | "faq" | "stats" | null; tab?: [string, string]; hide: boolean }[] = [
   { k: "hero", n: "أول الصفحة (العنوان الرئيسي)", sub: true, items: null, hide: false },
+  { k: "stats", n: "الأرقام السريعة (٤ كروت تحت أول الصفحة)", sub: false, items: "stats", hide: false },
   { k: "services", n: "خدماتنا", sub: true, items: null, tab: ["services", "الخدمات"], hide: true },
   { k: "why", n: "ليه تختارنا؟", sub: true, items: "why", hide: true },
   { k: "how", n: "احجز في ٣ خطوات", sub: true, items: "how", hide: true },
@@ -374,9 +375,10 @@ const SEC_DEFAULTS: Record<string, [string, string]> = {
   services: ["خدماتنا", "اختر جلستك واحجز في دقيقة"], why: ["ليه تختارنا؟", "رعاية متكاملة من أول تقييم لحد ما ترجع لنشاطك."],
   how: ["احجز في ٣ خطوات", "من غير مكالمات ولا انتظار — كله أونلاين."], team: ["فريقنا", "أخصائيون معتمدون يهتمون بكل تفصيلة."],
   gallery: ["معرض الأعمال", "لقطات من داخل المركز."], reviews: ["آراء عملائنا", "تجارب حقيقية من ناس اختاروا يبدأوا رحلة الاستشفاء."],
-  about: ["من نحن", ""], faq: ["أسئلة شائعة", "كل اللي محتاج تعرفه قبل جلستك."], cta: ["جاهز تبدأ رحلة الاستشفاء؟", "احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد."],
+  stats: ["الأرقام السريعة", ""], about: ["من نحن", ""], faq: ["أسئلة شائعة", "كل اللي محتاج تعرفه قبل جلستك."], cta: ["جاهز تبدأ رحلة الاستشفاء؟", "احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد."],
 };
-const ITEM_DEFAULTS = { why: HOME_WHY as SecItem[], how: HOME_STEPS as SecItem[], faq: HOME_FAQ as SecItem[] };
+const STAT_LABELS = ["خدمة علاجية", "أخصائي معتمد", "فرع لخدمتك", "سنة خبرة"];
+const ITEM_DEFAULTS = { why: HOME_WHY as SecItem[], how: HOME_STEPS as SecItem[], faq: HOME_FAQ as SecItem[], stats: STAT_LABELS.map((d) => ({ t: "", d })) as SecItem[] };
 
 /** Edits one home-page section (title, subtitle, items, hide). `bar` = compact strip shown on top of a section's own page. */
 function HomeSection({ k, bar = false }: { k: string; bar?: boolean }) {
@@ -395,24 +397,24 @@ function HomeSection({ k, bar = false }: { k: string; bar?: boolean }) {
   };
   const save = async () => {
     if (!cur) return; setE("");
-    const clean = (items || []).filter((x) => Object.values(x).some((v) => (v || "").trim()));
+    const clean = cur.k === "stats" ? items : (items || []).filter((x) => Object.values(x).some((v) => (v || "").trim()));
     const next = { ...home, [cur.k]: { title: title.trim() || null, sub: sub.trim() || null, ...(cur.items ? { items: clean } : {}) } };
     try { await put(next); setCur(null); } catch (x) { setE(errorText(x)); }
   };
   const toggle = async (k: string) => { const h = hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k]; setBusyK(k); setM(""); try { await put({ ...home, hidden: h }); } catch (x) { setM(errorText(x)); } setBusyK(null); };
-  const fields: Record<string, [string, string][]> = { why: [["t", "العنوان"], ["d", "الوصف"]], how: [["t", "العنوان"], ["d", "الوصف"]], faq: [["q", "السؤال"], ["a", "الإجابة"]] };
+  const fields: Record<string, [string, string][]> = { why: [["t", "العنوان"], ["d", "الوصف"]], how: [["t", "العنوان"], ["d", "الوصف"]], faq: [["q", "السؤال"], ["a", "الإجابة"]], stats: [["t", "الرقم (سيبه فاضي لحسابه تلقائياً، مثلاً ١٢+)"], ["d", "النص تحت الرقم"]] };
   return (<div className="bk">{bar ? null : <p className="muted">أي خانة تسيبها فاضية هيظهر فيها النص الأصلي.</p>}<Msg err={m} />
     {HOME_SECS.filter((s) => s.k === k).map((s) => <article className="card" key={s.k} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", }}>
       <div style={{ flex: 1 }}><small className="muted">{bar ? "نص القسم في الصفحة الرئيسية" : "القسم في الصفحة الرئيسية"}</small><br /><b>{s.n}</b>{hidden.includes(s.k) ? <small className="muted"> · مخفي</small> : null}<div className="muted" style={{ fontSize: 14 }}>{home[s.k]?.title || SEC_DEFAULTS[s.k][0]}</div>{s.sub ? <div className="muted" style={{ fontSize: 13.5 }}>{home[s.k]?.sub || SEC_DEFAULTS[s.k][1]}</div> : null}</div>
       {s.hide ? <button type="button" className={"btn sm sec vis-btn" + (hidden.includes(s.k) ? " off" : " on")} role="switch" aria-checked={!hidden.includes(s.k)} aria-label={`إظهار قسم ${s.n} في الصفحة الرئيسية`} disabled={busyK === s.k} onClick={() => toggle(s.k)}><I n={hidden.includes(s.k) ? "eye-slash" : "eye"} />{hidden.includes(s.k) ? "مخفي · اضغط للإظهار" : "ظاهر · اضغط للإخفاء"}</button> : null}
       <button className="btn sm sec" onClick={() => open(s)}><I n="pen" />تعديل</button>{!bar && s.items ? <ul className="sec-prev" style={{ flexBasis: "100%" }}>{(home[s.k]?.items?.length ? home[s.k]!.items! : ITEM_DEFAULTS[s.items]).map((it, i) => <li key={i}><b>{it.t || it.q}</b><span>{it.d || it.a}</span></li>)}</ul> : null}</article>)}
     {cur ? <BottomSheet label={`تعديل: ${cur.n}`} onClose={() => setCur(null)}><div className="bk"><Msg err={e} />
-      <Fld id="h-t" label="العنوان" v={title} set={setTitle} maxLength={160} placeholder={SEC_DEFAULTS[cur.k][0]} />
+      {cur.k === "stats" ? null : <Fld id="h-t" label="العنوان" v={title} set={setTitle} maxLength={160} placeholder={SEC_DEFAULTS[cur.k][0]} />}
       {cur.sub ? <Fld id="h-s" label="النص تحت العنوان" v={sub} set={setSub} maxLength={300} placeholder={SEC_DEFAULTS[cur.k][1]} /> : null}
       {cur.items ? <div className="bk">{items.map((it, i) => <div className="card" key={i}>
-        {fields[cur.items!].map(([f, l]) => <div className="fld" key={f}><label htmlFor={`h-i${i}${f}`}>{l}</label>{f === "d" || f === "a" ? <textarea id={`h-i${i}${f}`} className="inp" value={it[f] || ""} onChange={(x) => setItems(items.map((y, j) => j === i ? { ...y, [f]: x.target.value } : y))} /> : <input id={`h-i${i}${f}`} className="inp" value={it[f] || ""} onChange={(x) => setItems(items.map((y, j) => j === i ? { ...y, [f]: x.target.value } : y))} />}</div>)}
-        <button type="button" className="btn sm ghost" aria-label="حذف البند" onClick={() => setItems(items.filter((_, j) => j !== i))}><I n="trash" />حذف البند</button></div>)}
-        {items.length < 12 ? <button type="button" className="btn sm sec" onClick={() => setItems([...items, {}])}><I n="plus" />إضافة بند جديد</button> : null}</div> : null}
+        {fields[cur.items!].map(([f, l]) => <div className="fld" key={f}><label htmlFor={`h-i${i}${f}`}>{l}</label>{(f === "d" && cur.k !== "stats") || f === "a" ? <textarea id={`h-i${i}${f}`} className="inp" value={it[f] || ""} onChange={(x) => setItems(items.map((y, j) => j === i ? { ...y, [f]: x.target.value } : y))} /> : <input id={`h-i${i}${f}`} className="inp" value={it[f] || ""} onChange={(x) => setItems(items.map((y, j) => j === i ? { ...y, [f]: x.target.value } : y))} />}</div>)}
+        {cur.k === "stats" ? null : <button type="button" className="btn sm ghost" aria-label="حذف البند" onClick={() => setItems(items.filter((_, j) => j !== i))}><I n="trash" />حذف البند</button>}</div>)}
+        {cur.k !== "stats" && items.length < 12 ? <button type="button" className="btn sm sec" onClick={() => setItems([...items, {}])}><I n="plus" />إضافة بند جديد</button> : null}</div> : null}
       
       <button className="btn" onClick={save}><I n="check" />حفظ</button></div></BottomSheet> : null}</div>);
 }
@@ -553,11 +555,11 @@ function Consults() {
 
 const withSec = (k: string, V: () => ReactNode) => function WithSec() { const { user } = useAuth(); return <>{user && can(user, "settings") ? <div className="bk" style={{ marginBottom: 12 }}><HomeSection k={k} bar /></div> : null}<V /></>; };
 const homeOnly = (k: string) => function HomeOnly() { return <HomeSection k={k} />; };
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: withSec("services", Services), schedule: Schedule, center: withSec("about", CenterForm), works: Works, testimonials: withSec("reviews", Testimonials), "h-hero": homeOnly("hero"), "h-why": homeOnly("why"), "h-how": homeOnly("how"), "h-faq": homeOnly("faq"), "h-cta": homeOnly("cta"), gallery: withSec("gallery", Gallery), specialists: withSec("team", Specialists), payments: Payments, staff: Staff, consults: Consults };
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: withSec("services", Services), schedule: Schedule, center: withSec("about", CenterForm), works: Works, testimonials: withSec("reviews", Testimonials), "h-hero": homeOnly("hero"), "h-stats": homeOnly("stats"), "h-why": homeOnly("why"), "h-how": homeOnly("how"), "h-faq": homeOnly("faq"), "h-cta": homeOnly("cta"), gallery: withSec("gallery", Gallery), specialists: withSec("team", Specialists), payments: Payments, staff: Staff, consults: Consults };
 
 const GROUPS: [string, string[]][] = [
   ["العمليات", ["bookings", "schedule", "consults", "payments"]],
-  ["المحتوى", ["h-hero", "services", "specialists", "h-why", "h-how", "works", "gallery", "testimonials", "h-faq", "h-cta"]],
+  ["المحتوى", ["h-hero", "h-stats", "services", "specialists", "h-why", "h-how", "works", "gallery", "testimonials", "h-faq", "h-cta"]],
   ["الإعدادات", ["center", "staff"]],
 ];
 const DESC: Record<string, string> = {
@@ -567,7 +569,7 @@ const DESC: Record<string, string> = {
   center: "حدّث بيانات المركز ومعلومات التواصل.",
   works: "اعرض نماذج من سابقة الأعمال.",
   gallery: "أضف صور وفيديوهات لمعرض المركز.",
-  "h-hero": "عدّل العنوان والنص الأول في الصفحة الرئيسية.", "h-why": "عدّل نص ونقاط قسم \"ليه تختارنا؟\" أو أخفِه.", "h-how": "عدّل خطوات الحجز في الصفحة الرئيسية أو أخفِها.", "h-faq": "عدّل الأسئلة الشائعة أو أخفِها.", "h-cta": "عدّل نص الدعوة للحجز في آخر الصفحة الرئيسية.",
+  "h-hero": "عدّل العنوان والنص الأول في الصفحة الرئيسية.", "h-stats": "عدّل أرقام ونصوص الكروت الأربعة تحت أول الصفحة.", "h-why": "عدّل نص ونقاط قسم \"ليه تختارنا؟\" أو أخفِه.", "h-how": "عدّل خطوات الحجز في الصفحة الرئيسية أو أخفِها.", "h-faq": "عدّل الأسئلة الشائعة أو أخفِها.", "h-cta": "عدّل نص الدعوة للحجز في آخر الصفحة الرئيسية.",
   testimonials: "أضف وعدّل آراء العملاء اللي بتظهر في الصفحة الرئيسية.",
   specialists: "أدر ملفات المتخصصين وصورهم.",
   payments: "راجع عمليات الدفع والاسترداد.",
