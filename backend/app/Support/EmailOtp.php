@@ -45,7 +45,9 @@ class EmailOtp
             Log::error('OTP mail failed: ' . $e->getMessage());
             return ['sent' => false, 'wait' => 0, 'reason' => 'mail'];
         }
-        return ['sent' => true, 'wait' => self::COOLDOWN];
+        // When mail only goes to the log (local/staging without SMTP) the code travels in the response so testers can proceed.
+        $dev = config('mail.default') === 'log' ? ['dev_code' => $code] : [];
+        return ['sent' => true, 'wait' => self::COOLDOWN] + $dev;
     }
 
     /** @return 'ok'|'bad'|'expired'|'locked'|'none' */

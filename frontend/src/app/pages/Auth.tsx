@@ -20,6 +20,7 @@ function OtpStep({ start, onBack }: { start: OtpStart; onBack: () => void }) {
   const nav = useNavigate();
   const [code, setCode] = useState(""); const [err, setErr] = useState(""); const [info, setInfo] = useState(""); const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(start.wait || 60);
+  const [dev, setDev] = useState(start.dev_code || "");
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => { box.current?.focus(); }, []);
   useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
@@ -33,7 +34,7 @@ function OtpStep({ start, onBack }: { start: OtpStart; onBack: () => void }) {
   const change = (v: string) => { const c = digits(v); setCode(c); setErr(""); if (c.length === 6) void go(c); };
   const resend = async () => {
     setErr(""); setInfo("");
-    try { const w = await resendOtp(start.email); setWait(w || 60); setInfo("بعتنالك كود جديد."); }
+    try { const r = await resendOtp(start.email); setWait(r.wait || 60); if (r.dev_code) setDev(r.dev_code); setInfo("بعتنالك كود جديد."); }
     catch (x) { const d = apiMsg(x); if (d.wait) setWait(d.wait); setErr(d.message || errorText(x)); }
   };
   return (
@@ -45,6 +46,7 @@ function OtpStep({ start, onBack }: { start: OtpStart; onBack: () => void }) {
         <label htmlFor="otp">كود التأكيد</label>
         <input ref={box} className="inp otp-inp" id="otp" value={code} onChange={(e) => change(e.target.value)} inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={12} placeholder="••••••" aria-describedby="otp-help" />
         <div className="msg" id="otp-help">لو مجاش، راجع الـSpam.</div>
+        {dev ? <div className="notice ok" role="status" style={{ marginTop: 8 }}><I n="flask" /><span>وضع التجربة على ستيجينج: الكود هو <bdi dir="ltr"><b>{dev}</b></bdi></span></div> : null}
       </div>
       <button className="btn auth-btn" type="submit" disabled={busy || code.length !== 6}><I n="circle-check" />{busy ? "لحظة..." : "تأكيد وفتح الحساب"}</button>
       <p className="auth-note">
@@ -66,7 +68,7 @@ export function Login() {
     if (!id.trim() || !pw) { setErr("اكتب الإيميل أو رقم الموبايل والباسورد."); return; }
     setBusy(true);
     try { const u = await login(id.trim(), pw); nav(link(homeFor(u)), { replace: true }); }
-    catch (x) { const d = apiMsg(x); if (d.error === "EMAIL_NOT_VERIFIED") { setOtp({ email: (d as { email?: string }).email ?? id.trim(), email_masked: (d as { email_masked?: string }).email_masked ?? id.trim(), wait: d.wait ?? 60 }); return; }
+    catch (x) { const d = apiMsg(x); if (d.error === "EMAIL_NOT_VERIFIED") { setOtp({ email: (d as { email?: string }).email ?? id.trim(), email_masked: (d as { email_masked?: string }).email_masked ?? id.trim(), wait: d.wait ?? 60, dev_code: (d as { dev_code?: string }).dev_code }); return; }
       setErr(errorText(x) === "Invalid credentials" ? "البيانات غلط. اتأكد من الإيميل أو الموبايل والباسورد." : errorText(x)); }
     finally { setBusy(false); }
   };

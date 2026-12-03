@@ -43,6 +43,16 @@ class EmailOtpTest extends ApiTestCase
         $this->assertMatchesRegularExpression('/^\d{6}$/', $this->code());
     }
 
+    public function test_dev_code_only_when_the_mailer_is_log(): void
+    {
+        config(['mail.default' => 'log']);
+        $this->reg()->assertStatus(201)->assertJsonStructure(['dev_code']);
+
+        config(['mail.default' => 'smtp']);
+        Mail::fake();
+        $this->reg('mona@example.test')->assertStatus(201)->assertJsonMissing(['dev_code']);
+    }
+
     public function test_email_is_required_and_code_is_stored_hashed(): void
     {
         Mail::fake();
