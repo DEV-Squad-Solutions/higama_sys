@@ -355,6 +355,52 @@ $request->merge([
         return response()->json(['message' => 'تم بنجاح']);
     }
 
+    // ── a client's own booking: details + the few fields a client may change ──
+    private const CLIENT_EDITABLE = ['notes', 'complaints', 'conditions', 'goals', 'pain_level', 'injury_location', 'blood_thinner', 'rehab_timing'];
+
+    private function detail(Booking $b): array
+    {
+        $b->load(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment']);
+        $start = Carbon::parse($b->appointment_date->format('Y-m-d') . ' ' . ($b->appointment_start ?? $b->appointment_time));
+        $live = in_array($b->status, ['pending', 'confirmed'], true) && $start->isFuture();
+        return $b->only(['id', 'booking_ref', 'status', 'appointment_date', 'appointment_start', 'appointment_end', 'notes', 'complaints', 'conditions', 'goals', 'pain_level', 'injury_location', 'rehab_timing', 'blood_thinner', 'gender', 'guest_name', 'guest_phone', 'payment_method', 'payment_status', 'payment_amount', 'is_deposit', 'created_at'])
+            + ['therapy_session' => $b->therapySession, 'specialist' => $b->specialist, 'feedback' => $b->feedback, 'editable' => $live, 'cancellable' => $live];
+    }
+
+    private function clientUpdate(Request $request, Booking $b): JsonResponse
+    {
+        $this->abortUnlessLive($b, 'لا يمكن تعديل هذا الحجز');
+        if ($request->has('blood_thinner')) $request->merge(['blood_thinner' => filter_var($request->blood_thinner, FILTER_VALIDATE_BOOLEAN)]);
+        $d = $request->validate([
+            'notes' => 'sometimes|nullable|string|max:500',
+            'complaints' => 'sometimes|nullable|array|max:30', 'complaints.*' => 'string|max:100',
+            'conditions' => 'sometimes|array|max:30', 'conditions.*' => 'string|max:100',
+            'goals' => 'sometimes|array|max:30', 'goals.*' => 'string|max:100',
+            'pain_level' => 'sometimes|nullable|string|max:50',
+            'injury_location' => 'sometimes|nullable|string|max:255',
+            'rehab_timing' => 'sometimes|nullable|in:before,after',
+            'blood_thinner' => 'sometimes|boolean',
+        ]);
+        $b->update(collect($d)->only(self::CLIENT_EDITABLE)->all());
+        return response()->json($this->detail($b->fresh()));
+    }
+
+    private function abortUnlessLive(Booking $b, string $msg): void
+    {
+        $start = Carbon::parse($b->appointment_date->format('Y-m-d') . ' ' . ($b->appointment_start ?? $b->appointment_time));
+        abort_unless(in_array($b->status, ['pending', 'confirmed'], true) && $start->isFuture(), 422, $msg);
+    }
+
+    private function mine(Request $request, int $id): Booking
+    {
+        return Booking::ownedBy($request->user())->where('id', $id)->firstOrFail();
+    }
+
+    public function mineShow(Request $request, int $booking): JsonResponse { return response()->json($this->detail($this->mine($request, $booking))); }
+    public function mineUpdate(Request $request, int $booking): JsonResponse { return $this->clientUpdate($request, $this->mine($request, $booking)); }
+    public function guestShow(Request $request, int $booking): JsonResponse { return response()->json($this->detail($this->guestBooking($request, $booking))); }
+    public function guestUpdate(Request $request, int $booking): JsonResponse { return $this->clientUpdate($request, $this->guestBooking($request, $booking)); }
+
     public function guestFeedback(Request $request, int $booking): JsonResponse
     {
         return $this->saveFeedback($request, $this->guestBooking($request, $booking));

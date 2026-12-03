@@ -16,13 +16,13 @@ export default function Platform() {
   const [f, setF] = useState({ name: "", name_ar: "", slug: "", admin_name: "", admin_email: "", admin_phone: "", admin_password: "" }); const [e, setE] = useState(""); const [m, setM] = useState("");
   const load = useCallback(() => { api.get<C[]>("/platform/centers").then((r) => setD(r.data)).catch((x) => setE(errorText(x))); api.get("/platform/users").then((r) => setUsers(r.data.data)).catch(() => undefined); }, []);
   const [ad, setAd] = useState<number | null>(null); const [af, setAf] = useState({ name: "", email: "", phone: "", password: "" });
-  const [themes, setThemes] = useState<Th[]>([]);
+  const [themes, setThemes] = useState<Th[]>([]); const [adding, setAdding] = useState(false);
   useEffect(() => { if (user?.role === "super_admin") api.get<Th[]>("/platform/themes").then((r) => setThemes(r.data)).catch(() => {}); }, [user]);
   useEffect(() => { if (user?.role === "super_admin") load(); }, [user, load]);
   if (!ready) return null;
   if (user?.role !== "super_admin") return <Navigate to="/login" replace />;
   const set = (k: keyof typeof f) => (x: { target: { value: string } }) => setF({ ...f, [k]: x.target.value });
-  const add = async () => { setE(""); setM(""); try { await api.post("/platform/centers", { ...f, name_ar: f.name_ar || null, slug: f.slug || null, admin_email: f.admin_email || null, admin_phone: f.admin_phone || null }); setM("تم إنشاء المركز."); load(); } catch (x) { setE(errorText(x)); } };
+  const add = async () => { setE(""); setM(""); try { await api.post("/platform/centers", { ...f, name_ar: f.name_ar || null, slug: f.slug || null, admin_email: f.admin_email || null, admin_phone: f.admin_phone || null }); setM("تم إنشاء المركز."); setAdding(false); setF({ name: "", name_ar: "", slug: "", admin_name: "", admin_email: "", admin_phone: "", admin_password: "" }); load(); } catch (x) { setE(errorText(x)); } };
   const del = async (c: C) => {
     if (!(await ask({ title: `حذف "${c.name_ar || c.name}" نهائياً؟`, body: "ده هيحذف المركز بكل حجوزاته وعملائه وخدماته، ومفيش ترجيع.", confirmText: "حذف نهائي", danger: true, typeText: c.slug }))) return;
     const typed = c.slug;
@@ -52,12 +52,13 @@ export default function Platform() {
         {ad === c.id ? <div className="pl-addadm"><p className="muted">أدمن جديد جوه {c.name_ar || c.name}. تقدر تحط بياناتك أنت (الإيميل أو الموبايل نفسه) عشان تدخل المركز كأدمن عادي.</p>
           {([["name", "الاسم", undefined], ["email", "الإيميل", "ltr"], ["phone", "الموبايل", "ltr"], ["password", "كلمة السر (8+ حروف كبيرة وصغيرة وأرقام)", "ltr"]] as const).map(([k, l, dir]) => <div className="fld" key={k}><label htmlFor={`aa-${c.id}-${k}`}>{l}</label><input id={`aa-${c.id}-${k}`} className="inp" type={k === "password" ? "password" : "text"} autoComplete={k === "password" ? "new-password" : "off"} dir={dir} value={af[k]} onChange={(x) => setAf({ ...af, [k]: x.target.value })} /></div>)}
           <button className="btn sm" disabled={af.name.trim().length < 2 || !(af.email.trim() || af.phone.trim()) || af.password.length < 8} onClick={() => addAdmin(c)}><I n="plus" />إضافة</button></div> : null}</article>; })}</div>
-      <section className="card pl-form"><h2 className="pl-h" style={{ marginTop: 0 }}>مركز جديد</h2>
+      {!adding ? <div className="pl-newbtn"><button className="btn" onClick={() => { setE(""); setM(""); setAdding(true); }}><I n="plus" />إضافة مركز</button></div> : null}
+      {adding ? <section className="card pl-form"><h2 className="pl-h" style={{ marginTop: 0 }}>مركز جديد</h2>
         <div className="pl-fields">
         {([["name", "اسم المركز"], ["name_ar", "الاسم بالعربي"], ["slug", "رابط المركز (اختياري)"], ["admin_name", "اسم الأدمن"], ["admin_email", "إيميل الأدمن"], ["admin_phone", "موبايل الأدمن"], ["admin_password", "باسورد الأدمن"]] as [keyof typeof f, string][]).map(([k, l]) =>
           <div className="fld" key={k}><label htmlFor={`pf-${k}`}>{l}</label><input id={`pf-${k}`} className="inp" type={k === "admin_password" ? "password" : "text"} dir={k === "name_ar" || k === "name" || k === "admin_name" ? undefined : "ltr"} value={f[k]} onChange={set(k)} /></div>)}
         </div>
-        <div className="pl-submit"><button className="btn" onClick={add}><I n="plus" />إنشاء المركز</button></div></section>
+        <div className="pl-submit"><button className="btn" onClick={add}><I n="plus" />إنشاء المركز</button><button className="btn sec" onClick={() => { setAdding(false); setE(""); }}>إلغاء</button></div></section> : null}
       <h2 className="pl-h">المستخدمون</h2>
       <div className="pl-users">{users.map((u) => <div className="card pl-user" key={u.id}><div className="pl-uid"><b>{u.name}</b><span className="muted" dir="ltr">{u.email || u.phone}</span></div><div className="pl-badges"><span className="tag mute">{ROLE_AR[u.role] || u.role}</span><span className="tag mute">{u.center_name || "كل المراكز"}</span></div></div>)}</div>
     </div>

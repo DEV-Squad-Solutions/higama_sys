@@ -1,6 +1,6 @@
 import { waLink } from "../lib/wa";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, guestToken } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
@@ -32,6 +32,7 @@ export function Bookings() {
   const ask = useConfirm();
   const { user, ready } = useAuth();
   const { link } = useCenter();
+  const nav = useNavigate();
   const [list, setList] = useState<B[] | null>(null);
   const [err, setErr] = useState("");
   const [tab, setTab] = useState("up");
@@ -58,11 +59,11 @@ export function Bookings() {
       {!list ? <div className="card sk" style={{ height: 140 }} /> : !shown.length
         ? <div className="state"><span className="ic"><I n="calendar-plus" /></span><h3>{tab === "up" ? "مفيش حجوزات قادمة" : "مفيش حاجة هنا"}</h3><p className="muted">{tab === "up" ? "احجز جلستك الأولى في أقل من دقيقة." : "الحجوزات هتظهر هنا."}</p>{tab === "up" ? <Link className="btn" to={link("/book")}>احجز الآن</Link> : null}</div>
         : <div className="bk">{shown.map((b) => { const t = TAG[b.status] || TAG.pending; const act = ["pending", "confirmed"].includes(b.status); const past = b.appointment_date.slice(0, 10) < today();
-          return (<article className="card bk" key={b.id}><div className="h"><h3>{clean(b.therapy_session?.name_ar || b.therapy_session?.name)}</h3><span className={`tag ${t[0]}`}><I n={t[1]} /> {t[2]}</span></div>
+          return (<article className="card bk tap" key={b.id} role="link" tabIndex={0} aria-label="تفاصيل الحجز" onClick={() => nav(link(`/bookings/${b.id}`))} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) nav(link(`/bookings/${b.id}`)); }}><div className="h"><h3>{clean(b.therapy_session?.name_ar || b.therapy_session?.name)}</h3><span className={`tag ${t[0]}`}><I n={t[1]} /> {t[2]}</span></div>
             <div className="meta"><span><I n="calendar-days" />{fmtDate(b.appointment_date.slice(0, 10))}</span><span><I n="clock" /><bdi>{fmtTime(b.appointment_start.slice(0, 5))}</bdi></span>{b.specialist ? <span><I n="user-doctor" />{b.specialist.name}</span> : null}<span dir="ltr"><I n="tag" />{b.booking_ref}</span>{b.therapy_session ? <span>{money(b.therapy_session.price)}</span> : null}</div>
             {b.feedback ? <div className="notice fbview" style={{ padding: "10px 14px" }}><span className="stars">{"★".repeat(b.feedback.rating)}{"☆".repeat(5 - b.feedback.rating)}</span>{b.feedback.comment ? <span>{b.feedback.comment}</span> : null}</div> : null}
-            <div className="act">{act && !past ? <button className="btn sm ghost" onClick={() => cancel(b)}><I n="xmark" />إلغاء</button> : null}
-              {b.status === "completed" ? <button className="btn sm sec" onClick={() => setRate(b)}><I n="star" />{b.feedback ? "تعديل تقييمك" : "قيّم الجلسة"}</button> : null}</div></article>); })}</div>}
+            <div className="act">{act && !past ? <button className="btn sm ghost" onClick={(e) => { e.stopPropagation(); cancel(b); }}><I n="xmark" />إلغاء</button> : null}
+              {b.status === "completed" ? <button className="btn sm sec" onClick={(e) => { e.stopPropagation(); setRate(b); }}><I n="star" />{b.feedback ? "تعديل تقييمك" : "قيّم الجلسة"}</button> : null}</div></article>); })}</div>}
       <Instructions title="تعليمات الجلسة" />
       {rate ? <Rate b={rate} guest={!user} gt={gt} onClose={() => setRate(null)} onSaved={() => { setRate(null); load(); }} /> : null}
     </div>
@@ -85,5 +86,78 @@ function Rate({ b, guest, gt, onClose, onSaved }: { b: B; guest: boolean; gt: st
         <textarea className="inp" value={c} maxLength={500} onChange={(x) => setC(x.target.value)} placeholder="تعليقك (اختياري)" />
         {e ? <div className="notice err" style={{ marginTop: 8 }}>{e}</div> : null}
         <div className="row" style={{ marginTop: 12, justifyContent: "flex-end" }}><button className="btn ghost" onClick={onClose}>إلغاء</button><button className="btn" disabled={busy} onClick={save}>حفظ</button></div></div></div>
+  );
+}
+
+interface D { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; appointment_end: string | null; notes: string | null; complaints: string[] | null; conditions: string[] | null; goals: string[] | null; pain_level: string | null; injury_location: string | null; blood_thinner: boolean; gender: string | null; guest_name: string | null; payment_method: string | null; payment_status: string | null; payment_amount: number | string | null; is_deposit: boolean; therapy_session: { name_ar: string; name: string; price: number; duration_minutes: number } | null; specialist: { name: string; title?: string | null } | null; editable: boolean; cancellable: boolean }
+const COMPLAINTS = ["آلام الظهر", "آلام الرقبة", "الصداع والشقيقة", "الإرهاق وضعف المناعة", "ضعف الدورة الدموية", "مشاكل النوم", "التوتر والقلق", "مشاكل الهضم"];
+const CONDITIONS = ["ضغط دم", "سكر", "أمراض قلب", "أنيميا", "لا يوجد"];
+const PAYST: Record<string, string> = { paid: "مدفوع", unpaid: "لم يُدفع بعد", refunded: "تم الرد", refund_pending: "الرد قيد التنفيذ", pending: "قيد الدفع", failed: "فشل الدفع" };
+
+/** One booking: read-only first; تعديل opens the form for the fields a client may change; إلغاء الحجز asks first. */
+export function BookingDetail() {
+  const ask = useConfirm();
+  const { id } = useParams();
+  const { user, ready } = useAuth();
+  const { link } = useCenter();
+  const nav = useNavigate();
+  const gt = guestToken();
+  const [d, setD] = useState<D | null>(null); const [err, setErr] = useState(""); const [ok, setOk] = useState(""); const [editing, setEditing] = useState(false);
+  const [f, setF] = useState({ complaints: [] as string[], conditions: [] as string[], thinner: false, pain: "", place: "", notes: "" }); const [busy, setBusy] = useState(false);
+  const hdr = user ? undefined : { headers: { "X-Guest-Token": gt || "" } };
+  const base = user ? `/my-bookings/${id}` : `/guest/bookings/${id}`;
+  const load = useCallback(() => {
+    if (!ready) return;
+    if (!user && !gt) { setErr("سجّل دخول أو افتح الحجز من نفس المتصفح اللي حجزت منه."); return; }
+    api.get<D>(base, hdr).then((r) => setD(r.data)).catch((e) => setErr(errorText(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, user, gt, base]);
+  useEffect(load, [load]);
+  const edit = () => { if (!d) return; setF({ complaints: d.complaints || [], conditions: d.conditions || [], thinner: !!d.blood_thinner, pain: d.pain_level || "", place: d.injury_location || "", notes: d.notes || "" }); setErr(""); setOk(""); setEditing(true); };
+  const tog = (k: "complaints" | "conditions", v: string) => setF((p) => ({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }));
+  const save = async () => {
+    setBusy(true); setErr("");
+    try { const r = await api.put<D>(base, { complaints: f.complaints, conditions: f.conditions, blood_thinner: f.thinner, pain_level: f.pain || null, injury_location: f.place || null, notes: f.notes || null }, hdr); setD(r.data); setEditing(false); setOk("تم حفظ التعديلات."); }
+    catch (x) { setErr(errorText(x)); } setBusy(false);
+  };
+  const cancel = async () => {
+    if (!d) return;
+    const paid = d.payment_status === "paid";
+    if (!(await ask({ title: "إلغاء الحجز؟", body: paid ? "الحجز هيتلغي. المبلغ اللي دفعته هيتم رده بعد خصم رسوم الإلغاء حسب سياسة المركز، والفريق هيتواصل معاك." : "الحجز هيتلغي ومش هتقدر ترجعه من هنا. لو عايز تحجز تاني ممكن تعملها في أي وقت.", confirmText: "إلغاء الحجز", danger: true }))) return;
+    try { await (user ? api.delete(`/bookings/${d.id}`) : api.delete(`/guest/bookings/${d.id}`, hdr)); nav(link("/bookings")); } catch (x) { setErr(errorText(x)); }
+  };
+  const back = <Link className="btn sm ghost" to={link("/bookings")}><I n="arrow-right" />حجوزاتي</Link>;
+  if (!d) return <div className="narrow"><div className="page-h">{back}</div>{err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span></div> : <div className="card sk" style={{ height: 240 }} />}</div>;
+  const t = TAG[d.status] || TAG.pending;
+  const rows: [string, React.ReactNode][] = [
+    ["رقم الحجز", <span className="ref" key="r" style={{ fontSize: 17 }}>{d.booking_ref}</span>],
+    ["التاريخ", fmtDate(d.appointment_date.slice(0, 10))],
+    ["الميعاد", <bdi key="t">{fmtTime(d.appointment_start.slice(0, 5))}{d.appointment_end ? ` - ${fmtTime(d.appointment_end.slice(0, 5))}` : ""}</bdi>],
+    ...(d.specialist ? [["المتخصص", d.specialist.name] as [string, React.ReactNode]] : []),
+    ["السعر", money(d.therapy_session?.price || 0)],
+    ["الدفع", `${d.payment_method === "online" ? "أونلاين" : "في المركز"}${d.payment_status ? ` · ${PAYST[d.payment_status] || d.payment_status}` : ""}`],
+    ["الشكوى الرئيسية", (d.complaints || []).join("، ") || "—"], ["التاريخ المرضي", (d.conditions || []).join("، ") || "—"],
+    ["علاج سيولة للدم", d.blood_thinner ? "نعم" : "لا"], ["مستوى الألم", d.pain_level || "—"], ["مكان الألم", d.injury_location || "—"], ["ملاحظات", d.notes || "—"],
+  ];
+  return (
+    <div className="narrow"><div className="page-h">{back}</div>
+      <div className="card bk"><div className="h"><h1 style={{ fontSize: 24, margin: 0 }}>{clean(d.therapy_session?.name_ar || d.therapy_session?.name)}</h1><span className={`tag ${t[0]}`}><I n={t[1]} /> {t[2]}</span></div></div>
+      {err ? <div className="notice err" role="alert" style={{ marginTop: 12 }}><I n="circle-exclamation" /><span>{err}</span></div> : null}
+      {ok ? <div className="notice ok" role="status" style={{ marginTop: 12 }}><I n="circle-check" /><span>{ok}</span></div> : null}
+      {!editing ? <div className="card" style={{ marginTop: 12 }}>
+        <dl className="prof-dl">{rows.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
+        {d.editable ? <p className="muted" style={{ fontSize: 14, margin: "12px 0 0" }}>تقدر تعدّل بياناتك الصحية والملاحظات. لتغيير الموعد أو الخدمة، ألغِ الحجز واحجز من جديد.</p> : null}
+        <div className="act-row" style={{ marginTop: 14 }}>
+          {d.editable ? <button className="btn" onClick={edit}><I n="pen" />تعديل</button> : null}
+          {d.cancellable ? <button className="btn sec danger-b" onClick={cancel}><I n="xmark" />إلغاء الحجز</button> : null}</div></div>
+      : <div className="card" style={{ marginTop: 12 }}>
+        <div className="fld"><span className="flbl">الشكوى الرئيسية</span><div className="chips">{COMPLAINTS.map((x) => <button key={x} type="button" className="cb" aria-pressed={f.complaints.includes(x)} onClick={() => tog("complaints", x)}>{x}</button>)}</div></div>
+        <div className="fld"><span className="flbl">التاريخ المرضي</span><div className="chips">{CONDITIONS.map((x) => <button key={x} type="button" className="cb" aria-pressed={f.conditions.includes(x)} onClick={() => tog("conditions", x)}>{x}</button>)}</div></div>
+        <div className="fld"><button type="button" className="sw" role="switch" aria-checked={f.thinner} onClick={() => setF({ ...f, thinner: !f.thinner })}><span><b>باخد علاج سيولة للدم</b></span></button></div>
+        <div className="fld"><span className="flbl">مستوى الألم</span><div className="seg" role="radiogroup">{["خفيف", "متوسط", "شديد"].map((v) => <button key={v} type="button" role="radio" aria-checked={f.pain === v} onClick={() => setF({ ...f, pain: v })}>{v}</button>)}</div></div>
+        <div className="fld"><label htmlFor="bd-pl">مكان الألم</label><input id="bd-pl" className="inp" maxLength={255} value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} placeholder="مثال: أسفل الظهر" /></div>
+        <div className="fld"><label htmlFor="bd-nt">ملاحظات</label><textarea id="bd-nt" className="inp" value={f.notes} maxLength={500} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="أي معلومة تحب نعرفها..." /></div>
+        <div className="act-row"><button className="btn" disabled={busy} onClick={save}><I n="check" />حفظ</button><button className="btn sec" disabled={busy} onClick={() => { setEditing(false); setErr(""); }}>إلغاء</button></div></div>}
+    </div>
   );
 }

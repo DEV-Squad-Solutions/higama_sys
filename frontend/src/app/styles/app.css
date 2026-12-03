@@ -1768,3 +1768,12 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .sec-prev{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .sec-prev li{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
 .sec-prev li span{font-size:13.5px;color:var(--text-muted)}
+
+.card.bk.tap{cursor:pointer;transition:var(--t)}
+.card.bk.tap:hover{box-shadow:var(--shadow)}
+.card.bk.tap:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.prof-dl dd{margin:0;text-align:end;overflow-wrap:anywhere}
+.btn.danger-b{color:var(--danger);border-color:var(--danger)}
+
+.pl-newbtn{margin:14px 0}
+.pl-submit{display:flex;gap:8px;flex-wrap:wrap}
