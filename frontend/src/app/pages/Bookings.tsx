@@ -7,6 +7,7 @@ import { useCenter } from "../lib/center";
 import { I, money, clean } from "../lib/ui";
 import { fmtDate, fmtTime } from "./Booking";
 import { Instructions } from "../lib/instructions";
+import { useConfirm } from "../lib/confirm";
 
 interface B { id: number; booking_ref: string; appointment_date: string; appointment_start: string; status: string; therapy_session: { name_ar: string; name: string; price: number } | null; specialist?: { name: string } | null; feedback: { rating: number; comment: string | null } | null }
 const TAG: Record<string, [string, string, string]> = { pending: ["warn", "hourglass-half", "قيد المراجعة"], confirmed: ["ok", "circle-check", "مؤكد"], completed: ["mute", "flag-checkered", "مكتملة"], cancelled: ["danger", "ban", "ملغي"] };
@@ -28,6 +29,7 @@ export function Done() {
 }
 
 export function Bookings() {
+  const ask = useConfirm();
   const { user, ready } = useAuth();
   const { link } = useCenter();
   const [list, setList] = useState<B[] | null>(null);
@@ -43,7 +45,7 @@ export function Bookings() {
   }, [user, ready, gt]);
   useEffect(load, [load]);
   const cancel = async (b: B) => {
-    if (!window.confirm("متأكد إنك عايز تلغي الحجز؟")) return;
+    if (!(await ask({ title: "إلغاء الحجز؟", body: "الحجز هيتلغي ومش هتقدر ترجعه من هنا. لو عايز تحجز تاني ممكن تعملها في أي وقت.", confirmText: "إلغاء الحجز", danger: true }))) return;
     try { await (user ? api.delete(`/bookings/${b.id}`) : api.delete(`/guest/bookings/${b.id}`, { headers: { "X-Guest-Token": gt! } })); load(); } catch (e) { setErr(errorText(e)); }
   };
   const shown = (list || []).filter((b) => tab === "up" ? ["pending", "confirmed"].includes(b.status) : tab === "past" ? b.status === "completed" : b.status === "cancelled");
