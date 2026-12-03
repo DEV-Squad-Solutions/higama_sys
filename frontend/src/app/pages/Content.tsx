@@ -12,7 +12,11 @@ const Empty = ({ icon, t, p }: { icon: string; t: string; p: string }) => <div c
 const useList = <T,>(path: string) => {
   const { slug } = useCenter();
   const [d, setD] = useState<T[] | null>(null); const [err, setErr] = useState(false);
-  useEffect(() => { setD(null); api.get<T[]>(path).then((r) => setD(r.data)).catch(() => setErr(true)); }, [path, slug]);
+  useEffect(() => {
+    setD(null);
+    // /works comes back as a paginator ({data: [...]}); the rest are plain arrays
+    api.get<T[] | { data: T[] }>(path).then((r) => setD(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => setErr(true));
+  }, [path, slug]);
   return { d, err };
 };
 

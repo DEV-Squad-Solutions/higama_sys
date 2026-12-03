@@ -26,8 +26,25 @@ export const Msg = ({ ok, err }: { ok?: string; err?: string }) => err ? <div cl
 const Fld = ({ id, label, v, set, ...x }: { id: string; label: string; v: string; set: (s: string) => void } & Record<string, unknown>) =>
   <div className="fld"><label htmlFor={id}>{label}</label><input id={id} className="inp" value={v} onChange={(e) => set(e.target.value)} {...x} /></div>;
 
+/** Downscale and re-encode photos to JPEG before uploading: iPhone shots arrive huge (and sometimes HEIC), and the public site shows them as JPEG anyway. Falls back to the original file when the browser can't decode it. */
+async function prepareImage(file: File): Promise<File> {
+  if (!file.type.startsWith("image/")) return file;
+  try {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 2048 / Math.max(img.width, img.height));
+    const cv = document.createElement("canvas");
+    cv.width = Math.max(1, Math.round(img.width * scale));
+    cv.height = Math.max(1, Math.round(img.height * scale));
+    cv.getContext("2d")!.drawImage(img, 0, 0, cv.width, cv.height);
+    img.close();
+    const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/jpeg", 0.85));
+    if (blob && blob.size < file.size) return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+  } catch { /* undecodable here: send it as is */ }
+  return file;
+}
+
 async function upload(file: File): Promise<string> {
-  const fd = new FormData(); fd.append("file", file);
+  const fd = new FormData(); fd.append("file", await prepareImage(file));
   return (await api.post<{ path: string }>("/admin/upload", fd)).data.path;
 }
 
@@ -257,13 +274,12 @@ function Works() {
 function Gallery() {
   const ask = useConfirm();
   const { d, err, load } = useLoad<{ id: number; type: string; caption: string | null; image_url: string | null; poster_url: string | null }[]>("/admin/gallery");
-  const [cap, setCap] = useState(""); const [file, setFile] = useState<File | null>(null); const [consent, setConsent] = useState(false); const [e, setE] = useState(""); const [open, setOpen] = useState(false);
-  const add = async () => { setE(""); try { await api.post("/admin/gallery", { type: "one", image_path: await upload(file!), caption: cap || null, consent: true, is_published: true }); setCap(""); setFile(null); setConsent(false); setOpen(false); load(); } catch (x) { setE(errorText(x)); } };
+  const [cap, setCap] = useState(""); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState(""); const [open, setOpen] = useState(false);
+  const add = async () => { setE(""); try { await api.post("/admin/gallery", { type: "one", image_path: await upload(file!), caption: cap || null, is_published: true }); setCap(""); setFile(null); setOpen(false); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   return (<div className="bk"><button className="btn" onClick={() => { setE(""); setOpen(true); }}><I n="plus" />إضافة صورة</button>
     {open ? <BottomSheet label="إضافة صورة للمعرض" onClose={() => setOpen(false)}><div className="bk"><Msg err={e} /><Fld id="g-c" label="وصف الصورة (اختياري)" v={cap} set={setCap} /><FilePick file={file} set={setFile} />
-      <label className={"consent" + (consent ? " on" : "")}><input type="checkbox" checked={consent} onChange={(x) => setConsent(x.target.checked)} /><span><b>موافقة صاحب الصورة</b><small className="muted">متأكد إن صاحب الصورة موافق على نشرها في المعرض.</small></span></label>
-      <button className="btn" disabled={!file || !consent} onClick={add}><I n="plus" />إضافة الصورة</button></div></BottomSheet> : null}
+      <button className="btn" disabled={!file} onClick={add}><I n="plus" />إضافة الصورة</button></div></BottomSheet> : null}
     {d.map((g) => <article className="card" key={g.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>{own(g.image_url || g.poster_url) ? <img className="simg" src={own(g.image_url || g.poster_url)!} width={48} height={48} alt="" /> : null}<b style={{ flex: 1 }}>{g.caption || "بدون وصف"}</b>
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف الصورة؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/gallery/${g.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
