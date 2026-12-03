@@ -382,7 +382,7 @@ const ITEM_DEFAULTS = { why: HOME_WHY as SecItem[], how: HOME_STEPS as SecItem[]
 function HomeSection({ k, bar = false }: { k: string; bar?: boolean }) {
   const { d, err, load } = useLoad<Center>("/admin/center");
   const [cur, setCur] = useState<(typeof HOME_SECS)[number] | null>(null);
-  const [title, setTitle] = useState(""); const [sub, setSub] = useState(""); const [items, setItems] = useState<SecItem[]>([]); const [e, setE] = useState(""); const [m, setM] = useState("");
+  const [busyK, setBusyK] = useState<string | null>(null); const [title, setTitle] = useState(""); const [sub, setSub] = useState(""); const [items, setItems] = useState<SecItem[]>([]); const [e, setE] = useState(""); const [m, setM] = useState("");
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   const home = ((d.content as Record<string, any> | null)?.home || {}) as Record<string, SecData> & { hidden?: string[] };
   const hidden: string[] = home.hidden || [];
@@ -399,12 +399,12 @@ function HomeSection({ k, bar = false }: { k: string; bar?: boolean }) {
     const next = { ...home, [cur.k]: { title: title.trim() || null, sub: sub.trim() || null, ...(cur.items ? { items: clean } : {}) } };
     try { await put(next); setCur(null); } catch (x) { setE(errorText(x)); }
   };
-  const toggle = async (k: string) => { const h = hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k]; try { await put({ ...home, hidden: h }); } catch (x) { setM(errorText(x)); } };
+  const toggle = async (k: string) => { const h = hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k]; setBusyK(k); setM(""); try { await put({ ...home, hidden: h }); } catch (x) { setM(errorText(x)); } setBusyK(null); };
   const fields: Record<string, [string, string][]> = { why: [["t", "العنوان"], ["d", "الوصف"]], how: [["t", "العنوان"], ["d", "الوصف"]], faq: [["q", "السؤال"], ["a", "الإجابة"]] };
   return (<div className="bk">{bar ? null : <p className="muted">أي خانة تسيبها فاضية هيظهر فيها النص الأصلي.</p>}<Msg err={m} />
-    {HOME_SECS.filter((s) => s.k === k).map((s) => <article className="card" key={s.k} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", opacity: hidden.includes(s.k) ? 0.6 : 1 }}>
+    {HOME_SECS.filter((s) => s.k === k).map((s) => <article className="card" key={s.k} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", }}>
       <div style={{ flex: 1 }}><small className="muted">{bar ? "نص القسم في الصفحة الرئيسية" : "القسم في الصفحة الرئيسية"}</small><br /><b>{s.n}</b>{hidden.includes(s.k) ? <small className="muted"> · مخفي</small> : null}<div className="muted" style={{ fontSize: 14 }}>{home[s.k]?.title || SEC_DEFAULTS[s.k][0]}</div>{s.sub ? <div className="muted" style={{ fontSize: 13.5 }}>{home[s.k]?.sub || SEC_DEFAULTS[s.k][1]}</div> : null}</div>
-      {s.hide ? <button className="btn sm ghost" aria-label={hidden.includes(s.k) ? "إظهار" : "إخفاء"} onClick={() => toggle(s.k)}><I n={hidden.includes(s.k) ? "eye-slash" : "eye"} /></button> : null}
+      {s.hide ? <button type="button" className={"btn sm sec vis-btn" + (hidden.includes(s.k) ? " off" : " on")} role="switch" aria-checked={!hidden.includes(s.k)} aria-label={`إظهار قسم ${s.n} في الصفحة الرئيسية`} disabled={busyK === s.k} onClick={() => toggle(s.k)}><I n={hidden.includes(s.k) ? "eye-slash" : "eye"} />{hidden.includes(s.k) ? "مخفي · اضغط للإظهار" : "ظاهر · اضغط للإخفاء"}</button> : null}
       <button className="btn sm sec" onClick={() => open(s)}><I n="pen" />تعديل</button>{!bar && s.items ? <ul className="sec-prev" style={{ flexBasis: "100%" }}>{(home[s.k]?.items?.length ? home[s.k]!.items! : ITEM_DEFAULTS[s.items]).map((it, i) => <li key={i}><b>{it.t || it.q}</b><span>{it.d || it.a}</span></li>)}</ul> : null}</article>)}
     {cur ? <BottomSheet label={`تعديل: ${cur.n}`} onClose={() => setCur(null)}><div className="bk"><Msg err={e} />
       <Fld id="h-t" label="العنوان" v={title} set={setTitle} maxLength={160} placeholder={SEC_DEFAULTS[cur.k][0]} />
