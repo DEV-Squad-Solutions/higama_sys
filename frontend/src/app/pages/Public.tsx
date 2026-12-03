@@ -137,7 +137,11 @@ function useGalleryItems() {
   const { slug } = useCenter();
   useEffect(() => {
     setList(null);
-    api.get("/gallery").then((r) => setList(Array.isArray(r.data) ? (r.data as GalleryLite[]) : [])).catch(() => setList([]));
+    const get = (retry: boolean) => api.get("/gallery").then((r) => setList(Array.isArray(r.data) ? (r.data as GalleryLite[]) : [])).catch(() => { if (retry) setTimeout(() => get(false), 1500); else setList([]); });
+    get(true);
+    const again = () => { if (document.visibilityState === "visible") api.get("/gallery").then((r) => { if (Array.isArray(r.data)) setList(r.data as GalleryLite[]); }).catch(() => undefined); };
+    document.addEventListener("visibilitychange", again);
+    return () => document.removeEventListener("visibilitychange", again);
   }, [slug]);
   return list;
 }
@@ -267,6 +271,9 @@ export function Home() {
   const H = (k: string) => homeSec(center.content, k);
   const hidden: string[] = center.content?.home?.hidden || [];
   const show = (k: string) => !hidden.includes(k);
+  const statItems = (H("stats") as { items?: { t?: string; d?: string }[] }).items || [];
+  const st = (i: number, auto: string) => pick(statItems[i]?.t, auto);
+  const stl = (i: number, auto: string) => pick(statItems[i]?.d, auto);
   const whyItems = H("why").items?.length ? (H("why").items as { i?: string; t: string; d: string }[]) : HOME_WHY;
   const stepItems = H("how").items?.length ? (H("how").items as { t: string; d: string }[]) : HOME_STEPS;
   const faqItems = H("faq").items?.length ? (H("faq").items as { q: string; a: string }[]) : HOME_FAQ;
@@ -352,8 +359,8 @@ export function Home() {
               <I n="spa" />
             </span>
             <div>
-              <b>{list ? `${num(list.length)}+` : "—"}</b>
-              <span>خدمة علاجية</span>
+              <b>{st(0, list ? `${num(list.length)}+` : "—")}</b>
+              <span>{stl(0, "خدمة علاجية")}</span>
             </div>
           </div>
           <div className="stat">
@@ -361,8 +368,8 @@ export function Home() {
               <I n="user-doctor" />
             </span>
             <div>
-              <b>{specialists ? `${num(specialists.length)}+` : "—"}</b>
-              <span>أخصائي معتمد</span>
+              <b>{st(1, specialists ? `${num(specialists.length)}+` : "—")}</b>
+              <span>{stl(1, "أخصائي معتمد")}</span>
             </div>
           </div>
           <div className="stat">
@@ -370,8 +377,8 @@ export function Home() {
               <I n="location-dot" />
             </span>
             <div>
-              <b>{branchCount != null ? num(branchCount) : "—"}</b>
-              <span>فرع لخدمتك</span>
+              <b>{st(2, branchCount != null ? num(branchCount) : "—")}</b>
+              <span>{stl(2, "فرع لخدمتك")}</span>
             </div>
           </div>
           <div className="stat">
@@ -379,8 +386,8 @@ export function Home() {
               <I n="award" />
             </span>
             <div>
-              <b>{num(years)}+</b>
-              <span>سنة خبرة</span>
+              <b>{st(3, `${num(years)}+`)}</b>
+              <span>{stl(3, "سنة خبرة")}</span>
             </div>
           </div>
         </div>

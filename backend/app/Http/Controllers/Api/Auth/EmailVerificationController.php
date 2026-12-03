@@ -16,7 +16,7 @@ class EmailVerificationController extends Controller
     {
         if (!$user->email || $user->email_verified_at) return false;
         try {
-            Mail::to($user->email)->send(new VerifyEmailMail($user, $user->center?->slug));
+            \App\Support\MailSettings::send($user->email, new VerifyEmailMail($user, $user->center?->slug));
             return true;
         } catch (\Throwable $e) {
             Log::error('Verification mail failed: ' . $e->getMessage());

@@ -12,7 +12,8 @@ class OtpMail extends Mailable
     public function build()
     {
         $center = $this->user->center;
-        return $this->subject('كود تأكيد بريدك: ' . $this->code)->view('emails.otp')
-            ->with(['name' => $this->user->name, 'code' => $this->code, 'minutes' => $this->minutes, 'center' => $center?->name_ar ?: $center?->name]);
+        $t = \App\Support\MailSettings::template('otp', ['code' => $this->code, 'name' => $this->user->name]);
+        return $this->subject($t['subject'])->view('emails.otp')
+            ->with(['intro' => $t['intro'], 'name' => $this->user->name, 'code' => $this->code, 'minutes' => $this->minutes, 'center' => $center?->name_ar ?: $center?->name]);
     }
 }

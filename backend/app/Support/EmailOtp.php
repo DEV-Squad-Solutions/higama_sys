@@ -40,13 +40,13 @@ class EmailOtp
             'attempts' => 0, 'expires_at' => now()->addMinutes(self::TTL_MIN), 'last_sent_at' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
         try {
-            Mail::to($u->email)->send(new OtpMail($u, $code, self::TTL_MIN));
+            \App\Support\MailSettings::send($u->email, new OtpMail($u, $code, self::TTL_MIN));
         } catch (\Throwable $e) {
             Log::error('OTP mail failed: ' . $e->getMessage());
             return ['sent' => false, 'wait' => 0, 'reason' => 'mail'];
         }
         // When mail only goes to the log (local/staging without SMTP) the code travels in the response so testers can proceed.
-        $dev = config('mail.default') === 'log' ? ['dev_code' => $code] : [];
+        $dev = (\App\Support\MailSettings::apply() || true) && config('mail.default') === 'log' ? ['dev_code' => $code] : [];
         return ['sent' => true, 'wait' => self::COOLDOWN] + $dev;
     }
 
