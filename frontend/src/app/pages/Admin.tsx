@@ -431,6 +431,7 @@ export default function Admin() {
             <p>{DESC[cur[0]] || ""}</p>
           </div>
           <div className="adx-top-actions">
+            <Link className="mode-btn" to={link("/")} aria-label="واجهة العميل" title="واجهة العميل"><I n="eye" /></Link>
             <div className="adx-user"><span className="adx-av">{(user.name || "أ")[0]}</span><span className="adx-uname">{user.name}</span></div>
           </div>
         </header>

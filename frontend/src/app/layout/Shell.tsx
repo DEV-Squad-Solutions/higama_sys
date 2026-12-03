@@ -42,11 +42,11 @@ function Header() {
         <NavLink to={link("/gallery")}>معرض الأعمال</NavLink>
         <NavLink to={link("/works")}>سابقة الأعمال</NavLink>
         <NavLink to={link("/bookings")}>حجوزاتي</NavLink>
-        {user && user.role !== "customer" ? <NavLink to={link(homeFor(user))}>{user.role === "super_admin" ? "المنصة" : "الإدارة"}</NavLink> : null}
       </nav>
       <div className="acc">
         <ModeButton />
         <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
+        {user && user.role !== "customer" ? <Link className="mode-btn" to={link(homeFor(user))} aria-label={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"} title={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"}><I n="gauge-high" /></Link> : null}
         {user ? (<>
           <Link className="avatar" to={link("/profile")} aria-label="حسابي" style={{ overflow: "hidden" }}>{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}</Link>
           <button className="btn sm ghost logout" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" /></button>
@@ -107,28 +107,6 @@ function Footer() {
 }
 
 
-/** Every dashboard this person can open in this center, as one clean switcher (platform, admin, specialist, customer). */
-function RoleSwitch() {
-  const { user } = useAuth();
-  const { link } = useCenter();
-  const { pathname } = useLocation();
-  if (!user) return null;
-  const inCenter = /^\/c\//.test(pathname);
-  const rest = pathname.replace(/^\/c\/[^/]+/, "") || "/";
-  const sa = user.role === "super_admin";
-  const adm = user.role === "admin" || user.role === "staff" || (sa && inCenter);
-  const doc = user.role === "specialist" || !!user.is_specialist;
-  const items: { k: string; to: string; label: string; icon: string; on: boolean }[] = [];
-  if (sa) items.push({ k: "platform", to: link("/platform"), label: "المنصة", icon: "layer-group", on: /^\/platform(\/?$)/.test(rest) });
-  if (adm) items.push({ k: "admin", to: link("/admin"), label: "لوحة الإدارة", icon: "user-shield", on: /^\/admin/.test(rest) && !/^\/admin\/(mybookings|myhours)/.test(rest) && !(user.role === "specialist") });
-  if (doc) items.push({ k: "doc", to: link(user.role === "specialist" ? "/admin" : "/admin/mybookings"), label: "لوحة الدكتور", icon: "user-doctor", on: user.role === "specialist" ? /^\/admin/.test(rest) : /^\/admin\/(mybookings|myhours)/.test(rest) });
-  if (sa && !inCenter) items.push({ k: "pdoc", to: "/platform/doctor", label: "لوحة الدكتور", icon: "user-doctor", on: /^\/platform\/doctor/.test(rest) });
-  if (items.length && (inCenter || !sa)) items.push({ k: "cust", to: link("/"), label: "واجهة العميل", icon: "eye", on: !/^\/(admin|platform)/.test(rest) });
-  if (items.length) items.push({ k: "me", to: link("/profile"), label: "معلوماتي وصورتي", icon: "user-pen", on: /^\/profile/.test(rest) });   // every non-customer role: own info + photo one tap away
-  if (items.length < 2) return null;
-  return <nav className="rsw wrap" aria-label="تبديل اللوحة" style={{ "--n": items.length } as React.CSSProperties}>{items.map((i) => <Link key={i.k} to={i.to} className={`pill-b ${i.on ? "on" : ""}`} aria-current={i.on ? "page" : undefined}><I n={i.icon} />{i.label}</Link>)}</nav>;
-}
-
 /** Customer-facing frame: header, page, footer, mobile tab bar. */
 export default function Shell() {
   const { pathname } = useLocation();
@@ -142,7 +120,6 @@ export default function Shell() {
   if (sa && ready && !/^\/(platform|profile)(\/|$)/.test(rest)) return <Navigate to="/platform" replace />;
   return (<>
     <Header />
-    <RoleSwitch />
     <main id="app" className="page" tabIndex={-1}><Outlet /></main>
     {flow || sa ? null : <Footer />}
     {sa ? null : <TabBar />}
