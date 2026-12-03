@@ -36,6 +36,24 @@ class ContentAndGuestTest extends ApiTestCase
         $this->postJson('/api/bookings/guest', $this->payload($s, ['guest_name' => 'Sara', 'guest_phone' => '01001112223']))->assertCreated();
     }
 
+    public function test_my_bookings_include_guest_bookings_made_with_the_same_phone_in_any_format(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy();
+        $res = $this->postJson('/api/bookings/guest', $this->payload($s, ['guest_name' => 'Mona', 'guest_phone' => '+20 100 111 2222']))->assertCreated();
+        $id = $res->json('id');
+        $mona = $this->makeUser('customer', ['phone' => '01001112222']);
+        $other = $this->makeUser('customer', ['phone' => '01001119999']);
+        Sanctum::actingAs($other);
+        $this->getJson('/api/my-bookings')->assertOk()->assertJsonCount(0);
+        $this->deleteJson("/api/bookings/$id")->assertForbidden();
+        Sanctum::actingAs($mona);
+        $this->getJson('/api/my-bookings')->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $id);
+        $this->getJson('/api/bookings')->assertOk()->assertJsonCount(1, 'data');
+        $this->deleteJson("/api/bookings/$id")->assertOk();
+        $this->getJson('/api/my-bookings')->assertJsonPath('0.status', 'cancelled');
+    }
+
     public function test_guest_books_with_name_and_phone_and_manages_only_with_token(): void
     {
         $this->openWeek();

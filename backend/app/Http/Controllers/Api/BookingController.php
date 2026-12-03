@@ -47,7 +47,7 @@ class BookingController extends Controller
                      ->when(! in_array($scope, ['today', 'upcoming', 'past'], true), fn ($q) => $q->latest())
                      ->paginate(20)
             : Booking::with(['therapySession'])
-                     ->where('user_id', $user->id)
+                     ->ownedBy($user)
                      ->latest()->paginate(20);
 
         return response()->json($bookings);
@@ -62,7 +62,7 @@ class BookingController extends Controller
                 'appointment_time', 'status', 'notes', 'created_at', 'specialist_id',
             ])
             ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment'])
-            ->where('user_id', $request->user()->id)
+            ->ownedBy($request->user())
             ->orderByDesc('appointment_date')
             ->orderByDesc('appointment_time')
             ->get();
@@ -323,7 +323,7 @@ $request->merge([
 
     private function authorize($user, Booking $booking): void
     {
-        if (!$user->isBookingStaff() && $booking->user_id !== $user->id) {
+        if (!$user->isBookingStaff() && ! $booking->isOwnedBy($user)) {
             abort(403, 'غير مصرح');
         }
         if ($user->role === 'specialist' && (! $booking->specialist_id || $booking->specialist_id !== $this->mySpecialistId($user))) {
@@ -362,7 +362,7 @@ $request->merge([
 
     public function feedback(Request $request, Booking $booking): JsonResponse
     {
-        abort_unless($booking->user_id === $request->user()->id, 403, 'غير مصرح');
+        abort_unless($booking->isOwnedBy($request->user()), 403, 'غير مصرح');
         return $this->saveFeedback($request, $booking);
     }
 
