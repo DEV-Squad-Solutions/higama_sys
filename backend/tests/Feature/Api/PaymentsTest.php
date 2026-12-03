@@ -330,4 +330,21 @@ class PaymentsTest extends ApiTestCase
         $this->assertFalse(CenterPaymentSetting::forCenter($other->id)->hasKeys());
         $this->assertNotSame(CenterPaymentSetting::forCenter($other->id)->id, CenterPaymentSetting::where('api_key', '!=', null)->first()->id);
     }
+
+    public function test_the_stub_checkout_is_dead_in_production_even_if_the_driver_says_stub(): void
+    {
+        $this->openWeek();
+        $u = $this->makeUser();
+        $b = $this->booking($u, null, ['payment_session' => 'tok123', 'payment_status' => 'pending', 'payment_method' => 'online', 'payment_amount' => 100]);
+        config(['payments.driver' => 'stub']);
+        $this->assertTrue(KashierGateway::stubAllowed());
+        app()->detectEnvironment(fn () => 'production');
+        $this->assertFalse(KashierGateway::stubAllowed());
+        config(['payments.stub_in_production' => true]);
+        $this->assertTrue(KashierGateway::stubAllowed());   // staging opt-in only
+        config(['payments.stub_in_production' => false]);
+        $this->postJson("/api/payments/stub/{$b->id}/pay", ['s' => 'tok123'])->assertNotFound();
+        $this->getJson("/api/payments/stub/{$b->id}?s=tok123")->assertNotFound();
+        $this->assertNotSame('paid', $b->fresh()->payment_status);
+    }
 }

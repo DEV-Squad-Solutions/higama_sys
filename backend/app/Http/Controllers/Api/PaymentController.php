@@ -121,7 +121,7 @@ class PaymentController extends Controller
     // ---- local test checkout (driver "stub" only) ---------------------
     public function stub(Request $request, Booking $booking, string $result)
     {
-        abort_unless(config('payments.driver') === 'stub', 404);
+        abort_unless(KashierGateway::stubAllowed(), 404);
         abort_unless(hash_equals((string) $booking->payment_session, (string) $request->input('s')), 403);
         abort_unless(in_array($result, ['pay', 'fail'], true), 404);
         $s = CenterPaymentSetting::where('center_id', $booking->center_id)->firstOrFail();
@@ -136,7 +136,7 @@ class PaymentController extends Controller
 
     public function stubInfo(Request $request, Booking $booking)
     {
-        abort_unless(config('payments.driver') === 'stub', 404);
+        abort_unless(KashierGateway::stubAllowed(), 404);
         abort_unless(hash_equals((string) $booking->payment_session, (string) $request->query('s')), 403);
         return response()->json(['amount' => $booking->payment_amount, 'channel' => $booking->payment_channel, 'status' => $booking->payment_status]);
     }
