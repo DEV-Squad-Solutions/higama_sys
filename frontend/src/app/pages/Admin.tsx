@@ -78,11 +78,11 @@ const STATUS_CHIPS: [string, string][] = [["", "الكل"], ["pending", "قيد 
 const PAY_CHIPS: [string, string][] = [["", "الكل"], ["paid", "مدفوع أونلاين"], ["center", "في المركز"], ["unpaid", "غير مدفوع"]];
 function Bookings() {
   const today0 = new Date().toLocaleDateString("en-CA");
-  const [date, setDate] = useState(""); const [qLive, setQLive] = useState(""); const [q, setQ] = useState("");
-  const [fOpen, setFOpen] = useState(false); const [dDate, setDD] = useState(today0); const [dSt, setDS] = useState(""); const [dPay, setDP] = useState("");
+  const [view, setView] = useState("upcoming"); const [date, setDate] = useState(today0); const [qLive, setQLive] = useState(""); const [q, setQ] = useState("");
+  const [fOpen, setFOpen] = useState(false); const [dView, setDV] = useState("upcoming"); const [dDate, setDD] = useState(today0); const [dSt, setDS] = useState(""); const [dPay, setDP] = useState("");
   const [st, setSt] = useState(""); const [pay, setPay] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(qLive), 400); return () => clearTimeout(t); }, [qLive]);
-  const path = useMemo(() => { const p = new URLSearchParams(); if (date) p.set("date", date); if (q.trim()) p.set("q", q.trim()); if (st) p.set("status", st); if (pay) p.set("payment", pay); const s = p.toString(); return "/bookings" + (s ? "?" + s : ""); }, [date, q, st, pay]);
+  const path = useMemo(() => { const p = new URLSearchParams(); if (view === "upcoming") p.set("scope", "upcoming"); if (view === "day") p.set("date", date); if (q.trim()) p.set("q", q.trim()); if (st) p.set("status", st); if (pay) p.set("payment", pay); const s = p.toString(); return "/bookings" + (s ? "?" + s : ""); }, [view, date, q, st, pay]);
   const { d, err, load } = useLoad<{ data: BK[]; total: number }>(path);
   const [e2, setE] = useState(""); const [sel, setSel] = useState<number | null>(null);
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
@@ -93,9 +93,10 @@ function Bookings() {
       : `حذف الحجز ${b.booking_ref} من القايمة؟ (حذف مؤقت — بيتخزن في السجل وممكن يترجع)`)) return;
     try { await api.delete(`/bookings/${b.id}`); load(); } catch (x) { setE(errorText(x)); }
   };
-  const filtered = !!(date || q.trim() || st || pay);
-  const nActive = (st ? 1 : 0) + (pay ? 1 : 0) + (date !== "" ? 1 : 0);
-  const dayLabel = date === today0 ? "النهارده" : new Date(date + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
+  const filtered = !!(q.trim() || st || pay || view !== "upcoming");
+  const nActive = (st ? 1 : 0) + (pay ? 1 : 0) + (view !== "upcoming" ? 1 : 0);
+  const dayLabel = view === "upcoming" ? "القادمة" : view === "all" ? "كل الأيام" : date === today0 ? "النهارده" : new Date(date + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
+  const openFilters = () => { setDV(view); setDD(date); setDS(st); setDP(pay); setFOpen(true); };
   if (err) return <Msg err={err} />;
   if (!d) return <div className="card sk" style={{ height: 160 }} />;
   const rows = d.data;
@@ -114,10 +115,10 @@ function Bookings() {
     <div className="card flt">
       <div className="flt-bar">
         <div className="flt-search"><I n="magnifying-glass" /><input value={qLive} onChange={(x) => setQLive(x.target.value)} placeholder="بحث بالاسم أو الموبايل أو رقم الحجز" aria-label="بحث في الحجوزات" /></div>
-        <button type="button" className="flt-btn" onClick={() => { setDD(date); setDS(st); setDP(pay); setFOpen(true); }} aria-label="فلتر الحجوزات" aria-haspopup="dialog"><I n="filter" />{nActive ? <span className="flt-badge">{ar(nActive)}</span> : null}</button>
+        <button type="button" className="flt-btn" onClick={openFilters} aria-label="فلتر الحجوزات" aria-haspopup="dialog"><I n="filter" />{nActive ? <span className="flt-badge">{ar(nActive)}</span> : null}</button>
       </div>
       <div className="flt-strip">
-        {date ? <span className="flt-day"><input type="date" className="flt-date-inp" value={date} onChange={(x) => setDate(x.target.value)} aria-label="اختيار يوم الفلتر" /><I n="calendar" />{dayLabel}</span> : null}
+        <button type="button" className="flt-day" onClick={openFilters}><I n="calendar" />{dayLabel}</button>
         <span className="flt-count muted">{num(d.total)} نتيجة</span>
       </div>
       {st || pay ? <div className="flt-active">
@@ -129,13 +130,14 @@ function Bookings() {
       <div className="flt-sheet">
         <div className="flt-sh-head"><h3>فلتر الحجوزات</h3><button type="button" className="btn sm ghost ic" aria-label="قفل" onClick={() => setFOpen(false)}><I n="xmark" /></button></div>
         <div className="flt-group"><span className="flt-lbl">اليوم</span><div className="pills">
-          <button type="button" className="cb" aria-pressed={dDate === today0} onClick={() => setDD(today0)}>النهارده</button>
-          <button type="button" className="cb" aria-pressed={dDate === ""} onClick={() => setDD("")}>كل الأيام</button>
-          <span className={"flt-day" + (dDate && dDate !== today0 ? " on" : "")}><input type="date" className="flt-date-inp" value={dDate} onChange={(x) => setDD(x.target.value)} aria-label="اختيار يوم معين" /><I n="calendar" />{dDate && dDate !== today0 ? new Date(dDate + "T12:00:00").toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) : "يوم معين"}</span>
+          <button type="button" className="cb" aria-pressed={dView === "upcoming"} onClick={() => setDV("upcoming")}>القادمة</button>
+          <button type="button" className="cb" aria-pressed={dView === "day" && dDate === today0} onClick={() => { setDV("day"); setDD(today0); }}>النهارده</button>
+          <button type="button" className="cb" aria-pressed={dView === "all"} onClick={() => setDV("all")}>كل الأيام</button>
+          <span className={"flt-day" + (dView === "day" && dDate !== today0 ? " on" : "")}><input type="date" className="flt-date-inp" value={dView === "day" ? dDate : ""} onChange={(x) => { setDV("day"); setDD(x.target.value); }} aria-label="اختيار يوم معين" /><I n="calendar" />{dView === "day" && dDate !== today0 ? new Date(dDate + "T12:00:00").toLocaleDateString("ar-EG", { day: "numeric", month: "long" }) : "يوم معين"}</span>
         </div></div>
         <div className="flt-group"><span className="flt-lbl">الحالة</span><div className="pills">{STATUS_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={dSt === v} onClick={() => setDS(v)}>{l}</button>)}</div></div>
         <div className="flt-group"><span className="flt-lbl">الدفع</span><div className="pills">{PAY_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={dPay === v} onClick={() => setDP(v)}>{l}</button>)}</div></div>
-        <div className="flt-foot2"><button type="button" className="btn ghost" onClick={() => { setDate(""); setSt(""); setPay(""); setFOpen(false); }}>مسح</button><button type="button" className="btn" onClick={() => { setDate(dDate); setSt(dSt); setPay(dPay); setFOpen(false); }}>تطبيق</button></div>
+        <div className="flt-foot2"><button type="button" className="btn ghost" onClick={() => { setView("upcoming"); setDate(today0); setSt(""); setPay(""); setFOpen(false); }}>مسح</button><button type="button" className="btn" onClick={() => { setView(dView); setDate(dDate); setSt(dSt); setPay(dPay); setFOpen(false); }}>تطبيق</button></div>
       </div>
     </BottomSheet> : null}
     {!rows.length ? <div className="state"><span className="ic"><I n="calendar" /></span><h3>{filtered ? "مفيش نتايج للفلاتر دي" : "مفيش حجوزات لسه"}</h3></div> : rows.map((b) => (
