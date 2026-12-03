@@ -11,7 +11,7 @@ import { useConfirm } from "../lib/confirm";
 
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
-  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
+  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"], ["testimonials", "آراء العملاء", "comments", "works"],
   ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
 const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
@@ -271,6 +271,37 @@ function Works() {
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف العمل؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/works/${w.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
 
+type Testi = { id: number; name: string; role: string | null; text: string; rating: number; is_published: boolean };
+
+function Testimonials() {
+  const ask = useConfirm();
+  const { d, err, load } = useLoad<Testi[]>("/admin/testimonials");
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<Testi | null>(null);
+  const [name, setName] = useState(""); const [role, setRole] = useState(""); const [text, setText] = useState(""); const [rating, setRating] = useState(5); const [pub, setPub] = useState(true);
+  const [e, setE] = useState("");
+  const show = (t: Testi | null) => { setEdit(t); setName(t?.name || ""); setRole(t?.role || ""); setText(t?.text || ""); setRating(t?.rating || 5); setPub(t ? t.is_published : true); setE(""); setOpen(true); };
+  const save = async () => {
+    setE("");
+    const body = { name: name.trim(), role: role.trim() || null, text: text.trim(), rating, is_published: pub };
+    try { if (edit) await api.put(`/admin/testimonials/${edit.id}`, body); else await api.post("/admin/testimonials", body); setOpen(false); load(); } catch (x) { setE(errorText(x)); }
+  };
+  if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
+  return (<div className="bk"><button className="btn" onClick={() => show(null)}><I n="plus" />إضافة رأي</button>
+    {open ? <BottomSheet label={edit ? "تعديل الرأي" : "إضافة رأي"} onClose={() => setOpen(false)}><div className="bk"><Msg err={e} />
+      <Fld id="t-n" label="اسم العميل" v={name} set={setName} />
+      <Fld id="t-r" label="الوصف (اختياري، مثل: عميل — جلسة حجامة)" v={role} set={setRole} />
+      <div className="fld"><label htmlFor="t-t">الرأي</label><textarea id="t-t" className="inp" value={text} onChange={(x) => setText(x.target.value)} /></div>
+      <div className="fld"><label>التقييم</label><div style={{ display: "flex", gap: 6 }}>{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={`btn sm ${n <= rating ? "" : "sec"}`} aria-label={`${n} من 5`} aria-pressed={n <= rating} onClick={() => setRating(n)}><I n="star" /></button>)}</div></div>
+      <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={pub} onChange={(x) => setPub(x.target.checked)} />يظهر في الصفحة الرئيسية</label>
+      <button className="btn" disabled={name.trim().length < 2 || text.trim().length < 3} onClick={save}>{edit ? "حفظ" : <><I n="plus" />إضافة</>}</button></div></BottomSheet> : null}
+    {d.length === 0 ? <p className="muted">لسه مفيش آراء. أضف أول رأي وهيظهر في الصفحة الرئيسية.</p> : null}
+    {d.map((t) => <article className="card" key={t.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>
+      <div style={{ flex: 1 }}><b>{t.name}</b> <small className="muted">{"★".repeat(t.rating)}{t.is_published ? "" : " · مخفي"}</small><p className="muted" style={{ margin: "4px 0 0" }}>{t.text}</p></div>
+      <button className="btn sm ghost" aria-label="تعديل" onClick={() => show(t)}><I n="pen" /></button>
+      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف الرأي؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/testimonials/${t.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
+}
+
 function Gallery() {
   const ask = useConfirm();
   const { d, err, load } = useLoad<{ id: number; type: string; caption: string | null; image_url: string | null; poster_url: string | null }[]>("/admin/gallery");
@@ -405,11 +436,11 @@ function Consults() {
     {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : <><textarea className="inp" placeholder="الرد" value={r[c.id] || ""} onChange={(x) => setR({ ...r, [c.id]: x.target.value })} /><button className="btn sm" disabled={!r[c.id]} onClick={async () => { await api.put(`/consultations/${c.id}`, { doctor_reply: r[c.id] }); load(); }}>إرسال الرد</button></>}</article>)}</div>);
 }
 
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, testimonials: Testimonials, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
 
 const GROUPS: [string, string[]][] = [
   ["العمليات", ["bookings", "schedule", "consults", "payments"]],
-  ["المحتوى", ["services", "specialists", "works", "gallery"]],
+  ["المحتوى", ["services", "specialists", "works", "gallery", "testimonials"]],
   ["الإعدادات", ["center", "staff"]],
 ];
 const DESC: Record<string, string> = {
@@ -419,6 +450,7 @@ const DESC: Record<string, string> = {
   center: "حدّث بيانات المركز ومعلومات التواصل.",
   works: "اعرض نماذج من سابقة الأعمال.",
   gallery: "أضف صور وفيديوهات لمعرض المركز.",
+  testimonials: "أضف وعدّل آراء العملاء اللي بتظهر في الصفحة الرئيسية.",
   specialists: "أدر ملفات المتخصصين وصورهم.",
   payments: "راجع عمليات الدفع والاسترداد.",
   staff: "أضف أعضاء الفريق وحدد صلاحياتهم.",

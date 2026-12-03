@@ -116,6 +116,19 @@ function useSpecialists() {
   return list;
 }
 
+interface TestimonialLite { id: number; name: string; role: string | null; text: string; rating: number }
+
+/** Published testimonials managed from the admin panel; failures hide the section. */
+function useTestimonials() {
+  const [list, setList] = useState<TestimonialLite[] | null>(null);
+  const { slug } = useCenter();
+  useEffect(() => {
+    setList(null);
+    api.get("/testimonials").then((r) => setList(Array.isArray(r.data) ? (r.data as TestimonialLite[]) : [])).catch(() => setList([]));
+  }, [slug]);
+  return list;
+}
+
 interface GalleryLite { id: number; type: string; caption: string | null; image_url: string | null; after_url: string | null; poster_url: string | null }
 
 /** Published gallery items for the home carousel; failures simply hide the section. */
@@ -188,23 +201,6 @@ const STEPS = [
   },
 ];
 
-const QUOTES = [
-  {
-    q: "جلسة الحجامة كانت مريحة جدًا والمكان نضيف. حسيت بفرق من أول يوم في وجع الظهر.",
-    n: "محمد ع.",
-    r: "عميل — جلسة حجامة",
-  },
-  {
-    q: "الأخصائية شرحتلي كل خطوة واهتمت بالتفاصيل. أنصح أي حد بيعاني من الشقيقة.",
-    n: "سارة إ.",
-    r: "عميلة — علاج طبيعي",
-  },
-  {
-    q: "مواعيد مرنة وحجز أونلاين سهل. تجربة محترمة من أول مكالمة لحد المتابعة.",
-    n: "أحمد س.",
-    r: "عميل — تأهيل إصابات",
-  },
-];
 
 const FAQ = [
   {
@@ -259,6 +255,7 @@ export function Home() {
   const { list, err } = useServices();
   const specialists = useSpecialists();
   const gallery = useGalleryItems();
+  const quotes = useTestimonials();
   const branchCount = useBranchCount();
   if (!center) return null;
 
@@ -510,7 +507,7 @@ export function Home() {
         </section>
       ) : null}
 
-      <section className="sect" id="reviews">
+      {quotes && quotes.length ? <section className="sect" id="reviews">
         <div className="sh">
           <div>
             <h2>آراء عملائنا</h2>
@@ -518,25 +515,25 @@ export function Home() {
           </div>
         </div>
         <div className="quotes">
-          {QUOTES.map((q) => (
-            <figure className="quote" key={q.n}>
-              <div className="qstars" aria-label="٥ من ٥">
-                {[0, 1, 2, 3, 4].map((i) => (
+          {quotes.map((q) => (
+            <figure className="quote" key={q.id}>
+              <div className="qstars" aria-label={`${q.rating} من 5`}>
+                {Array.from({ length: Math.min(5, Math.max(1, q.rating)) }, (_, i) => i).map((i) => (
                   <I n="star" key={i} />
                 ))}
               </div>
-              <blockquote>{q.q}</blockquote>
+              <blockquote>{q.text}</blockquote>
               <figcaption>
-                <span className="qav">{(q.n || "ع")[0]}</span>
+                <span className="qav">{(q.name || "ع")[0]}</span>
                 <div>
-                  <b>{q.n}</b>
-                  <small>{q.r}</small>
+                  <b>{q.name}</b>
+                  {q.role ? <small>{q.role}</small> : null}
                 </div>
               </figcaption>
             </figure>
           ))}
         </div>
-      </section>
+      </section> : null}
 
       {center.description ? (
         <section className="sect" id="about">
