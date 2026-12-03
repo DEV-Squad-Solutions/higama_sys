@@ -9,6 +9,7 @@ use App\Models\Center;
 use App\Models\Consultation;
 use App\Models\GalleryItem;
 use App\Models\Specialist;
+use App\Models\Testimonial;
 use App\Models\TherapySession;
 use App\Models\User;
 use App\Models\Work;
@@ -41,6 +42,7 @@ class StagingSeeder extends Seeder
 
         $this->branches();
         $this->works();
+        $this->testimonials();
         $this->gallery();
         $this->bookings($services, $specialists, $customers);
         $this->consultations($customers);
@@ -230,6 +232,18 @@ class StagingSeeder extends Seeder
                 ['title' => $title],
                 ['client' => $client, 'work_date' => $date, 'category' => $category, 'description' => $desc, 'result' => $result, 'image_path' => $image, 'is_published' => true],
             );
+        }
+    }
+
+    private function testimonials(): void
+    {
+        $rows = [
+            ['محمد ع.', 'عميل — جلسة حجامة', 'جلسة الحجامة كانت مريحة جدًا والمكان نضيف. حسيت بفرق من أول يوم في وجع الظهر.', 5],
+            ['سارة إ.', 'عميلة — علاج طبيعي', 'الأخصائية شرحتلي كل خطوة واهتمت بالتفاصيل. أنصح أي حد بيعاني من الشقيقة.', 5],
+            ['أحمد س.', 'عميل — تأهيل إصابات', 'مواعيد مرنة وحجز أونلاين سهل. تجربة محترمة من أول مكالمة لحد المتابعة.', 4],
+        ];
+        foreach ($rows as [$name, $role, $text, $rating]) {
+            Testimonial::firstOrCreate(['name' => $name, 'text' => $text], ['role' => $role, 'rating' => $rating, 'is_published' => true]);
         }
     }
 

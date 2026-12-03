@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\GalleryItem;
+use App\Models\Testimonial;
 use App\Models\Work;
 use App\Support\CurrentCenter;
 use Illuminate\Http\Request;
@@ -86,6 +87,21 @@ class ContentController extends Controller
     }
     public function workUpdate(Request $r, Work $work) { $work->update($r->validate($this->workRules(false))); return response()->json($work); }
     public function workDestroy(Work $work) { $work->delete(); return response()->json(['message' => 'ok']); }
+
+    // ---- testimonials (آراء العملاء) ---------------------------------
+    public function testimonials() { return response()->json(Testimonial::where('is_published', true)->orderByDesc('id')->limit(30)->get()); }
+    public function testimonialsAll() { return response()->json(Testimonial::orderByDesc('id')->get()); }
+
+    private function testimonialRules(bool $new): array
+    {
+        $req = $new ? 'required' : 'sometimes';
+        return ['name' => "$req|string|max:120", 'role' => 'nullable|string|max:120', 'text' => "$req|string|min:3|max:1000",
+            'rating' => "$req|integer|min:1|max:5", 'is_published' => 'sometimes|boolean'];
+    }
+
+    public function testimonialStore(Request $r) { return response()->json(Testimonial::create($r->validate($this->testimonialRules(true))), 201); }
+    public function testimonialUpdate(Request $r, Testimonial $testimonial) { $testimonial->update($r->validate($this->testimonialRules(false))); return response()->json($testimonial); }
+    public function testimonialDestroy(Testimonial $testimonial) { $testimonial->delete(); return response()->json(['message' => 'ok']); }
 
     // ---- gallery -----------------------------------------------------
     public function gallery() { return response()->json(GalleryItem::where('is_published', true)->orderByDesc('id')->get()); }

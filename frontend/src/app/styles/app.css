@@ -1735,3 +1735,12 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .fpick-on{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:var(--r-md);padding:8px 10px;background:var(--surface-2)}
 .fpick-on img{width:56px;height:56px;object-fit:cover;border-radius:var(--r-sm);flex:none}
 .fpick-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;color:var(--text-muted)}
+
+/* ───── home gallery carousel: fixed-size cards, same rail feel as team/reviews ───── */
+.gal-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding:4px 16px 10px;scrollbar-width:none;overscroll-behavior-x:contain}
+.gal-rail::-webkit-scrollbar{display:none}
+.gal-card{position:relative;flex:0 0 70%;height:260px;border-radius:20px;overflow:hidden;background:var(--surface-2);border:1px solid var(--line);box-shadow:var(--shadow-sm);scroll-snap-align:center;scroll-snap-stop:always;display:block}
+.gal-card img{width:100%;height:100%;object-fit:cover;object-position:center center;display:block}
+.gal-cap{position:absolute;inset-inline:0;bottom:0;padding:22px 14px 12px;color:#fff;font-size:14px;font-weight:700;line-height:1.5;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+@media(min-width:560px){.gal-rail{margin-inline:0;padding-inline:2px}.gal-card{flex-basis:260px;height:280px}}
+@media(min-width:1100px){.gal-card{flex-basis:280px;height:300px}}

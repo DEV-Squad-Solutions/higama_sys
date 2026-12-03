@@ -116,6 +116,32 @@ function useSpecialists() {
   return list;
 }
 
+interface TestimonialLite { id: number; name: string; role: string | null; text: string; rating: number }
+
+/** Published testimonials managed from the admin panel; failures hide the section. */
+function useTestimonials() {
+  const [list, setList] = useState<TestimonialLite[] | null>(null);
+  const { slug } = useCenter();
+  useEffect(() => {
+    setList(null);
+    api.get("/testimonials").then((r) => setList(Array.isArray(r.data) ? (r.data as TestimonialLite[]) : [])).catch(() => setList([]));
+  }, [slug]);
+  return list;
+}
+
+interface GalleryLite { id: number; type: string; caption: string | null; image_url: string | null; after_url: string | null; poster_url: string | null }
+
+/** Published gallery items for the home carousel; failures simply hide the section. */
+function useGalleryItems() {
+  const [list, setList] = useState<GalleryLite[] | null>(null);
+  const { slug } = useCenter();
+  useEffect(() => {
+    setList(null);
+    api.get("/gallery").then((r) => setList(Array.isArray(r.data) ? (r.data as GalleryLite[]) : [])).catch(() => setList([]));
+  }, [slug]);
+  return list;
+}
+
 /** Number of branches, used for the home stats strip. */
 function useBranchCount() {
   const [n, setN] = useState<number | null>(null);
@@ -137,7 +163,12 @@ const contentImg = (c: Record<string, string> | null, ...keys: string[]) => {
   return v.startsWith("http") || v.startsWith("/") ? v : `/storage/${v}`;
 };
 
-const WHY = [
+type HomeSec = { title?: string | null; sub?: string | null; items?: Record<string, string>[] | null };
+/** Text a center admin edited for a home section, or the built-in default when blank. */
+const homeSec = (content: Record<string, any> | null | undefined, key: string): HomeSec => (content?.home?.[key] as HomeSec) || {};
+const pick = (v: string | null | undefined, def: string) => (v && v.trim() ? v : def);
+
+export const HOME_WHY = [
   {
     i: "user-doctor",
     t: "أيدٍ خبيرة",
@@ -160,7 +191,7 @@ const WHY = [
   },
 ];
 
-const STEPS = [
+export const HOME_STEPS = [
   {
     t: "اختار الخدمة",
     d: "اتصفح الخدمات واختار الجلسة المناسبة لحالتك.",
@@ -175,25 +206,8 @@ const STEPS = [
   },
 ];
 
-const QUOTES = [
-  {
-    q: "جلسة الحجامة كانت مريحة جدًا والمكان نضيف. حسيت بفرق من أول يوم في وجع الظهر.",
-    n: "محمد ع.",
-    r: "عميل — جلسة حجامة",
-  },
-  {
-    q: "الأخصائية شرحتلي كل خطوة واهتمت بالتفاصيل. أنصح أي حد بيعاني من الشقيقة.",
-    n: "سارة إ.",
-    r: "عميلة — علاج طبيعي",
-  },
-  {
-    q: "مواعيد مرنة وحجز أونلاين سهل. تجربة محترمة من أول مكالمة لحد المتابعة.",
-    n: "أحمد س.",
-    r: "عميل — تأهيل إصابات",
-  },
-];
 
-const FAQ = [
+export const HOME_FAQ = [
   {
     q: "الحجامة بتوجع؟",
     a: "الإحساس بسيط جدًا وغالبًا مجرد ضغط خفيف. الأخصائي بيشرح كل خطوة وبيطمنك قبل ما يبدأ، وبتخرج من الجلسة مرتاح.",
@@ -245,9 +259,17 @@ export function Home() {
   const { center, link, slug } = useCenter();
   const { list, err } = useServices();
   const specialists = useSpecialists();
+  const gallery = useGalleryItems();
+  const quotes = useTestimonials();
   const branchCount = useBranchCount();
   if (!center) return null;
 
+  const H = (k: string) => homeSec(center.content, k);
+  const hidden: string[] = center.content?.home?.hidden || [];
+  const show = (k: string) => !hidden.includes(k);
+  const whyItems = H("why").items?.length ? (H("why").items as { i?: string; t: string; d: string }[]) : HOME_WHY;
+  const stepItems = H("how").items?.length ? (H("how").items as { t: string; d: string }[]) : HOME_STEPS;
+  const faqItems = H("faq").items?.length ? (H("faq").items as { q: string; a: string }[]) : HOME_FAQ;
   const heroImg = contentImg(center.content, "hero_image_url", "hero_image");
   const wa = waLink(center.whatsapp);
   const years = Math.max(1, Number(center.content?.years_experience) || 12);
@@ -260,10 +282,10 @@ export function Home() {
             <div className="eyebrow">{center.tagline}</div>
           ) : null}
           <h1>
-            {center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين"}
+            {pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
           </h1>
           <p className="lead">
-            رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.
+            {pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
           </p>
           <div className="row">
             <Link className="btn" to={link("/book")}>
@@ -364,11 +386,11 @@ export function Home() {
         </div>
       </section>
 
-      <section className="sect" id="services">
+      {show("services") ? <section className="sect" id="services">
         <div className="sh">
           <div>
-            <h2>خدماتنا</h2>
-            <p className="muted">اختر جلستك واحجز في دقيقة</p>
+            <h2>{pick(H("services").title, "خدماتنا")}</h2>
+            <p className="muted">{pick(H("services").sub, "اختر جلستك واحجز في دقيقة")}</p>
           </div>
           <Link className="btn sm ghost" to={link("/services")}>
             كل الخدمات{list ? ` (${num(list.length)})` : ""}{" "}
@@ -396,20 +418,20 @@ export function Home() {
             ))}
           </div>
         )}
-      </section>
+      </section> : null}
 
-      <section className="sect" id="why">
+      {show("why") ? <section className="sect" id="why">
         <div className="sh">
           <div>
-            <h2>ليه تختارنا؟</h2>
-            <p className="muted">رعاية متكاملة من أول تقييم لحد ما ترجع لنشاطك.</p>
+            <h2>{pick(H("why").title, "ليه تختارنا؟")}</h2>
+            <p className="muted">{pick(H("why").sub, "رعاية متكاملة من أول تقييم لحد ما ترجع لنشاطك.")}</p>
           </div>
         </div>
         <div className="why-grid">
-          {WHY.map((w) => (
-            <div className="why-card" key={w.t}>
+          {whyItems.map((w) => (
+            <div className="why-card" key={w.t + (w.d || "")}>
               <span className="why-i">
-                <I n={w.i} />
+                <I n={w.i || "circle-check"} />
               </span>
               <div>
                 <b>{w.t}</b>
@@ -418,17 +440,17 @@ export function Home() {
             </div>
           ))}
         </div>
-      </section>
+      </section> : null}
 
-      <section className="sect" id="how">
+      {show("how") ? <section className="sect" id="how">
         <div className="sh">
           <div>
-            <h2>احجز في ٣ خطوات</h2>
-            <p className="muted">من غير مكالمات ولا انتظار — كله أونلاين.</p>
+            <h2>{pick(H("how").title, "احجز في ٣ خطوات")}</h2>
+            <p className="muted">{pick(H("how").sub, "من غير مكالمات ولا انتظار — كله أونلاين.")}</p>
           </div>
         </div>
         <ol className="how">
-          {STEPS.map((s, i) => (
+          {stepItems.map((s, i) => (
             <li key={s.t}>
               <span className="n">{num(i + 1)}</span>
               <b>{s.t}</b>
@@ -436,14 +458,14 @@ export function Home() {
             </li>
           ))}
         </ol>
-      </section>
+      </section> : null}
 
-      {specialists && specialists.length ? (
+      {show("team") && specialists && specialists.length ? (
         <section className="sect" id="team">
           <div className="sh">
             <div>
-              <h2>فريقنا</h2>
-              <p className="muted">أخصائيون معتمدون يهتمون بكل تفصيلة.</p>
+              <h2>{pick(H("team").title, "فريقنا")}</h2>
+              <p className="muted">{pick(H("team").sub, "أخصائيون معتمدون يهتمون بكل تفصيلة.")}</p>
             </div>
           </div>
           <div className="team-grid">
@@ -473,39 +495,62 @@ export function Home() {
         </section>
       ) : null}
 
-      <section className="sect" id="reviews">
+      {show("gallery") && gallery && gallery.some((g) => g.image_url || g.after_url || g.poster_url) ? (
+        <section className="sect" id="gallery">
+          <div className="sh">
+            <div>
+              <h2>{pick(H("gallery").title, "معرض الأعمال")}</h2>
+              <p className="muted">{pick(H("gallery").sub, "لقطات من داخل المركز.")}</p>
+            </div>
+            <Link className="btn sm sec" to={link("/gallery")}>شوف الكل</Link>
+          </div>
+          <div className="gal-rail">
+            {gallery.slice(0, 12).map((g) => {
+              const src = own(g.image_url || g.after_url || g.poster_url);
+              return src ? (
+                <Link className="gal-card" key={g.id} to={link("/gallery")} aria-label={g.caption || "صورة من المعرض"}>
+                  <img src={src} alt={g.caption || ""} loading="lazy" />
+                  {g.caption ? <span className="gal-cap">{g.caption}</span> : null}
+                </Link>
+              ) : null;
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {show("reviews") && quotes && quotes.length ? <section className="sect" id="reviews">
         <div className="sh">
           <div>
-            <h2>آراء عملائنا</h2>
-            <p className="muted">تجارب حقيقية من ناس اختاروا يبدأوا رحلة الاستشفاء.</p>
+            <h2>{pick(H("reviews").title, "آراء عملائنا")}</h2>
+            <p className="muted">{pick(H("reviews").sub, "تجارب حقيقية من ناس اختاروا يبدأوا رحلة الاستشفاء.")}</p>
           </div>
         </div>
         <div className="quotes">
-          {QUOTES.map((q) => (
-            <figure className="quote" key={q.n}>
-              <div className="qstars" aria-label="٥ من ٥">
-                {[0, 1, 2, 3, 4].map((i) => (
+          {quotes.map((q) => (
+            <figure className="quote" key={q.id}>
+              <div className="qstars" aria-label={`${q.rating} من 5`}>
+                {Array.from({ length: Math.min(5, Math.max(1, q.rating)) }, (_, i) => i).map((i) => (
                   <I n="star" key={i} />
                 ))}
               </div>
-              <blockquote>{q.q}</blockquote>
+              <blockquote>{q.text}</blockquote>
               <figcaption>
-                <span className="qav">{(q.n || "ع")[0]}</span>
+                <span className="qav">{(q.name || "ع")[0]}</span>
                 <div>
-                  <b>{q.n}</b>
-                  <small>{q.r}</small>
+                  <b>{q.name}</b>
+                  {q.role ? <small>{q.role}</small> : null}
                 </div>
               </figcaption>
             </figure>
           ))}
         </div>
-      </section>
+      </section> : null}
 
-      {center.description ? (
+      {show("about") && center.description ? (
         <section className="sect" id="about">
           <div className="card about-card">
             <div>
-              <h2>من نحن</h2>
+              <h2>{pick(H("about").title, "من نحن")}</h2>
               <p
                 className="muted"
                 style={{ fontSize: 16, margin: "6px 0 14px" }}
@@ -531,15 +576,15 @@ export function Home() {
         </section>
       ) : null}
 
-      <section className="sect" id="faq">
+      {show("faq") ? <section className="sect" id="faq">
         <div className="sh">
           <div>
-            <h2>أسئلة شائعة</h2>
-            <p className="muted">كل اللي محتاج تعرفه قبل جلستك.</p>
+            <h2>{pick(H("faq").title, "أسئلة شائعة")}</h2>
+            <p className="muted">{pick(H("faq").sub, "كل اللي محتاج تعرفه قبل جلستك.")}</p>
           </div>
         </div>
         <div className="faq">
-          {FAQ.map((f) => (
+          {faqItems.map((f) => (
             <details key={f.q}>
               <summary>
                 {f.q}
@@ -549,12 +594,12 @@ export function Home() {
             </details>
           ))}
         </div>
-      </section>
+      </section> : null}
 
-      <section className="cta-band" aria-labelledby="cta-title">
+      {show("cta") ? <section className="cta-band" aria-labelledby="cta-title">
         <div>
-          <h2 id="cta-title">جاهز تبدأ رحلة الاستشفاء؟</h2>
-          <p>احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد.</p>
+          <h2 id="cta-title">{pick(H("cta").title, "جاهز تبدأ رحلة الاستشفاء؟")}</h2>
+          <p>{pick(H("cta").sub, "احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد.")}</p>
         </div>
         <div className="row">
           <Link className="btn" to={link("/book")}>
@@ -571,7 +616,7 @@ export function Home() {
             </a>
           ) : null}
         </div>
-      </section>
+      </section> : null}
     </div>
   );
 }

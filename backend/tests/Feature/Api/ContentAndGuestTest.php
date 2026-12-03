@@ -109,6 +109,33 @@ class ContentAndGuestTest extends ApiTestCase
         $this->postJson('/api/admin/works', ['title' => 'x'])->assertForbidden();
     }
 
+    public function test_testimonials_public_shows_published_and_admin_manages(): void
+    {
+        Sanctum::actingAs($this->adminOf(Center::default()));
+        $id = $this->postJson('/api/admin/testimonials', ['name' => 'منى', 'text' => 'خدمة ممتازة', 'rating' => 4, 'role' => 'عميلة'])->assertCreated()->json('id');
+        $this->postJson('/api/admin/testimonials', ['name' => 'مخفي', 'text' => 'مسودة', 'rating' => 5, 'is_published' => false])->assertCreated();
+        $this->postJson('/api/admin/testimonials', ['name' => 'x', 'text' => 'ok text', 'rating' => 6])->assertStatus(422);
+        $this->getJson('/api/testimonials')->assertOk()->assertJsonCount(1)->assertJsonPath('0.rating', 4);
+        $this->putJson("/api/admin/testimonials/$id", ['text' => 'تعديل', 'rating' => 5])->assertOk();
+        $this->getJson('/api/testimonials')->assertJsonPath('0.text', 'تعديل');
+        $this->deleteJson("/api/admin/testimonials/$id")->assertOk();
+        $this->getJson('/api/testimonials')->assertJsonCount(0);
+        Sanctum::actingAs($this->makeUser());
+        $this->postJson('/api/admin/testimonials', ['name' => 'x', 'text' => 'abc', 'rating' => 5])->assertForbidden();
+    }
+
+    public function test_home_section_texts_are_editable_and_validated(): void
+    {
+        Sanctum::actingAs($this->adminOf(Center::default()));
+        $home = ['reviews' => ['title' => 'قالوا عننا', 'sub' => null], 'faq' => ['items' => [['q' => 'سؤال جديد؟', 'a' => 'إجابة']]], 'hidden' => ['cta']];
+        $this->putJson('/api/admin/center', ['content' => ['home' => $home]])->assertOk()->assertJsonPath('content.home.reviews.title', 'قالوا عننا')->assertJsonPath('content.home.hidden.0', 'cta');
+        $this->getJson('/api/center')->assertJsonPath('content.home.faq.items.0.q', 'سؤال جديد؟');
+        $this->putJson('/api/admin/center', ['content' => ['home' => ['hidden' => ['nope']]]])->assertStatus(422);
+        $this->putJson('/api/admin/center', ['content' => ['home' => ['why' => ['items' => [['i' => 'x y']]]]]])->assertStatus(422);
+        Sanctum::actingAs($this->makeUser());
+        $this->putJson('/api/admin/center', ['content' => ['home' => $home]])->assertForbidden();
+    }
+
     public function test_gallery_publishes_directly_and_uploads_stay_in_the_center_folder(): void
     {
         Storage::fake('public');

@@ -39,6 +39,7 @@ Route::get('/robots.txt', [\App\Http\Controllers\Api\SeoController::class, 'robo
 Route::get('/seo/{slug}/{path?}', [\App\Http\Controllers\Api\SeoController::class, 'page'])->where('path', '[a-z]*')->middleware('slide:60,60');
 Route::get('/branches', [ContentController::class, 'branches']);
 Route::get('/works', [ContentController::class, 'works']);
+Route::get('/testimonials', [ContentController::class, 'testimonials']);
 Route::get('/gallery', [ContentController::class, 'gallery']);
 Route::get('/specialists', [\App\Http\Controllers\Api\SpecialistController::class, 'index']);
 Route::get('/payments/options', [\App\Http\Controllers\Api\PaymentController::class, 'options']);
@@ -111,6 +112,10 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
         Route::post('/admin/works', [ContentController::class, 'workStore']);
         Route::put('/admin/works/{work}', [ContentController::class, 'workUpdate']);
         Route::delete('/admin/works/{work}', [ContentController::class, 'workDestroy']);
+        Route::get('/admin/testimonials', [ContentController::class, 'testimonialsAll']);
+        Route::post('/admin/testimonials', [ContentController::class, 'testimonialStore']);
+        Route::put('/admin/testimonials/{testimonial}', [ContentController::class, 'testimonialUpdate']);
+        Route::delete('/admin/testimonials/{testimonial}', [ContentController::class, 'testimonialDestroy']);
     });
     Route::middleware('perm:gallery')->group(function () {
         Route::get('/admin/gallery', [ContentController::class, 'galleryAll']);

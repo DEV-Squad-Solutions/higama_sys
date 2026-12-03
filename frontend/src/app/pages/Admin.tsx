@@ -6,12 +6,12 @@ import { useCenter } from "../lib/center";
 import { I, money, clean, num, ar, BottomSheet, CAT, FilePick } from "../lib/ui";
 import { AccountMenu, Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
-import { own } from "./Public";
+import { own, HOME_WHY, HOME_STEPS, HOME_FAQ } from "./Public";
 import { useConfirm } from "../lib/confirm";
 
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
-  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"],
+  ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"], ["testimonials", "آراء العملاء", "comments", "works"], ["home", "أقسام الصفحة الرئيسية", "table-columns", "settings"],
   ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
 const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
@@ -271,6 +271,100 @@ function Works() {
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف العمل؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/works/${w.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
 
+type Testi = { id: number; name: string; role: string | null; text: string; rating: number; is_published: boolean };
+
+function Testimonials() {
+  const ask = useConfirm();
+  const { d, err, load } = useLoad<Testi[]>("/admin/testimonials");
+  const [open, setOpen] = useState(false);
+  const [edit, setEdit] = useState<Testi | null>(null);
+  const [name, setName] = useState(""); const [role, setRole] = useState(""); const [text, setText] = useState(""); const [rating, setRating] = useState(5); const [pub, setPub] = useState(true);
+  const [e, setE] = useState("");
+  const show = (t: Testi | null) => { setEdit(t); setName(t?.name || ""); setRole(t?.role || ""); setText(t?.text || ""); setRating(t?.rating || 5); setPub(t ? t.is_published : true); setE(""); setOpen(true); };
+  const save = async () => {
+    setE("");
+    const body = { name: name.trim(), role: role.trim() || null, text: text.trim(), rating, is_published: pub };
+    try { if (edit) await api.put(`/admin/testimonials/${edit.id}`, body); else await api.post("/admin/testimonials", body); setOpen(false); load(); } catch (x) { setE(errorText(x)); }
+  };
+  if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
+  return (<div className="bk"><button className="btn" onClick={() => show(null)}><I n="plus" />إضافة رأي</button>
+    {open ? <BottomSheet label={edit ? "تعديل الرأي" : "إضافة رأي"} onClose={() => setOpen(false)}><div className="bk"><Msg err={e} />
+      <Fld id="t-n" label="اسم العميل" v={name} set={setName} />
+      <Fld id="t-r" label="الوصف (اختياري، مثل: عميل — جلسة حجامة)" v={role} set={setRole} />
+      <div className="fld"><label htmlFor="t-t">الرأي</label><textarea id="t-t" className="inp" value={text} onChange={(x) => setText(x.target.value)} /></div>
+      <div className="fld"><label>التقييم</label><div style={{ display: "flex", gap: 6 }}>{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} className={`btn sm ${n <= rating ? "" : "sec"}`} aria-label={`${n} من 5`} aria-pressed={n <= rating} onClick={() => setRating(n)}><I n="star" /></button>)}</div></div>
+      <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={pub} onChange={(x) => setPub(x.target.checked)} />يظهر في الصفحة الرئيسية</label>
+      <button className="btn" disabled={name.trim().length < 2 || text.trim().length < 3} onClick={save}>{edit ? "حفظ" : <><I n="plus" />إضافة</>}</button></div></BottomSheet> : null}
+    {d.length === 0 ? <p className="muted">لسه مفيش آراء. أضف أول رأي وهيظهر في الصفحة الرئيسية.</p> : null}
+    {d.map((t) => <article className="card" key={t.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>
+      <div style={{ flex: 1 }}><b>{t.name}</b> <small className="muted">{"★".repeat(t.rating)}{t.is_published ? "" : " · مخفي"}</small><p className="muted" style={{ margin: "4px 0 0" }}>{t.text}</p></div>
+      <button className="btn sm ghost" aria-label="تعديل" onClick={() => show(t)}><I n="pen" /></button>
+      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف الرأي؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/testimonials/${t.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
+}
+
+type SecItem = Record<string, string>;
+type SecData = { title?: string | null; sub?: string | null; items?: SecItem[] | null };
+/** key, name, has subtitle, item kind (null = no list), where its own items are managed. */
+const HOME_SECS: { k: string; n: string; sub: boolean; items: "why" | "how" | "faq" | null; tab?: [string, string]; hide: boolean }[] = [
+  { k: "hero", n: "أول الصفحة (العنوان الرئيسي)", sub: true, items: null, hide: false },
+  { k: "services", n: "خدماتنا", sub: true, items: null, tab: ["services", "الخدمات"], hide: true },
+  { k: "why", n: "ليه تختارنا؟", sub: true, items: "why", hide: true },
+  { k: "how", n: "احجز في ٣ خطوات", sub: true, items: "how", hide: true },
+  { k: "team", n: "فريقنا", sub: true, items: null, tab: ["specialists", "المتخصصين"], hide: true },
+  { k: "gallery", n: "معرض الأعمال", sub: true, items: null, tab: ["gallery", "المعرض"], hide: true },
+  { k: "reviews", n: "آراء عملائنا", sub: true, items: null, tab: ["testimonials", "آراء العملاء"], hide: true },
+  { k: "about", n: "من نحن", sub: false, items: null, tab: ["center", "بيانات المركز (النبذة)"], hide: true },
+  { k: "faq", n: "أسئلة شائعة", sub: true, items: "faq", hide: true },
+  { k: "cta", n: "الدعوة للحجز (آخر الصفحة)", sub: true, items: null, hide: true },
+];
+const SEC_DEFAULTS: Record<string, [string, string]> = {
+  hero: ["جلسات احترافية بأيدي خبراء معتمدين", "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة."],
+  services: ["خدماتنا", "اختر جلستك واحجز في دقيقة"], why: ["ليه تختارنا؟", "رعاية متكاملة من أول تقييم لحد ما ترجع لنشاطك."],
+  how: ["احجز في ٣ خطوات", "من غير مكالمات ولا انتظار — كله أونلاين."], team: ["فريقنا", "أخصائيون معتمدون يهتمون بكل تفصيلة."],
+  gallery: ["معرض الأعمال", "لقطات من داخل المركز."], reviews: ["آراء عملائنا", "تجارب حقيقية من ناس اختاروا يبدأوا رحلة الاستشفاء."],
+  about: ["من نحن", ""], faq: ["أسئلة شائعة", "كل اللي محتاج تعرفه قبل جلستك."], cta: ["جاهز تبدأ رحلة الاستشفاء؟", "احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد."],
+};
+const ITEM_DEFAULTS = { why: HOME_WHY as SecItem[], how: HOME_STEPS as SecItem[], faq: HOME_FAQ as SecItem[] };
+
+function HomeSections() {
+  const { link } = useCenter();
+  const { d, err, load } = useLoad<Center>("/admin/center");
+  const [cur, setCur] = useState<(typeof HOME_SECS)[number] | null>(null);
+  const [title, setTitle] = useState(""); const [sub, setSub] = useState(""); const [items, setItems] = useState<SecItem[]>([]); const [e, setE] = useState(""); const [m, setM] = useState("");
+  if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
+  const home = ((d.content as Record<string, any> | null)?.home || {}) as Record<string, SecData> & { hidden?: string[] };
+  const hidden: string[] = home.hidden || [];
+  const put = async (next: Record<string, any>) => { await api.put("/admin/center", { content: { home: next } }); load(); };
+  const open = (s: (typeof HOME_SECS)[number]) => {
+    const sd = home[s.k] || {}; const df = SEC_DEFAULTS[s.k];
+    setCur(s); setE(""); setM(""); setTitle(sd.title || ""); setSub(sd.sub || "");
+    setItems(s.items ? (sd.items && sd.items.length ? sd.items : ITEM_DEFAULTS[s.items]).map((x) => ({ ...x })) : []);
+    void df;
+  };
+  const save = async () => {
+    if (!cur) return; setE("");
+    const clean = (items || []).filter((x) => Object.values(x).some((v) => (v || "").trim()));
+    const next = { ...home, [cur.k]: { title: title.trim() || null, sub: sub.trim() || null, ...(cur.items ? { items: clean } : {}) } };
+    try { await put(next); setCur(null); } catch (x) { setE(errorText(x)); }
+  };
+  const toggle = async (k: string) => { const h = hidden.includes(k) ? hidden.filter((x) => x !== k) : [...hidden, k]; try { await put({ ...home, hidden: h }); } catch (x) { setM(errorText(x)); } };
+  const fields: Record<string, [string, string][]> = { why: [["t", "العنوان"], ["d", "الوصف"]], how: [["t", "العنوان"], ["d", "الوصف"]], faq: [["q", "السؤال"], ["a", "الإجابة"]] };
+  return (<div className="bk"><p className="muted">اختار القسم اللي عايز تعدّله. أي خانة تسيبها فاضية هيظهر فيها النص الأصلي.</p><Msg err={m} />
+    {HOME_SECS.map((s) => <article className="card" key={s.k} style={{ display: "flex", gap: 10, alignItems: "center", opacity: hidden.includes(s.k) ? 0.6 : 1 }}>
+      <div style={{ flex: 1 }}><b>{s.n}</b>{hidden.includes(s.k) ? <small className="muted"> · مخفي</small> : null}<div className="muted" style={{ fontSize: 14 }}>{home[s.k]?.title || SEC_DEFAULTS[s.k][0]}</div></div>
+      {s.hide ? <button className="btn sm ghost" aria-label={hidden.includes(s.k) ? "إظهار" : "إخفاء"} onClick={() => toggle(s.k)}><I n={hidden.includes(s.k) ? "eye-slash" : "eye"} /></button> : null}
+      <button className="btn sm sec" onClick={() => open(s)}><I n="pen" />تعديل</button></article>)}
+    {cur ? <BottomSheet label={`تعديل: ${cur.n}`} onClose={() => setCur(null)}><div className="bk"><Msg err={e} />
+      <Fld id="h-t" label="العنوان" v={title} set={setTitle} maxLength={160} placeholder={SEC_DEFAULTS[cur.k][0]} />
+      {cur.sub ? <Fld id="h-s" label="النص تحت العنوان" v={sub} set={setSub} maxLength={300} placeholder={SEC_DEFAULTS[cur.k][1]} /> : null}
+      {cur.items ? <div className="bk">{items.map((it, i) => <div className="card" key={i}>
+        {fields[cur.items!].map(([f, l]) => <div className="fld" key={f}><label htmlFor={`h-i${i}${f}`}>{l}</label>{f === "d" || f === "a" ? <textarea id={`h-i${i}${f}`} className="inp" value={it[f] || ""} onChange={(x) => setItems(items.map((y, j) => j === i ? { ...y, [f]: x.target.value } : y))} /> : <input id={`h-i${i}${f}`} className="inp" value={it[f] || ""} onChange={(x) => setItems(items.map((y, j) => j === i ? { ...y, [f]: x.target.value } : y))} />}</div>)}
+        <button type="button" className="btn sm ghost" aria-label="حذف البند" onClick={() => setItems(items.filter((_, j) => j !== i))}><I n="trash" />حذف البند</button></div>)}
+        {items.length < 12 ? <button type="button" className="btn sm sec" onClick={() => setItems([...items, {}])}><I n="plus" />إضافة بند جديد</button> : null}</div> : null}
+      {cur.tab ? <Link className="btn sm sec" to={link(`/admin/${cur.tab[0]}`)}>إدارة المحتوى: {cur.tab[1]}</Link> : null}
+      <button className="btn" onClick={save}><I n="check" />حفظ</button></div></BottomSheet> : null}</div>);
+}
+
 function Gallery() {
   const ask = useConfirm();
   const { d, err, load } = useLoad<{ id: number; type: string; caption: string | null; image_url: string | null; poster_url: string | null }[]>("/admin/gallery");
@@ -405,11 +499,11 @@ function Consults() {
     {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : <><textarea className="inp" placeholder="الرد" value={r[c.id] || ""} onChange={(x) => setR({ ...r, [c.id]: x.target.value })} /><button className="btn sm" disabled={!r[c.id]} onClick={async () => { await api.put(`/consultations/${c.id}`, { doctor_reply: r[c.id] }); load(); }}>إرسال الرد</button></>}</article>)}</div>);
 }
 
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: Services, schedule: Schedule, center: CenterForm, works: Works, testimonials: Testimonials, home: HomeSections, gallery: Gallery, specialists: Specialists, payments: Payments, staff: Staff, consults: Consults };
 
 const GROUPS: [string, string[]][] = [
   ["العمليات", ["bookings", "schedule", "consults", "payments"]],
-  ["المحتوى", ["services", "specialists", "works", "gallery"]],
+  ["المحتوى", ["services", "specialists", "home", "works", "gallery", "testimonials"]],
   ["الإعدادات", ["center", "staff"]],
 ];
 const DESC: Record<string, string> = {
@@ -419,6 +513,8 @@ const DESC: Record<string, string> = {
   center: "حدّث بيانات المركز ومعلومات التواصل.",
   works: "اعرض نماذج من سابقة الأعمال.",
   gallery: "أضف صور وفيديوهات لمعرض المركز.",
+  home: "عدّل عناوين ونصوص كل قسم في الصفحة الرئيسية، أو أخفيه.",
+  testimonials: "أضف وعدّل آراء العملاء اللي بتظهر في الصفحة الرئيسية.",
   specialists: "أدر ملفات المتخصصين وصورهم.",
   payments: "راجع عمليات الدفع والاسترداد.",
   staff: "أضف أعضاء الفريق وحدد صلاحياتهم.",
