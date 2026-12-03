@@ -75,7 +75,7 @@ export function AccountMenu({ plain = false }: { plain?: boolean }) {
         {user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (user.name || "أ")[0]}
       </button>
       {open ? <div className="acct-menu" role="menu" aria-label="قائمة الحساب">
-        <div className="acct-who"><b>{user.name}</b>{user.email ? <small dir="ltr">{user.email}</small> : null}</div>
+        <div className="acct-who"><b>{user.name}</b></div>
         <Link role="menuitem" className="acct-item" to={to("/profile")} onClick={() => setOpen(false)}><I n="user-pen" /><span>تعديل بياناتي</span></Link>
         <Link role="menuitem" className="acct-item" to={to("/profile")} onClick={() => setOpen(false)}><I n="gear" /><span>الإعدادات</span></Link>
         <button type="button" role="menuitem" className="acct-item" onClick={() => setMode(now === "dark" ? "light" : "dark")}><I n={now === "dark" ? "sun" : "moon"} /><span>{now === "dark" ? "الوضع النهاري" : "الوضع الليلي"}</span></button>
@@ -100,7 +100,7 @@ function TabBar() {
       <NavLink to={link("/services")}><I n="list" /><span>الخدمات</span></NavLink>
       <NavLink className="cta" to={link("/book")}><span className="pill"><I n="calendar-plus" /><span>احجز</span></span></NavLink>
       <NavLink to={link("/bookings")}><I n="clipboard-list" /><span>حجوزاتي</span></NavLink>
-      {user ? <NavLink to={link("/profile")}><I n="user" /><span>الملف الشخصي</span></NavLink> : <NavLink to={link("/login")}><I n="right-to-bracket" /><span>دخول</span></NavLink>}
+      {user ? null : <NavLink to={link("/login")}><I n="right-to-bracket" /><span>دخول</span></NavLink>}
     </nav>
   );
 }

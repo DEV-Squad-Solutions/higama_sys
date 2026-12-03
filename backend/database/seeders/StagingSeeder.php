@@ -188,7 +188,7 @@ class StagingSeeder extends Seeder
             ->first();
 
         if ($user) {
-            $user->forceFill(['name' => $name, 'role' => $role, 'phone' => $phone])->save();
+            $user->forceFill(['name' => $name, 'role' => $role, 'phone' => $phone, 'email_verified_at' => $user->email_verified_at ?? now()])->save();
             return $user;
         }
 
@@ -198,7 +198,7 @@ class StagingSeeder extends Seeder
         }
 
         $user = new User(['name' => $name, 'email' => $email, 'phone' => $phone, 'password' => $password]);
-        $user->forceFill(['role' => $role, 'center_id' => $role === 'super_admin' ? null : $center->id])->save();
+        $user->forceFill(['role' => $role, 'center_id' => $role === 'super_admin' ? null : $center->id, 'email_verified_at' => now()])->save();
 
         return $user;
     }

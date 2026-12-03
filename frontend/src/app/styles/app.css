@@ -1680,3 +1680,15 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .acct-item:hover{background:var(--accent-soft);color:var(--accent)}
 .acct-item.danger{color:var(--danger)}
 .acct-item.danger:hover{background:var(--danger-soft);color:var(--danger)}
+
+/* Tab bar without the profile tab: even spread for 4 or 5 entries */
+.tabbar{display:flex}
+.tabbar a{flex:1 1 0;min-width:0}
+/* Email verify notice: stacked card */
+.notice.ver{display:grid;gap:10px}
+.notice .ver-t{display:flex;gap:8px;align-items:center}
+
+/* Account menu header: both lines aligned to the same edge, no overflow */
+.acct-who b,.acct-who small{display:block;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-who small{direction:ltr}
+.acct-who b{text-align:start}
