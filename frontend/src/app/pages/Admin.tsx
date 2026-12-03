@@ -8,6 +8,7 @@ import { AccountMenu, Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
 import { own, HOME_WHY, HOME_STEPS, HOME_FAQ } from "./Public";
 import { useConfirm } from "../lib/confirm";
+import { PushToggle } from "../lib/push";
 
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
@@ -611,6 +612,7 @@ export default function Admin() {
           {groups.map(([label, items]) => <div className="adx-grp" key={label}><small>{label}</small>{items.map((t) => <Link key={t[0]} to={link(`/admin/${t[0]}`)} className={"adx-link" + (cur[0] === t[0] ? " on" : "")} aria-current={cur[0] === t[0] ? "page" : undefined} onClick={() => setOpen(false)}><I n={t[2]} /><span>{t[1]}</span></Link>)}</div>)}
         </nav>
         <div className="adx-side-foot">
+          <PushToggle />
           <Link className="adx-link" to={link("/")} onClick={() => setOpen(false)}><I n="arrow-up-right-from-square" /><span>زيارة الموقع</span></Link>
           <button className="adx-link adx-logout" onClick={async () => { await logout(); nav(link("/")); }}><I n="right-from-bracket" /><span>تسجيل الخروج</span></button>
         </div>

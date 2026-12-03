@@ -88,6 +88,10 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
     Route::get('/specialist/me', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'show']);   // 404 unless the account is linked to a specialist
     Route::post('/specialist/me/photo', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'photo'])->middleware('slide:20,60');
     Route::put('/specialist/me', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'update']);
+    Route::get('/push/key', [\App\Http\Controllers\Api\PushController::class, 'key']);
+    Route::post('/push/subscribe', [\App\Http\Controllers\Api\PushController::class, 'subscribe'])->middleware('slide:10,60');
+    Route::post('/push/unsubscribe', [\App\Http\Controllers\Api\PushController::class, 'unsubscribe']);
+    Route::post('/push/test', [\App\Http\Controllers\Api\PushController::class, 'test'])->middleware('slide:5,60');
     Route::get('/my-bookings',          [BookingController::class, 'myBookings']);
     Route::get('/my-bookings/{booking}', [BookingController::class, 'mineShow'])->whereNumber('booking');
     Route::put('/my-bookings/{booking}', [BookingController::class, 'mineUpdate'])->whereNumber('booking');
