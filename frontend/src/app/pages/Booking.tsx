@@ -33,7 +33,7 @@ export default function Booking() {
   const [date, setDate] = useState(iso(days[0]));
   const [slots, setSlots] = useState<Record<string, Slot[]>>({});
   const [time, setTime] = useState<string | null>(null);
-  const [f, setF] = useState({ name: "", phone: "", gender: "", thinner: false, notes: "", pain: "", place: "" });
+  const [f, setF] = useState({ name: "", phone: "", email: "", gender: "", thinner: false, notes: "", pain: "", place: "" });
   const [complaints, setComplaints] = useState<string[]>([]);
   const [conditions, setConditions] = useState<string[]>([]);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -61,6 +61,7 @@ export default function Booking() {
     if (asGuest) {
       if (f.name.trim().length < 2) e.name = "اكتب اسمك.";
       if (f.phone.replace(/\D/g, "").length < 8) e.phone = "اكتب رقم موبايل صحيح.";
+      if (f.email.trim() && !/^\S+@\S+\.\S+$/.test(f.email.trim())) e.email = "اكتب إيميل صحيح أو سيبه فاضي.";
     }
     if (!f.gender) e.gender = "اختر الجنس.";
     else if (blocked(date)) e.gender = aud(date) === "men" ? "اليوم ده للرجال فقط. ارجع وغيّر اليوم أو الجنس." : "اليوم ده للسيدات فقط. ارجع وغيّر اليوم أو الجنس.";
@@ -69,7 +70,7 @@ export default function Booking() {
     setBusy(true);
     try {
       const r = await api.post("/bookings" + (user ? "" : "/guest"), {
-        ...(!asGuest ? {} : { guest_name: f.name.trim(), guest_phone: f.phone }),
+        ...(!asGuest ? {} : { guest_name: f.name.trim(), guest_phone: f.phone, ...(f.email.trim() ? { guest_email: f.email.trim() } : {}) }),
         therapy_session_id: s.id, appointment_date: date, appointment_start: time,
         gender: f.gender === "m" ? "male" : "female", blood_thinner: f.thinner,
         complaints, conditions: conditions.length ? conditions : ["لا يوجد"], goals: complaints.length ? complaints : ["عام"],
@@ -133,8 +134,8 @@ export default function Booking() {
           <button className="btn" disabled={!ok} onClick={() => setStep(3)}>التالي <I n="arrow-left" /></button></div></div></div>
     );
   }
-  const fld = (k: "name" | "phone", label: string, extra: object = {}) => (
-    <div className={`fld ${errs[k] ? "bad" : ""}`}><label htmlFor={`b-${k}`}>{label} <span className="req">*</span></label>
+  const fld = (k: "name" | "phone" | "email", label: string, extra: object = {}, req = true) => (
+    <div className={`fld ${errs[k] ? "bad" : ""}`}><label htmlFor={`b-${k}`}>{label} {req ? <span className="req">*</span> : null}</label>
       <input id={`b-${k}`} className="inp" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /><div className="msg">{errs[k] ? <><I n="circle-exclamation" />{errs[k]}</> : null}</div></div>);
   return (
     <div className="narrow"><Steps n={3} /><h1 className="bh">بياناتك والتأكيد</h1>
@@ -146,7 +147,7 @@ export default function Booking() {
         {user && !onBehalf ? <div className="sumline"><span>باسم</span><b>{user.name}</b></div> : null}</div>
       {asGuest ? <div className="card" style={{ marginTop: 12 }}><h3 style={{ margin: "0 0 4px" }}>{onBehalf ? "بيانات العميل" : "بياناتك"}</h3>
         {onBehalf ? <p className="muted" style={{ margin: "0 0 12px", fontSize: 14 }}>الحجز بيتسجل باسم العميل ورقمه (الدفع في المركز).</p> : <p className="muted" style={{ margin: "0 0 12px", fontSize: 14 }}>اكتب اسمك ورقم موبايلك، أو <Link to={link("/login")}>سجّل دخول</Link> / <Link to={link("/signup")}>أنشئ حساب</Link>.</p>}
-        {fld("name", "الاسم", { autoComplete: "name", maxLength: 60 })}{fld("phone", "رقم الموبايل", { dir: "ltr", inputMode: "tel", placeholder: "01XXXXXXXXX", autoComplete: "tel", maxLength: 16 })}</div> : null}
+        {fld("name", "الاسم", { autoComplete: "name", maxLength: 60 })}{fld("phone", "رقم الموبايل", { dir: "ltr", inputMode: "tel", placeholder: "01XXXXXXXXX", autoComplete: "tel", maxLength: 16 })}{!onBehalf ? fld("email", "الإيميل (لتأكيد الحجز)", { dir: "ltr", type: "email", inputMode: "email", placeholder: "name@example.com", autoComplete: "email", maxLength: 120 }, false) : null}</div> : null}
       {errs.gender ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{errs.gender}</span></div> : null}
       <div className="fld"><span className="flbl">الشكوى الرئيسية <span className="opt-l">(اختياري)</span></span>
         <div className="chips">{COMPLAINTS.map((x) => <button key={x} type="button" className="cb" aria-pressed={complaints.includes(x)} onClick={() => toggle(complaints, setComplaints, x)}>{x}</button>)}</div></div>
@@ -156,7 +157,7 @@ export default function Booking() {
         <div className="fld"><span className="flbl">مستوى الألم</span><div className="seg" role="radiogroup">{[["خفيف", "خفيف"], ["متوسط", "متوسط"], ["شديد", "شديد"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.pain === v} onClick={() => setF({ ...f, pain: v })}>{l}</button>)}</div></div>
         <div className="fld"><label htmlFor="b-pl">مكان الألم</label><input id="b-pl" className="inp" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} placeholder="مثال: أسفل الظهر" /></div>
         <div className="fld"><label htmlFor="b-nt">ملاحظات</label><textarea id="b-nt" className="inp" value={f.notes} maxLength={500} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="أي معلومة تحب نعرفها..." /></div></div></details>
-      {dep > 0 ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">عربون جدية الحجز</span><p className="muted" style={{ fontSize: 15 }}>المركز بيطلب عربون <b>{money(dep)}</b> يتدفع على فودافون كاش (محفظة موبايل) لتأكيد الحجز، والباقي بتدفعه في المركز. الحجز بيتأكد أوتوماتيك أول ما الدفع ينجح. لو اتلغى بعد الدفع بيتم رد العربون بعد خصم {popts.refund_fee_percent ?? 10}%.</p></div> : popts.online.length && !onBehalf ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">طريقة الدفع</span>
+      {dep > 0 ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">عربون جدية الحجز</span><p className="muted" style={{ fontSize: 15 }}><b>العربون إجباري:</b> لازم تدفع <b>{money(dep)}</b> أونلاين من خلال بوابة دفع آمنة (فودافون كاش / محفظة موبايل) عشان الحجز يتأكد، والباقي بتدفعه في المركز. مفيش حجز من غير الدفع، وبياناتك المالية بتتكتب في صفحة البوابة مش عندنا. الحجز بيتأكد أوتوماتيك أول ما الدفع ينجح. لو اتلغى بعد الدفع بيتم رد العربون بعد خصم {popts.refund_fee_percent ?? 10}%.</p></div> : popts.online.length && !onBehalf ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">طريقة الدفع</span>
         <div className="chips" role="radiogroup">{[...(popts.pay_at_center ? [["center", "الدفع في المركز"]] : []), ...popts.online.map((c) => [c, { card: "كارت", wallet: "محفظة موبايل", instapay: "إنستا باي" }[c] || c])].map(([v, l]) =>
           <button key={v} type="button" role="radio" className="cb" aria-checked={pay === v} aria-pressed={pay === v} onClick={() => setPay(v)}>{l}</button>)}</div>
         {pay !== "center" ? <p className="muted" style={{ fontSize: 14 }}>هتتحول لصفحة الدفع الآمنة لدفع {money(s.price)} كاملة، والحجز بيتأكد بعد الدفع. لو اتلغى بعد الدفع بيتم رد المبلغ بعد خصم {popts.refund_fee_percent ?? 10}%.</p> : null}</div> : null}

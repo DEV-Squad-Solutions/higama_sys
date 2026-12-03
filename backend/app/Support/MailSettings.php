@@ -21,6 +21,7 @@ class MailSettings
     public const TEMPLATES = [
         'otp' => ['label' => 'كود تأكيد البريد', 'subject' => 'كود تأكيد بريدك: {code}', 'intro' => 'استخدم الكود ده لتأكيد بريدك وتفعيل حسابك:'],
         'verify' => ['label' => 'رابط تأكيد البريد', 'subject' => 'أكّد بريدك الإلكتروني', 'intro' => 'اضغط على الزر لتأكيد بريدك الإلكتروني وتفعيل حسابك.'],
+        'booking' => ['label' => 'تأكيد الحجز', 'subject' => 'أكّد حجزك رقم {ref}', 'intro' => 'استلمنا طلب حجزك. اضغط على الزر لتأكيده.'],
         'reset' => ['label' => 'إعادة تعيين كلمة المرور', 'subject' => 'إعادة تعيين كلمة المرور', 'intro' => 'وصلنا طلب لإعادة تعيين كلمة المرور لحسابك. اضغط على الزر لاختيار كلمة مرور جديدة.'],
     ];
 
@@ -101,11 +102,11 @@ class MailSettings
             'mail.mailers.smtp.host' => $s['host'],
             'mail.mailers.smtp.port' => (int) ($s['port'] ?? 587),
             'mail.mailers.smtp.scheme' => ($s['encryption'] ?? 'tls') === 'ssl' ? 'smtps' : 'smtp',
-            'mail.mailers.smtp.username' => $s['username'] ?: null,
+            'mail.mailers.smtp.username' => ($s['username'] ?? null) ?: null,
             'mail.mailers.smtp.password' => $pw,
             'mail.mailers.smtp.url' => null,
             'mail.from.address' => $s['from_address'],
-            'mail.from.name' => $s['from_name'] ?: config('mail.from.name'),
+            'mail.from.name' => ($s['from_name'] ?? null) ?: config('mail.from.name'),
         ]);
         try { Mail::purge('smtp'); } catch (\Throwable) { /* faked mailer in tests */ }
     }

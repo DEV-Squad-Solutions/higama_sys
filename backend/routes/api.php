@@ -46,6 +46,7 @@ Route::get('/payments/options', [\App\Http\Controllers\Api\PaymentController::cl
 Route::post('/payments/kashier/webhook', [\App\Http\Controllers\Api\PaymentController::class, 'webhook'])->middleware('slide:120,60');
 Route::post('/payments/stub/{booking}/{result}', [\App\Http\Controllers\Api\PaymentController::class, 'stub'])->withoutScopedBindings()->middleware('slide:20,60');
 Route::get('/payments/stub/{booking}', [\App\Http\Controllers\Api\PaymentController::class, 'stubInfo']);
+Route::post('/bookings/confirm-email', [BookingController::class, 'confirmEmail'])->middleware('slide:30,60');
 Route::post('/bookings/guest', [BookingController::class, 'store'])->middleware('slide:10,60');
 Route::get('/guest/bookings', [BookingController::class, 'guestBookings'])->middleware('slide:60,60');
 Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCancel'])->middleware('slide:20,60');
