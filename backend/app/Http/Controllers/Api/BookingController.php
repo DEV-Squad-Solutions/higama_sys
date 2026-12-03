@@ -42,7 +42,7 @@ class BookingController extends Controller
                      ->when($user->role === 'specialist' || $request->boolean('mine'), fn ($q) => $q->where('specialist_id', $this->mySpecialistId($user) ?: 0))   // a specialist sees only his own bookings
                      ->when($user->role !== 'specialist' && $request->filled('specialist_id'), fn ($q) => $q->where('specialist_id', (int) $request->query('specialist_id')))   // admin / super admin looking at one doctor's list
                      ->when($scope === 'today', fn ($q) => $q->whereDate('appointment_date', now()->toDateString())->orderBy('appointment_start'))
-                     ->when($scope === 'upcoming', fn ($q) => $q->whereDate('appointment_date', '>=', now()->toDateString())->whereIn('status', ['pending', 'confirmed'])->orderBy('appointment_date')->orderBy('appointment_start'))
+                     ->when($scope === 'upcoming', fn ($q) => $q->whereIn('status', ['pending', 'confirmed'])->where(fn ($w) => $w->whereDate('appointment_date', '>', now()->toDateString())->orWhere(fn ($x) => $x->whereDate('appointment_date', now()->toDateString())->where('appointment_start', '>=', now()->format('H:i:s'))))->orderBy('appointment_date')->orderBy('appointment_start'))   // upcoming from this moment, nearest first
                      ->when($scope === 'past', fn ($q) => $q->whereDate('appointment_date', '<', now()->toDateString())->orderByDesc('appointment_date'))
                      ->when(! in_array($scope, ['today', 'upcoming', 'past'], true), fn ($q) => $q->latest())
                      ->paginate(20)
