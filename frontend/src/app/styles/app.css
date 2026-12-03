@@ -1783,3 +1783,5 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 [data-mode="dark"] .btn.vis-btn.on{color:var(--ok);border-color:var(--ok)}
 [data-mode="dark"] .btn.vis-btn.off{color:var(--warn);border-color:var(--warn)}
 .auth-alt{text-align:center;margin:14px 0 0;color:var(--muted,#667);font-size:15px}.auth-alt a{color:var(--accent);font-weight:700;text-decoration:underline}
+.auth-page{min-height:0;align-items:start;padding-top:16px}
+@media (min-width:821px){.auth-page{padding-top:48px}}
