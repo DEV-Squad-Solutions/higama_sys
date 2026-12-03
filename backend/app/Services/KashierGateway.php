@@ -18,9 +18,15 @@ class KashierGateway
     }
 
     /** @return string the URL the customer is sent to in order to pay */
+    /** The fake checkout exists for local/staging tests only. It can never be active when APP_ENV is production. */
+    public static function stubAllowed(): bool
+    {
+        return config('payments.driver') === 'stub' && ! app()->environment('production');
+    }
+
     public function createCheckout(Booking $b, CenterPaymentSetting $s, string $channel, string $returnUrl, string $frontBase): string
     {
-        if (config('payments.driver') === 'stub') {
+        if (self::stubAllowed()) {
             return $frontBase . '/pay/stub?' . http_build_query(['b' => $b->id, 's' => $b->payment_session]);
         }
         if ($channel === 'instapay') {
@@ -57,7 +63,7 @@ class KashierGateway
     public function verifyKeys(CenterPaymentSetting $s): array
     {
         if (! $s->hasKeys()) return ['ok' => false, 'checked' => 'none', 'message' => 'أدخل Merchant ID و API Key و Secret Key الأول.'];
-        if (config('payments.driver') === 'stub') {
+        if (self::stubAllowed()) {
             return ['ok' => true, 'checked' => 'stub', 'message' => 'وضع التجربة: المفاتيح مكتوبة، لكن مفيش اتصال حقيقي بكاشير. التحقق الحقيقي بيشتغل لما يتفعّل الربط الحقيقي.'];
         }
         $host = $s->mode === 'live' ? 'https://api.kashier.io' : 'https://test-api.kashier.io';
