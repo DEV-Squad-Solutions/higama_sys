@@ -31,21 +31,19 @@ class Booking extends Model
         return [$n, '20' . $t, '+20' . $t, '0020' . $t];
     }
 
-    /** A signed-in client's bookings: the ones made under the account plus guest bookings made with the same phone number. */
+    /**
+     * A signed-in client's bookings: only the ones made under the account (user_id).
+     * Guest bookings are NOT matched by phone number: a typed, unverified number proves nothing.
+     * They stay reachable through the guest proof-of-booking token until SMS verification exists.
+     */
     public function scopeOwnedBy($q, $user)
     {
-        $v = self::phoneVariants($user->phone);
-        return $q->where(function ($w) use ($user, $v) {
-            $w->where('user_id', $user->id);
-            if ($v) $w->orWhere(fn ($g) => $g->whereNull('user_id')->whereIn('guest_phone', $v));
-        });
+        return $q->where('user_id', $user->id);
     }
 
     public function isOwnedBy($user): bool
     {
-        if ($this->user_id) return $this->user_id === $user->id;
-        $v = self::phoneVariants($user->phone);
-        return $v && in_array($this->guest_phone, $v, true);
+        return $this->user_id !== null && (int) $this->user_id === (int) $user->id;
     }
 
     public function specialist() { return $this->belongsTo(Specialist::class); }
