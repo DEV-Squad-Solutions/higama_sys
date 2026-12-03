@@ -146,6 +146,17 @@ function useGalleryItems() {
   return list;
 }
 
+/** Published works (سابقة الأعمال) for the home section; failures simply hide it. */
+function useHomeWorks() {
+  const [list, setList] = useState<{ id: number; title: string; image_url: string | null; video_url?: string | null }[] | null>(null);
+  const { slug } = useCenter();
+  useEffect(() => {
+    setList(null);
+    api.get("/works").then((r) => { const d = r.data as unknown; setList(Array.isArray(d) ? d : (d as { data?: [] })?.data || []); }).catch(() => setList([]));
+  }, [slug]);
+  return list;
+}
+
 /** Number of branches, used for the home stats strip. */
 function useBranchCount() {
   const [n, setN] = useState<number | null>(null);
@@ -279,6 +290,7 @@ export function Home() {
   const { list, err } = useServices();
   const specialists = useSpecialists();
   const gallery = useGalleryItems();
+  const works = useHomeWorks();
   const [qv, setQv] = useState(0);
   const quotes = useTestimonials(qv);
   const { user } = useAuth();
@@ -537,6 +549,29 @@ export function Home() {
                   {g.caption ? <span className="gal-cap">{g.caption}</span> : null}
                 </Link>
               ) : null;
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {show("works") && works && works.length ? (
+        <section className="sect" id="works">
+          <div className="sh">
+            <div>
+              <h2>{pick(H("works").title, "سابقة الأعمال")}</h2>
+              <p className="muted">{pick(H("works").sub, "شغل حقيقي مع عملاء حقيقيين.")}</p>
+            </div>
+            <Link className="btn sm sec" to={link("/works")}>شوف الكل</Link>
+          </div>
+          <div className="gal-rail">
+            {works.slice(0, 12).map((w) => {
+              const src = own(w.image_url);
+              return (
+                <Link className="gal-card" key={w.id} to={link("/works")} aria-label={w.title}>
+                  {src ? <img src={src} alt={w.title} loading="lazy" /> : w.video_url ? <video src={own(w.video_url)!} preload="metadata" muted playsInline /> : null}
+                  <span className="gal-cap">{w.title}</span>
+                </Link>
+              );
             })}
           </div>
         </section>
