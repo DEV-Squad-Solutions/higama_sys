@@ -13,6 +13,12 @@ export type ConfirmOpts = {
 
 const Ctx = createContext<(o: ConfirmOpts) => Promise<boolean>>(() => Promise.resolve(false));
 
+/** The standard "are you sure you want to save?" step every add/edit form goes through before it writes. */
+export const useConfirmSave = () => {
+  const ask = useContext(Ctx);
+  return useCallback(() => ask({ title: "تأكيد الحفظ؟", body: "التعديلات هتتطبق فورًا.", confirmText: "تأكيد الحفظ", cancelText: "رجوع" }), [ask]);
+};
+
 /** Ask the user a yes/no question in an Arabic bottom sheet. Resolves false on dismiss. */
 export const useConfirm = () => useContext(Ctx);
 
