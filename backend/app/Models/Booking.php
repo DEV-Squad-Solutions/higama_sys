@@ -22,6 +22,32 @@ class Booking extends Model
         'guest_name', 'guest_phone', 'specialist_id',
     ];
     protected $hidden = ['guest_token_hash', 'payment_session', 'payment_txn'];
+    /** Every way the same Egyptian mobile may have been stored: 01x…, 201x…, +201x…, 00201x…. */
+    public static function phoneVariants(?string $phone): array
+    {
+        $n = \App\Support\Phone::normalize($phone);
+        if (! $n || ! preg_match('/^01[0125][0-9]{8}$/', $n)) return [];
+        $t = substr($n, 1);
+        return [$n, '20' . $t, '+20' . $t, '0020' . $t];
+    }
+
+    /** A signed-in client's bookings: the ones made under the account plus guest bookings made with the same phone number. */
+    public function scopeOwnedBy($q, $user)
+    {
+        $v = self::phoneVariants($user->phone);
+        return $q->where(function ($w) use ($user, $v) {
+            $w->where('user_id', $user->id);
+            if ($v) $w->orWhere(fn ($g) => $g->whereNull('user_id')->whereIn('guest_phone', $v));
+        });
+    }
+
+    public function isOwnedBy($user): bool
+    {
+        if ($this->user_id) return $this->user_id === $user->id;
+        $v = self::phoneVariants($user->phone);
+        return $v && in_array($this->guest_phone, $v, true);
+    }
+
     public function specialist() { return $this->belongsTo(Specialist::class); }
     public function feedback() { return $this->hasOne(BookingFeedback::class); }
 
