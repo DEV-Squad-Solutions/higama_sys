@@ -1777,3 +1777,6 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 
 .pl-newbtn{margin:14px 0}
 .pl-submit{display:flex;gap:8px;flex-wrap:wrap}
+
+/* login page: the header button is the form's submit, so it stays visible on phones (not only while the keyboard is open) */
+.hdr .acc .btn.login-btn.login-submit{display:inline-flex!important}

@@ -23,6 +23,7 @@ function Header() {
   const [firstSlug, setFirstSlug] = useState<string | null>(null);
   useEffect(() => { if (user?.role === "super_admin") api.get<{ slug: string }[]>("/centers").then((r) => setFirstSlug(r.data[0]?.slug || null)).catch(() => undefined); }, [user?.role]);
   const loc = useLocation();
+  const onLogin = /\/login\/?$/.test(loc.pathname);   // on the login page the header button submits the form
   if (user?.role === "super_admin" && !/^\/c\//.test(loc.pathname)) return (
     <header className="hdr"><div className="wrap in">
       <Link className="logo" to="/platform"><span><b>المنصة</b><small>إدارة المراكز والمستخدمين</small></span></Link>
@@ -46,7 +47,7 @@ function Header() {
         {user ? null : <ModeButton />}
         <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
         {user && user.role !== "customer" ? <Link className="mode-btn" to={link(homeFor(user))} aria-label={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"} title={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"}><I n="gauge-high" /></Link> : null}
-        {user ? <AccountMenu /> : <Link className="btn sm sec login-btn" to={link("/login")}><I n="right-to-bracket" /><span className="login-label">دخول</span></Link>}
+        {user ? <AccountMenu /> : onLogin ? <button type="submit" form="login-form" className="btn sm sec login-btn login-submit"><I n="right-to-bracket" /><span className="login-label">دخول</span></button> : <Link className="btn sm sec login-btn" to={link("/login")}><I n="right-to-bracket" /><span className="login-label">دخول</span></Link>}
       </div>
     </div></header>
   );

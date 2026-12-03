@@ -64,7 +64,7 @@ export function Login() {
   const [otp, setOtp] = useState<OtpStart | null>(null);
   const [id, setId] = useState(""); const [pw, setPw] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
-    e.preventDefault(); setErr("");
+    e.preventDefault(); if (busy) return; setErr("");
     if (!id.trim() || !pw) { setErr("اكتب الإيميل أو رقم الموبايل والباسورد."); return; }
     setBusy(true);
     try { const u = await login(id.trim(), pw); nav(link(homeFor(u)), { replace: true }); }
@@ -75,12 +75,11 @@ export function Login() {
   if (otp) return <OtpStep start={otp} onBack={() => setOtp(null)} />;
   return (
     <div className="auth-page"><div className="auth-wrap"><div className="card auth-card">
-      <form onSubmit={submit} noValidate>
+      <form id="login-form" onSubmit={submit} noValidate>
         <Head icon="lock" title="تسجيل الدخول" sub="ادخل بحسابك. النظام بيعرف لوحده لو أنت سوبر أدمن أو أدمن أو عميل." />
         {err ? <div className="auth-err" role="alert"><I n="circle-exclamation" />{err}</div> : null}
         <div className="fld"><label htmlFor="l-id">الإيميل أو رقم الموبايل</label><input className="inp" id="l-id" value={id} onChange={(e) => setId(e.target.value)} autoComplete="username" dir="ltr" autoCapitalize="none" autoCorrect="off" spellCheck={false} /></div>
         <div className="fld"><label htmlFor="l-pw">الباسورد</label><input className="inp" id="l-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" autoCapitalize="none" autoCorrect="off" spellCheck={false} /></div>
-        <button className="btn auth-btn" type="submit" disabled={busy}><I n="right-to-bracket" />{busy ? "لحظة..." : "دخول"}</button>
         <Link className="auth-signup" to={link("/signup")}><I n="user-plus" />أنشئ حساب عميل جديد</Link>
         <p className="auth-note"><Link to={link("/forgot-password")}>نسيت الباسورد؟</Link><br /><Link to={link("/")}><I n="house" /> رجوع للموقع</Link></p>
       </form>
