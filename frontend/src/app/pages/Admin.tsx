@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, type Center, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
-import { I, money, clean, num, ar, BottomSheet, CAT } from "../lib/ui";
+import { I, money, clean, num, ar, BottomSheet, CAT, FilePick } from "../lib/ui";
 import { AccountMenu, Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
 import { own } from "./Public";
@@ -185,12 +185,12 @@ function Services() {
   };
   const del = async (s: Service) => { if (!(await ask({ title: `حذف "${clean(s.name_ar)}"؟`, body: "الخدمة هتتشال من صفحة الحجز. الحجوزات القديمة بتفضل في السجل.", confirmText: "حذف", danger: true }))) return; try { await api.delete(`/sessions/${s.id}`); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  if (f) return (<div className="card"><Msg err={e} /><Fld id="s-n" label="اسم الخدمة" v={f.name_ar} set={(v) => setF({ ...f, name_ar: v })} /><Fld id="s-p" label="السعر (ج.م)" v={String(f.price)} set={(v) => setF({ ...f, price: v })} inputMode="numeric" dir="ltr" /><Fld id="s-dep" label="عربون الحجز لهذه الخدمة (ج.م، لو العربون لكل خدمة)" v={String(f.deposit_amount ?? "")} set={(v) => setF({ ...f, deposit_amount: v.replace(/[^\d]/g, "") })} inputMode="numeric" dir="ltr" />
+  const sheet = f ? <BottomSheet label={f.id ? "تعديل خدمة" : "خدمة جديدة"} onClose={() => { setF(null); setFile(null); }}><div className="bk"><Msg err={e} /><Fld id="s-n" label="اسم الخدمة" v={f.name_ar} set={(v) => setF({ ...f, name_ar: v })} /><Fld id="s-p" label="السعر (ج.م)" v={String(f.price)} set={(v) => setF({ ...f, price: v })} inputMode="numeric" dir="ltr" /><Fld id="s-dep" label="عربون الحجز لهذه الخدمة (ج.م، لو العربون لكل خدمة)" v={String(f.deposit_amount ?? "")} set={(v) => setF({ ...f, deposit_amount: v.replace(/[^\d]/g, "") })} inputMode="numeric" dir="ltr" />
     <Fld id="s-d" label="المدة بالدقايق" v={String(f.duration_minutes)} set={(v) => setF({ ...f, duration_minutes: v })} inputMode="numeric" dir="ltr" /><div className="fld"><label htmlFor="s-c">التصنيف</label><select id="s-c" className="inp" value={f.category || ""} onChange={(x) => setF({ ...f, category: x.target.value })}><option value="">بدون تصنيف</option>{Object.entries(CAT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
     <div className="fld"><label htmlFor="s-t">الوصف</label><textarea id="s-t" className="inp" value={f.description || ""} onChange={(x) => setF({ ...f, description: x.target.value })} /></div>
-    <div className="fld"><label htmlFor="s-i">صورة (اختياري)</label><input id="s-i" type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} /></div>
-    <div className="row"><button className="btn" onClick={save}>حفظ</button><button className="btn ghost" onClick={() => setF(null)}>رجوع</button></div></div>);
-  return (<div className="bk"><Msg ok={m} err={e} /><button className="btn" onClick={() => { setM(""); setF(empty); }}><I n="plus" />خدمة جديدة</button>
+    <div className="fld"><span className="flbl">صورة (اختياري)</span><FilePick file={file} set={setFile} /></div>
+    <div className="row"><button className="btn" onClick={save}>حفظ</button><button className="btn ghost" onClick={() => { setF(null); setFile(null); }}>رجوع</button></div></div></BottomSheet> : null;
+  return (<div className="bk"><Msg ok={m} err={e} /><button className="btn" onClick={() => { setM(""); setE(""); setF(empty); }}><I n="plus" />خدمة جديدة</button>{sheet}
     {d.map((s) => <article className="card" key={s.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>{own(s.image_url || s.icon_url) ? <img className="simg" src={own(s.image_url || s.icon_url)!} width={48} height={48} alt="" /> : null}
       <div style={{ flex: 1 }}><b>{clean(s.name_ar)}</b><div className="muted" style={{ fontSize: 14 }}>{money(s.price)} · {s.duration_minutes} د</div></div>
       <button className="btn sm sec" onClick={() => setF({ id: s.id, name: s.name, name_ar: s.name_ar, price: String(s.price), deposit_amount: s.deposit_amount ? String(s.deposit_amount) : "", duration_minutes: String(s.duration_minutes), category: s.category || "", description: s.description || "" })}>تعديل</button>
@@ -228,7 +228,7 @@ function CenterForm() {
     {t("phone", "التليفون", { dir: "ltr" })}{t("whatsapp", "واتساب", { dir: "ltr" })}{t("email", "الإيميل", { dir: "ltr", autoComplete: "off", type: "text", inputMode: "email" })}{t("city", "المدينة")}{t("address", "العنوان")}{t("map_url", "رابط الخريطة", { dir: "ltr" })}
     <div className="fld"><span className="flbl">صورة الصفحة الرئيسية (بنفس الشكل والستايل)</span>
       {own(heroUrl) ? <span className="hero-prev"><img src={own(heroUrl)!} alt="" /></span> : <p className="muted" style={{ fontSize: 14 }}>مفيش صورة. بتظهر الصورة الافتراضية.</p>}
-      <input type="file" accept="image/*" aria-label="صورة الصفحة الرئيسية" onChange={async (x) => { const fl = x.target.files?.[0]; if (!fl) return; setE(""); try { const r = await api.post<{ path: string; url: string }>("/admin/upload", (() => { const fd = new FormData(); fd.append("file", fl); return fd; })()); setHero(r.data.path); setHeroUrl(r.data.url); setM("اضغط حفظ عشان الصورة تظهر."); } catch (er) { setE(errorText(er)); } }} />
+      <label className="btn sec fpick-btn" style={{ cursor: "pointer", justifySelf: "start" }}><I n="image" />{hero ? "غيّر الصورة" : "اختيار صورة"}<input type="file" accept="image/*" hidden aria-label="صورة الصفحة الرئيسية" onChange={async (x) => { const fl = x.target.files?.[0]; if (!fl) return; setE(""); try { const r = await api.post<{ path: string; url: string }>("/admin/upload", (() => { const fd = new FormData(); fd.append("file", fl); return fd; })()); setHero(r.data.path); setHeroUrl(r.data.url); setM("اضغط حفظ عشان الصورة تظهر."); } catch (er) { setE(errorText(er)); } x.target.value = ""; }} /></label>
       {hero ? <button type="button" className="btn sm ghost" onClick={() => { setHero(null); setHeroUrl(null); setM("اضغط حفظ."); }}><I n="trash" />إزالة الصورة</button> : null}</div>
     <div className="soc-ed"><span className="flbl">روابط التواصل (بتظهر في أسفل الموقع)</span>
       {socials.map((x, i) => <div className="soc-row" key={i}>
@@ -245,9 +245,11 @@ function Works() {
   const ask = useConfirm();
   const { d, err, load } = useLoad<{ id: number; title: string; client: string | null; image_url: string | null; is_published: boolean }[]>("/admin/works");
   const [t, setT] = useState(""); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
-  const add = async () => { setE(""); try { await api.post("/admin/works", { title: t, image_path: file ? await upload(file) : null, is_published: true }); setT(""); setFile(null); load(); } catch (x) { setE(errorText(x)); } };
+  const [open, setOpen] = useState(false);
+  const add = async () => { setE(""); try { await api.post("/admin/works", { title: t, image_path: file ? await upload(file) : null, is_published: true }); setT(""); setFile(null); setOpen(false); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  return (<div className="bk"><div className="card"><Msg err={e} /><Fld id="w-t" label="عنوان العمل" v={t} set={setT} /><div className="fld"><input type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} aria-label="صورة" /></div><button className="btn" disabled={t.trim().length < 2} onClick={add}><I n="plus" />إضافة</button></div>
+  return (<div className="bk"><button className="btn" onClick={() => { setE(""); setOpen(true); }}><I n="plus" />إضافة عمل</button>
+    {open ? <BottomSheet label="إضافة عمل" onClose={() => setOpen(false)}><div className="bk"><Msg err={e} /><Fld id="w-t" label="عنوان العمل" v={t} set={setT} /><FilePick file={file} set={setFile} /><button className="btn" disabled={t.trim().length < 2} onClick={add}><I n="plus" />إضافة</button></div></BottomSheet> : null}
     {d.map((w) => <article className="card" key={w.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>{own(w.image_url) ? <img className="simg" src={own(w.image_url)!} width={48} height={48} alt="" /> : null}<b style={{ flex: 1 }}>{w.title}</b>
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف العمل؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/works/${w.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
@@ -255,10 +257,13 @@ function Works() {
 function Gallery() {
   const ask = useConfirm();
   const { d, err, load } = useLoad<{ id: number; type: string; caption: string | null; image_url: string | null; poster_url: string | null }[]>("/admin/gallery");
-  const [cap, setCap] = useState(""); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
-  const add = async () => { setE(""); try { await api.post("/admin/gallery", { type: "one", image_path: await upload(file!), caption: cap || null, is_published: true }); setCap(""); setFile(null); load(); } catch (x) { setE(errorText(x)); } };
+  const [cap, setCap] = useState(""); const [file, setFile] = useState<File | null>(null); const [consent, setConsent] = useState(false); const [e, setE] = useState(""); const [open, setOpen] = useState(false);
+  const add = async () => { setE(""); try { await api.post("/admin/gallery", { type: "one", image_path: await upload(file!), caption: cap || null, consent: true, is_published: true }); setCap(""); setFile(null); setConsent(false); setOpen(false); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  return (<div className="bk"><div className="card"><Msg err={e} /><Fld id="g-c" label="وصف الصورة" v={cap} set={setCap} /><div className="fld"><input type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} aria-label="صورة" /></div><button className="btn" disabled={!file} onClick={add}><I n="plus" />إضافة صورة</button></div>
+  return (<div className="bk"><button className="btn" onClick={() => { setE(""); setOpen(true); }}><I n="plus" />إضافة صورة</button>
+    {open ? <BottomSheet label="إضافة صورة للمعرض" onClose={() => setOpen(false)}><div className="bk"><Msg err={e} /><Fld id="g-c" label="وصف الصورة (اختياري)" v={cap} set={setCap} /><FilePick file={file} set={setFile} />
+      <label className={"consent" + (consent ? " on" : "")}><input type="checkbox" checked={consent} onChange={(x) => setConsent(x.target.checked)} /><span><b>موافقة صاحب الصورة</b><small className="muted">متأكد إن صاحب الصورة موافق على نشرها في المعرض.</small></span></label>
+      <button className="btn" disabled={!file || !consent} onClick={add}><I n="plus" />إضافة الصورة</button></div></BottomSheet> : null}
     {d.map((g) => <article className="card" key={g.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>{own(g.image_url || g.poster_url) ? <img className="simg" src={own(g.image_url || g.poster_url)!} width={48} height={48} alt="" /> : null}<b style={{ flex: 1 }}>{g.caption || "بدون وصف"}</b>
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف الصورة؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/gallery/${g.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
@@ -286,15 +291,17 @@ function Account({ sp, done }: { sp: Spec; done: () => void }) {
 function Specialists() {
   const ask = useConfirm();
   const { d, err, load } = useLoad<Spec[]>("/admin/specialists");
-  const [open, setOpen] = useState<number | null>(null); const [acc, setAcc] = useState<number | null>(null); const [f, setF] = useState({ name: "", title: "", bio: "" }); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
-  const add = async () => { setE(""); try { await api.post("/admin/specialists", { name: f.name.trim(), title: f.title.trim() || null, bio: f.bio.trim() || null, photo_path: file ? await upload(file) : null }); setF({ name: "", title: "", bio: "" }); setFile(null); load(); } catch (x) { setE(errorText(x)); } };
+  const [open, setOpen] = useState<number | null>(null); const [acc, setAcc] = useState<number | null>(null); const [adding, setAdding] = useState(false); const [f, setF] = useState({ name: "", title: "", bio: "" }); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
+  const add = async () => { setE(""); try { await api.post("/admin/specialists", { name: f.name.trim(), title: f.title.trim() || null, bio: f.bio.trim() || null, photo_path: file ? await upload(file) : null }); setF({ name: "", title: "", bio: "" }); setFile(null); setAdding(false); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  return (<div className="bk"><div className="card"><h2 style={{ marginTop: 0 }}>المتخصصين / الدكاترة</h2>
-    <p className="muted" style={{ fontSize: 14 }}>لو أضفت أكتر من متخصص العميل بيختار واحد وقت الحجز، ولكل واحد مواعيده. لو في واحد بس بيتحدد تلقائي.</p><Msg err={e} />
+  return (<div className="bk">
+    <p className="muted" style={{ fontSize: 14 }}>لو أضفت أكتر من متخصص العميل بيختار واحد وقت الحجز، ولكل واحد مواعيده. لو في واحد بس بيتحدد تلقائي.</p>
+    <button className="btn" onClick={() => { setE(""); setAdding(true); }}><I n="plus" />إضافة متخصص</button>
+    {adding ? <BottomSheet label="إضافة متخصص" onClose={() => setAdding(false)}><div className="bk"><Msg err={e} />
     <Fld id="sp-n" label="الاسم" v={f.name} set={(v) => setF({ ...f, name: v })} maxLength={120} /><Fld id="sp-t" label="التخصص (اختياري)" v={f.title} set={(v) => setF({ ...f, title: v })} maxLength={120} />
     <Fld id="sp-b" label="نبذة (اختياري)" v={f.bio} set={(v) => setF({ ...f, bio: v })} maxLength={600} />
-    <div className="fld"><input type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} aria-label="صورة" /></div>
-    <button className="btn" disabled={f.name.trim().length < 2} onClick={add}><I n="plus" />إضافة</button></div>
+    <FilePick file={file} set={setFile} label="صورة المتخصص (اختياري)" />
+    <button className="btn" disabled={f.name.trim().length < 2} onClick={add}><I n="plus" />إضافة</button></div></BottomSheet> : null}
     {d.map((s) => <article className="card spc" key={s.id} style={{ opacity: s.is_active ? 1 : 0.6 }}>
       <div className="spc-head">
         {own(s.photo_url) ? <img className="simg" src={own(s.photo_url)!} width={48} height={48} alt="" /> : <span className="avatar">{s.name.slice(0, 1)}</span>}

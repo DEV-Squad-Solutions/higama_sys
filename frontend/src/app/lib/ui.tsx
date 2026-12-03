@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode, useState } from "react";
+import { useEffect, useMemo, useRef, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 
 export const I = ({ n, brand }: { n: string; brand?: boolean }) => <i className={`fa-${brand ? "brands" : "solid"} fa-${n}`} aria-hidden="true" />;
@@ -79,4 +79,25 @@ export function BottomSheet({ label, onClose, children }: { label: string; onClo
         {children}
       </div>
     </div>, document.body);
+}
+
+/** Styled Arabic image picker: a button that opens the file dialog, then a thumbnail preview with the file name and a remove button. */
+export function FilePick({ file, set, label = "اختيار صورة" }: { file: File | null; set: (f: File | null) => void; label?: string }) {
+  const inp = useRef<HTMLInputElement>(null);
+  const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  return (
+    <div className="fpick">
+      <input ref={inp} type="file" accept="image/*" hidden onChange={(e) => { set(e.target.files?.[0] || null); e.target.value = ""; }} />
+      {file && url ? (
+        <div className="fpick-on">
+          <img src={url} alt="" />
+          <span className="fpick-name" dir="ltr">{file.name}</span>
+          <button type="button" className="btn sm ghost ic" aria-label="إزالة الصورة" onClick={() => set(null)}><I n="xmark" /></button>
+        </div>
+      ) : (
+        <button type="button" className="btn sec fpick-btn" onClick={() => inp.current?.click()}><I n="image" />{label}</button>
+      )}
+    </div>
+  );
 }
