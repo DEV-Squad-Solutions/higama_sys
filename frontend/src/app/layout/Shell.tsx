@@ -18,8 +18,7 @@ export function Logo({ size = 44 }: { size?: number }) {
 
 function Header() {
   const { center, link } = useCenter();
-  const { user, logout } = useAuth();
-  const nav = useNavigate();
+  const { user } = useAuth();
   const [firstSlug, setFirstSlug] = useState<string | null>(null);
   useEffect(() => { if (user?.role === "super_admin") api.get<{ slug: string }[]>("/centers").then((r) => setFirstSlug(r.data[0]?.slug || null)).catch(() => undefined); }, [user?.role]);
   const loc = useLocation();

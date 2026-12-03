@@ -82,16 +82,16 @@ export function BottomSheet({ label, onClose, children }: { label: string; onClo
 }
 
 /** Styled Arabic image picker: a button that opens the file dialog, then a thumbnail preview with the file name and a remove button. */
-export function FilePick({ file, set, label = "اختيار صورة" }: { file: File | null; set: (f: File | null) => void; label?: string }) {
+export function FilePick({ file, set, label = "اختيار صورة", video = false }: { file: File | null; set: (f: File | null) => void; label?: string; video?: boolean }) {
   const inp = useRef<HTMLInputElement>(null);
   const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   return (
     <div className="fpick">
-      <input ref={inp} type="file" accept="image/*" hidden onChange={(e) => { set(e.target.files?.[0] || null); e.target.value = ""; }} />
+      <input ref={inp} type="file" accept={video ? "image/*,video/*" : "image/*"} hidden onChange={(e) => { set(e.target.files?.[0] || null); e.target.value = ""; }} />
       {file && url ? (
         <div className="fpick-on">
-          <img src={url} alt="" />
+          {file.type.startsWith("video/") ? <video src={url} muted preload="metadata" /> : <img src={url} alt="" />}
           <span className="fpick-name" dir="ltr">{file.name}</span>
           <button type="button" className="btn sm ghost ic" aria-label="إزالة الصورة" onClick={() => set(null)}><I n="xmark" /></button>
         </div>

@@ -18,6 +18,7 @@ class ContentController extends Controller
     // ---- uploads -----------------------------------------------------
     public function upload(Request $request)
     {
+        abort_if($request->user()->role === 'customer', 403, 'غير مصرح');
         $c = app(CurrentCenter::class)->get();
         abort_if(! $c, 400, 'Pick a center with the X-Center header.');
         $request->validate([
@@ -76,7 +77,7 @@ class ContentController extends Controller
         $req = $new ? 'required' : 'sometimes';
         return ['title' => "$req|string|max:255", 'client' => 'nullable|string|max:255', 'work_date' => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
             'category' => 'sometimes|in:team,event,corp,case,course', 'description' => 'nullable|string|max:3000', 'result' => 'nullable|string|max:255',
-            'image_path' => $this->pathRule(), 'is_published' => 'sometimes|boolean'];
+            'image_path' => $this->pathRule(), 'video_path' => $this->pathRule(), 'is_published' => 'sometimes|boolean'];
     }
 
     public function workStore(Request $r)
@@ -97,6 +98,23 @@ class ContentController extends Controller
         $req = $new ? 'required' : 'sometimes';
         return ['name' => "$req|string|max:120", 'role' => 'nullable|string|max:120', 'text' => "$req|string|min:3|max:1000",
             'rating' => "$req|integer|min:1|max:5", 'is_published' => 'sometimes|boolean'];
+    }
+
+    /** A logged-in client's own feedback: one per client, shown right away. An admin who hid it keeps it hidden. */
+    public function testimonialMineShow(Request $r)
+    {
+        return response()->json(Testimonial::where('user_id', $r->user()->id)->first(['id', 'text', 'rating', 'is_published']));
+    }
+
+    public function testimonialMineSave(Request $r)
+    {
+        $u = $r->user();
+        abort_unless($u->role === 'customer', 403, 'للعملاء فقط');
+        $d = $r->validate(['text' => 'required|string|min:3|max:600', 'rating' => 'required|integer|min:1|max:5']);
+        $t = Testimonial::where('user_id', $u->id)->first();
+        if ($t) $t->update(['text' => trim($d['text']), 'rating' => $d['rating'], 'name' => $u->name]);
+        else $t = Testimonial::create(['user_id' => $u->id, 'name' => $u->name, 'text' => trim($d['text']), 'rating' => $d['rating'], 'is_published' => true]);
+        return response()->json($t->only(['id', 'text', 'rating', 'is_published']), 201);
     }
 
     public function testimonialStore(Request $r) { return response()->json(Testimonial::create($r->validate($this->testimonialRules(true))), 201); }
