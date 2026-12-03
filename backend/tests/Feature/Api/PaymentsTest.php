@@ -152,11 +152,11 @@ class PaymentsTest extends ApiTestCase
     public function test_deposit_needs_wallet_and_keys_and_is_skipped_for_staff_desk_bookings(): void
     {
         $this->actAdmin();
-        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertStatus(422)->assertJsonPath('error', 'DEPOSIT_NEEDS_WALLET');
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertStatus(422)->assertJsonPath('error', 'DEPOSIT_NEEDS_GATEWAY');
         $this->enableOnline();
         $this->asAdminAgain();
         $this->putJson('/api/admin/payments', ['deposit_enabled' => true])->assertStatus(422);   // no amount
-        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertStatus(422)->assertJsonPath('error', 'DEPOSIT_NEEDS_WALLET');   // not verified
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertStatus(422)->assertJsonPath('error', 'DEPOSIT_NEEDS_GATEWAY');   // not verified
         $this->postJson('/api/admin/payments/verify-keys')->assertOk()->assertJsonPath('settings.keys_verified', true);
         $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_amount' => 50])->assertOk();
         // changing a key un-verifies it: the deposit stops being asked of clients until re-verified
@@ -346,5 +346,13 @@ class PaymentsTest extends ApiTestCase
         $this->postJson("/api/payments/stub/{$b->id}/pay", ['s' => 'tok123'])->assertNotFound();
         $this->getJson("/api/payments/stub/{$b->id}?s=tok123")->assertNotFound();
         $this->assertNotSame('paid', $b->fresh()->payment_status);
+    }
+
+    public function test_mandatory_deposit_cannot_be_enabled_without_the_centers_own_verified_gateway(): void
+    {
+        $this->actingAs($this->admin(), 'sanctum');
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_mode' => 'fixed', 'deposit_amount' => 100, 'wallet_enabled' => true])->assertStatus(422)->assertJsonPath('error', 'KEYS_REQUIRED');
+        $this->putJson('/api/admin/payments', ['deposit_enabled' => true, 'deposit_mode' => 'fixed', 'deposit_amount' => 100])->assertStatus(422)->assertJsonPath('error', 'DEPOSIT_NEEDS_GATEWAY');
+        $this->assertFalse((bool) \App\Models\CenterPaymentSetting::first()?->deposit_enabled);
     }
 }

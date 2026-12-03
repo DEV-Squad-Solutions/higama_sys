@@ -491,8 +491,10 @@ function Payments() {
   const [f, setF] = useState<PaySet | null>(null); const [k, setK] = useState({ merchant_id: "", api_key: "", secret_key: "" });
   const [ok, setOk] = useState(""); const [e2, setE2] = useState("");
   useEffect(() => { if (d) setF(d); }, [d]);
-  const [vmsg, setVmsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const [vmsg, setVmsg] = useState<{ ok: boolean; t: string } | null>(null); const [editKeys, setEditKeys] = useState(false);
+  const confirmKeys = useConfirmSave();
   if (!f) return <Msg err={err} />;
+  const connected = !!f.keys_verified;
   const tog = (key: keyof PaySet, label: string, hint?: string) => (
     <button type="button" className="sw ok" role="switch" aria-checked={!!f[key]} disabled={key === "deposit_enabled" && !f.deposit_enabled && !f.keys_verified} onClick={() => setF({ ...f, [key]: !f[key] })}><span><b>{label}</b>{hint ? <><br /><span className="muted" style={{ fontSize: 14 }}>{hint}</span></> : null}</span><span className="knob" /></button>);
   const save = async () => { if (!(await confirmSave())) return;
@@ -501,6 +503,7 @@ function Payments() {
     catch (x) { setE2(errorText(x)); }
   };
   const verify = async () => {
+    if (!(await confirmKeys())) return;
     setOk(""); setE2(""); setVmsg(null);
     try {
       await api.put("/admin/payments", { ...(k.merchant_id ? { merchant_id: k.merchant_id } : {}), ...(k.api_key ? { api_key: k.api_key } : {}), ...(k.secret_key ? { secret_key: k.secret_key } : {}), mode: f.mode });
@@ -509,7 +512,6 @@ function Payments() {
       setVmsg({ ok: r.data.ok, t: r.data.message }); load();
     } catch (x) { setE2(errorText(x)); }
   };
-  const saved = (b: boolean) => (b ? "محفوظ (اكتب قيمة جديدة لتغييره)" : "لسه مش مدخل");
   return (
     <div className="card"><h2 style={{ marginTop: 0 }}>طرق الدفع</h2>
       <Msg ok={ok} err={e2} />
@@ -519,17 +521,25 @@ function Payments() {
       {tog("instapay_enabled", "إنستا باي")}
       <h3>عربون جدية الحجز</h3>
       {tog("deposit_enabled", "العميل لازم يدفع عربون على فودافون كاش", "الحجز مش بيتأكد غير بعد دفع العربون أونلاين، وباقي المبلغ في المركز. محتاج محافظ الموبايل ومفاتيح كاشير بعد ما تضغط (تحقق من المفاتيح) وتنجح.")}
+      {!connected && !f.deposit_enabled ? <p className="notice warn" style={{ fontSize: 14 }}><I n="lock" /><span>مينفعش تفعّل العربون الإجباري قبل ما تربط حساب كاشير الخاص بمركزك وتتأكد من المفاتيح (القسم اللي تحت). العربون بيتدفع على حسابك إنت.</span></p> : null}
       {f.deposit_enabled ? <div className="fld"><span className="flbl">طريقة تحديد العربون</span><div className="seg" role="radiogroup">{[["fixed", "مبلغ ثابت لكل الحجوزات"], ["per_service", "مبلغ لكل خدمة"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.deposit_mode === v} onClick={() => setF({ ...f, deposit_mode: v })}>{l}</button>)}</div></div> : null}
       {f.deposit_enabled && f.deposit_mode === "per_service" ? <p className="muted" style={{ fontSize: 14 }}>حدد العربون في صفحة تعديل كل خدمة. الخدمة اللي ملهاش عربون بتتحجز عادي.</p> : null}
       {f.deposit_enabled && f.deposit_mode === "fixed" ? <Fld id="k-dep" label="مبلغ العربون (ج.م)" v={f.deposit_amount ? String(f.deposit_amount) : ""} set={(v) => setF({ ...f, deposit_amount: Number(v.replace(/[^\d]/g, "")) || null })} inputMode="numeric" dir="ltr" /> : null}
-      <h3>حساب كاشير بتاعك</h3>
-      <p className="muted" style={{ fontSize: 14 }}>الفلوس بتروح مباشرة على حسابك في كاشير، والتحويل لبنكك أو كارتك بتظبطه من لوحة كاشير. المفاتيح بتتخزن مشفّرة ومش بتظهر تاني.</p>
-      <Fld id="k-m" label={`Merchant ID: ${saved(f.merchant_id_saved)}`} v={k.merchant_id} set={(v) => setK({ ...k, merchant_id: v })} dir="ltr" autoComplete="off" />
-      <Fld id="k-a" label={`Payment API Key: ${saved(f.api_key_saved)}`} v={k.api_key} set={(v) => setK({ ...k, api_key: v })} type="password" dir="ltr" autoComplete="new-password" />
-      <Fld id="k-s" label={`Secret Key: ${saved(f.secret_key_saved)}`} v={k.secret_key} set={(v) => setK({ ...k, secret_key: v })} type="password" dir="ltr" autoComplete="new-password" />
-      <div className="fld"><span className="flbl">وضع كاشير</span><div className="seg" role="radiogroup">{[["test", "تجريبي"], ["live", "حقيقي"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.mode === v} onClick={() => setF({ ...f, mode: v })}>{l}</button>)}</div></div>
-      <button type="button" className="btn sec" onClick={verify}><I n="check" /> تحقق من المفاتيح</button>
-      <p className={vmsg ? (vmsg.ok ? "notice ok" : "notice err") : "muted"} style={{ fontSize: 14 }} role="status">{vmsg ? vmsg.t : f.keys_verified ? "المفاتيح اتأكد منها ✔" : "المفاتيح لسه ما اتأكدش منها. لازم تتأكد قبل تفعيل العربون."}</p>
+      <h3>حساب بوابة الدفع (كاشير)</h3>
+      <div className={"notice " + (connected ? "ok" : "warn")} role="status"><I n={connected ? "circle-check" : "triangle-exclamation"} /><span><b>{connected ? "الدفع متصل" : "الدفع غير متصل"}</b><br />{connected ? "حساب كاشير بتاع مركزك متأكد منه. العربون والدفع الأونلاين بيروحوا مباشرة على حسابك." : f.merchant_id_saved || f.api_key_saved || f.secret_key_saved ? "المفاتيح محفوظة لكن لسه ما اتأكدش منها. اضغط (تعديل) ثم (تحقق من المفاتيح)." : "لسه ما ربطتش حساب كاشير. لازم تربطه قبل تفعيل العربون أو الدفع الأونلاين."}</span></div>
+      <div className="sumline"><span>Merchant ID</span><b>{f.merchant_id_saved ? "محفوظ" : "لسه مش مدخل"}</b></div>
+      <div className="sumline"><span>Payment API Key</span><b>{f.api_key_saved ? "محفوظ (مخفي)" : "لسه مش مدخل"}</b></div>
+      <div className="sumline"><span>Secret Key</span><b>{f.secret_key_saved ? "محفوظ (مخفي)" : "لسه مش مدخل"}</b></div>
+      <div className="sumline"><span>الوضع</span><b>{f.mode === "live" ? "حقيقي" : "تجريبي"}</b></div>
+      <p className="muted" style={{ fontSize: 14 }}>الفلوس بتروح مباشرة على حسابك في كاشير (مش حساب المنصة)، والتحويل لبنكك أو كارتك بتظبطه من لوحة كاشير. المفاتيح بتتخزن مشفّرة ومش بتظهر تاني لحد.</p>
+      {!editKeys ? <button type="button" className="btn sec" onClick={() => setEditKeys(true)}><I n="pen" /> {f.merchant_id_saved ? "تعديل بيانات كاشير" : "إضافة بيانات كاشير"}</button> : <div className="card" style={{ marginTop: 10 }}>
+        <p className="muted" style={{ fontSize: 14 }}>اكتب القيمة الجديدة بس. اللي تسيبه فاضي هيفضل زي ما هو.</p>
+        <Fld id="k-m" label="Merchant ID" v={k.merchant_id} set={(v) => setK({ ...k, merchant_id: v })} dir="ltr" autoComplete="off" />
+        <Fld id="k-a" label="Payment API Key" v={k.api_key} set={(v) => setK({ ...k, api_key: v })} type="password" dir="ltr" autoComplete="new-password" />
+        <Fld id="k-s" label="Secret Key" v={k.secret_key} set={(v) => setK({ ...k, secret_key: v })} type="password" dir="ltr" autoComplete="new-password" />
+        <div className="fld"><span className="flbl">وضع كاشير</span><div className="seg" role="radiogroup">{[["test", "تجريبي"], ["live", "حقيقي"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.mode === v} onClick={() => setF({ ...f, mode: v })}>{l}</button>)}</div></div>
+        <div style={{ display: "grid", gap: 8 }}><button type="button" className="btn block" onClick={verify}><I n="check" /> حفظ وتحقق من المفاتيح</button><button type="button" className="btn ghost block" onClick={() => { setEditKeys(false); setK({ merchant_id: "", api_key: "", secret_key: "" }); }}>إغلاق</button></div></div>}
+      {vmsg ? <p className={vmsg.ok ? "notice ok" : "notice err"} style={{ fontSize: 14 }} role="status">{vmsg.t}</p> : null}
       <Fld id="k-r" label="خصم الاسترداد لو الحجز المدفوع اتلغى (%)" v={String(f.refund_fee_percent)} set={(v) => setF({ ...f, refund_fee_percent: Math.min(100, Math.max(0, Number(v.replace(/\D/g, "")) || 0)) })} inputMode="numeric" dir="ltr" />
       <Fld id="k-n" label="ملاحظة عن مكان استلام الفلوس (للعرض فقط)" v={f.payout_note || ""} set={(v) => setF({ ...f, payout_note: v })} maxLength={500} />
       <p className="muted" style={{ fontSize: 14 }}>رابط الإشعارات (Webhook) اللي تحطه في لوحة كاشير: <b dir="ltr">{location.origin}/v2/api/payments/kashier/webhook</b></p>

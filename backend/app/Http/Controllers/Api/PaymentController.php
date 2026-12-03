@@ -52,6 +52,9 @@ class PaymentController extends Controller
         if ($wantsOnline && ! $s->hasKeys()) {
             return response()->json(['message' => 'أدخل بيانات حساب كاشير (Merchant ID و API Key و Secret Key) قبل تفعيل الدفع الأونلاين.', 'error' => 'KEYS_REQUIRED'], 422);
         }
+        if ($s->deposit_enabled && (! $s->hasKeys() || ! $s->keysVerified())) {
+            return response()->json(['message' => 'مينفعش تفعّل العربون الإجباري قبل ما تربط حساب كاشير الخاص بمركزك وتتأكد من المفاتيح. العربون بيتدفع على حساب مركزك إنت، فلازم الحساب يكون متصل الأول.', 'error' => 'DEPOSIT_NEEDS_GATEWAY'], 422);
+        }
         if ($s->deposit_enabled && (($s->deposit_mode === 'fixed' && (float) $s->deposit_amount <= 0) || ! $s->wallet_enabled || ! $s->keysVerified())) {
             return response()->json(['message' => 'لتفعيل عربون الحجز: اكتب مبلغ العربون (أو اختار عربون لكل خدمة)، وفعّل محافظ الموبايل (فودافون كاش)، وأدخل بيانات كاشير واضغط (تحقق من المفاتيح) لحد ما تتأكد.', 'error' => 'DEPOSIT_NEEDS_WALLET'], 422);
         }
