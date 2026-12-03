@@ -1692,3 +1692,14 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .acct-who b,.acct-who small{display:block;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acct-who small{direction:ltr}
 .acct-who b{text-align:start}
+
+/* Filter sheet — simpler: no dividers or borders, tighter, calmer */
+.flt-sh-head{padding-bottom:6px;border-bottom:0;margin-bottom:0}
+.flt-group{display:grid;gap:8px;padding:10px 0}
+.flt-group + .flt-group{border-top:0}
+.flt-sheet .pills .cb{min-height:42px}
+.flt-sheet .pills .flt-day{min-height:42px}
+.flt-foot2{border-top:0;padding-top:8px;margin-top:0}
+.flt-foot2 .btn{min-height:44px}
+.flt-foot2 .btn.sec{border-color:transparent;background:none;color:var(--text-muted)}
+.flt-foot2 .btn.sec:hover{color:var(--accent);background:var(--accent-soft)}
