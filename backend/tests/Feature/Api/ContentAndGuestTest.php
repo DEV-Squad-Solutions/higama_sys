@@ -36,22 +36,37 @@ class ContentAndGuestTest extends ApiTestCase
         $this->postJson('/api/bookings/guest', $this->payload($s, ['guest_name' => 'Sara', 'guest_phone' => '01001112223']))->assertCreated();
     }
 
-    public function test_my_bookings_include_guest_bookings_made_with_the_same_phone_in_any_format(): void
+    public function test_an_unverified_phone_number_alone_reveals_no_guest_bookings(): void
     {
         $this->openWeek();
         $s = $this->therapy();
         $res = $this->postJson('/api/bookings/guest', $this->payload($s, ['guest_name' => 'Mona', 'guest_phone' => '+20 100 111 2222']))->assertCreated();
         $id = $res->json('id');
-        $mona = $this->makeUser('customer', ['phone' => '01001112222']);
-        $other = $this->makeUser('customer', ['phone' => '01001119999']);
-        Sanctum::actingAs($other);
+        // someone types Mona's number into their own profile: still no records, no access, in any format
+        foreach (['01001112222', '+201001112222', '00201001112222'] as $ph) {
+            $stranger = $this->makeUser('customer', ['phone' => $ph]);
+            Sanctum::actingAs($stranger);
+            $this->getJson('/api/my-bookings')->assertOk()->assertJsonCount(0);
+            $this->getJson('/api/bookings')->assertOk()->assertJsonCount(0, 'data');
+            $this->getJson("/api/my-bookings/$id")->assertNotFound();
+            $this->deleteJson("/api/bookings/$id")->assertForbidden();
+        }
+        $this->assertSame('pending', \App\Models\Booking::withoutGlobalScopes()->find($id)->status);
+    }
+
+    public function test_account_owned_bookings_stay_visible_and_never_cross_centers(): void
+    {
+        $this->openWeek();
+        $u = $this->makeUser('customer', ['phone' => '01001112222']);
+        $b = $this->booking($u);
+        Sanctum::actingAs($u);
+        $this->getJson('/api/my-bookings')->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $b->id);
+        // the same person's account in another center sees nothing of this center's bookings
+        $other = Center::create(['name' => 'Other', 'slug' => 'other-bk']);
+        $twin = $this->makeUser('customer', ['phone' => '01001112222', 'center_id' => $other->id]);
+        Sanctum::actingAs($twin);
         $this->getJson('/api/my-bookings')->assertOk()->assertJsonCount(0);
-        $this->deleteJson("/api/bookings/$id")->assertForbidden();
-        Sanctum::actingAs($mona);
-        $this->getJson('/api/my-bookings')->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $id);
-        $this->getJson('/api/bookings')->assertOk()->assertJsonCount(1, 'data');
-        $this->deleteJson("/api/bookings/$id")->assertOk();
-        $this->getJson('/api/my-bookings')->assertJsonPath('0.status', 'cancelled');
+        $this->getJson("/api/my-bookings/{$b->id}")->assertNotFound();
     }
 
     public function test_guest_books_with_name_and_phone_and_manages_only_with_token(): void
