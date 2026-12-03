@@ -20,10 +20,10 @@ class ContentController extends Controller
         $c = app(CurrentCenter::class)->get();
         abort_if(! $c, 400, 'Pick a center with the X-Center header.');
         $request->validate([
-            'file' => 'required|file|max:51200|mimetypes:image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime',
+            'file' => 'required|file|max:51200|mimetypes:image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,video/webm,video/quicktime',
         ]);
         $f = $request->file('file');
-        abort_if(str_starts_with((string) $f->getMimeType(), 'image/') && $f->getSize() > 5 * 1024 * 1024, 422, 'الصورة أكبر من 5 ميجا');
+        abort_if(str_starts_with((string) $f->getMimeType(), 'image/') && $f->getSize() > 12 * 1024 * 1024, 422, 'الصورة أكبر من 12 ميجا');
         $path = $f->store("centers/{$c->id}", 'public');
         return response()->json(['path' => $path, 'url' => Storage::disk('public')->url($path)], 201);
     }
@@ -78,7 +78,12 @@ class ContentController extends Controller
             'image_path' => $this->pathRule(), 'is_published' => 'sometimes|boolean'];
     }
 
-    public function workStore(Request $r) { return response()->json(Work::create($r->validate($this->workRules(true))), 201); }
+    public function workStore(Request $r)
+    {
+        $d = $r->validate($this->workRules(true));
+        $d['work_date'] = $d['work_date'] ?? now()->format('Y-m'); // undated works count as this month so they show up with the recent ones
+        return response()->json(Work::create($d), 201);
+    }
     public function workUpdate(Request $r, Work $work) { $work->update($r->validate($this->workRules(false))); return response()->json($work); }
     public function workDestroy(Work $work) { $work->delete(); return response()->json(['message' => 'ok']); }
 
@@ -95,25 +100,15 @@ class ContentController extends Controller
             'consent' => 'sometimes|boolean', 'is_published' => 'sometimes|boolean'];
     }
 
-    /** Patient photos need consent before they can be shown publicly. */
-    private function checkPublish(array $d, ?GalleryItem $cur = null): void
-    {
-        $consent = $d['consent'] ?? $cur?->consent ?? false;
-        $pub = $d['is_published'] ?? $cur?->is_published ?? false;
-        abort_if($pub && ! $consent, 422, 'لازم موافقة صاحب الصورة قبل النشر');
-    }
-
     public function galleryStore(Request $r)
     {
         $d = $r->validate($this->galleryRules(true));
-        $this->checkPublish($d);
         return response()->json(GalleryItem::create($d), 201);
     }
 
     public function galleryUpdate(Request $r, GalleryItem $item)
     {
         $d = $r->validate($this->galleryRules(false));
-        $this->checkPublish($d, $item);
         $item->update($d);
         return response()->json($item);
     }

@@ -109,7 +109,7 @@ class ContentAndGuestTest extends ApiTestCase
         $this->postJson('/api/admin/works', ['title' => 'x'])->assertForbidden();
     }
 
-    public function test_gallery_publish_needs_consent_and_uploads_stay_in_the_center_folder(): void
+    public function test_gallery_publishes_directly_and_uploads_stay_in_the_center_folder(): void
     {
         Storage::fake('public');
         $c = Center::default();
@@ -117,8 +117,7 @@ class ContentAndGuestTest extends ApiTestCase
         $up = $this->postJson('/api/admin/upload', ['file' => UploadedFile::fake()->image('a.png', 100, 100)])->assertCreated()->json();
         $this->assertStringStartsWith("centers/{$c->id}/", $up['path']);
         $this->postJson('/api/admin/upload', ['file' => UploadedFile::fake()->create('x.php', 10, 'application/x-php')])->assertStatus(422);
-        $this->postJson('/api/admin/gallery', ['type' => 'one', 'image_path' => $up['path'], 'is_published' => true])->assertStatus(422);
-        $this->postJson('/api/admin/gallery', ['type' => 'one', 'image_path' => $up['path'], 'consent' => true, 'is_published' => true])->assertCreated();
+        $this->postJson('/api/admin/gallery', ['type' => 'one', 'image_path' => $up['path'], 'is_published' => true])->assertCreated();
         $this->postJson('/api/admin/gallery', ['type' => 'one', 'image_path' => 'centers/999/other.png'])->assertStatus(422);
         $this->postJson('/api/admin/gallery', ['type' => 'one', 'image_path' => '../../.env'])->assertStatus(422);
         $this->getJson('/api/gallery')->assertOk()->assertJsonCount(1);
