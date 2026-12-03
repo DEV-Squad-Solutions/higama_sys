@@ -1764,3 +1764,7 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .acct-seg button i{font-size:15px}
 .acct-seg button[aria-checked="true"]{background:var(--surface);color:var(--accent);font-weight:800;box-shadow:var(--shadow-sm)}
 .acct-menu{min-width:250px}
+
+.sec-prev{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.sec-prev li{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.sec-prev li span{font-size:13.5px;color:var(--text-muted)}
