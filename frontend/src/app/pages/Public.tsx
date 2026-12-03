@@ -1,8 +1,9 @@
 import { waLink } from "../lib/wa";
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { api, type Service } from "../lib/api";
+import { api, errorText, type Service } from "../lib/api";
 import { useCenter } from "../lib/center";
+import { useAuth } from "../lib/auth";
 import { I, money, num, catName, clean } from "../lib/ui";
 
 export function useServices() {
@@ -119,13 +120,12 @@ function useSpecialists() {
 interface TestimonialLite { id: number; name: string; role: string | null; text: string; rating: number }
 
 /** Published testimonials managed from the admin panel; failures hide the section. */
-function useTestimonials() {
+function useTestimonials(v = 0) {
   const [list, setList] = useState<TestimonialLite[] | null>(null);
   const { slug } = useCenter();
   useEffect(() => {
-    setList(null);
     api.get("/testimonials").then((r) => setList(Array.isArray(r.data) ? (r.data as TestimonialLite[]) : [])).catch(() => setList([]));
-  }, [slug]);
+  }, [slug, v]);
   return list;
 }
 
@@ -259,12 +259,29 @@ const Skeleton = () => (
   </div>
 );
 
+function Feedback({ onSaved }: { onSaved: () => void }) {
+  const [mine, setMine] = useState<{ text: string; rating: number } | null>(null);
+  const [text, setText] = useState(""); const [rating, setRating] = useState(5); const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [open, setOpen] = useState(false);
+  useEffect(() => { api.get("/my/testimonial").then((r) => { if (r.data && r.data.id) { setMine(r.data); setText(r.data.text); setRating(r.data.rating); } }).catch(() => undefined); }, []);
+  const send = async () => { setErr(""); setMsg(""); try { await api.post("/my/testimonial", { text: text.trim(), rating }); setMine({ text: text.trim(), rating }); setOpen(false); setMsg("شكراً لرأيك! ظهر في الصفحة."); onSaved(); } catch (x) { setErr(errorText(x)); } };
+  return (<div className="card" style={{ marginTop: 12 }}>
+    {msg ? <p className="notice ok" role="status">{msg}</p> : null}
+    {!open ? <button className="btn sec" onClick={() => { setMsg(""); setOpen(true); }}><I n="pen" />{mine ? "عدّل رأيك" : "اكتب رأيك"}</button> : <div className="bk">
+      {err ? <p className="notice err" role="alert">{err}</p> : null}
+      <div className="fld"><label htmlFor="fb-r">تقييمك</label><select id="fb-r" className="inp" value={rating} onChange={(e) => setRating(Number(e.target.value))}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{"★".repeat(n)}</option>)}</select></div>
+      <div className="fld"><label htmlFor="fb-t">رأيك</label><textarea id="fb-t" className="inp" maxLength={600} value={text} onChange={(e) => setText(e.target.value)} /></div>
+      <button className="btn" disabled={text.trim().length < 3} onClick={send}><I n="check" />إرسال</button></div>}
+  </div>);
+}
+
 export function Home() {
   const { center, link, slug } = useCenter();
   const { list, err } = useServices();
   const specialists = useSpecialists();
   const gallery = useGalleryItems();
-  const quotes = useTestimonials();
+  const [qv, setQv] = useState(0);
+  const quotes = useTestimonials(qv);
+  const { user } = useAuth();
   const branchCount = useBranchCount();
   if (!center) return null;
 
@@ -525,7 +542,7 @@ export function Home() {
         </section>
       ) : null}
 
-      {show("reviews") && quotes && quotes.length ? <section className="sect" id="reviews">
+      {show("reviews") && quotes && (quotes.length || user?.role === "customer") ? <section className="sect" id="reviews">
         <div className="sh">
           <div>
             <h2>{pick(H("reviews").title, "آراء عملائنا")}</h2>
@@ -551,6 +568,7 @@ export function Home() {
             </figure>
           ))}
         </div>
+        {user?.role === "customer" ? <Feedback onSaved={() => setQv((x) => x + 1)} /> : null}
       </section> : null}
 
       {show("about") && center.description ? (

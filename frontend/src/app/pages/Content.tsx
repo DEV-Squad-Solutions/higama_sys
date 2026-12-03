@@ -1,6 +1,6 @@
 import { waLink } from "../lib/wa";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
@@ -36,13 +36,13 @@ export function About() {
   );
 }
 
-interface Work { id: number; title: string; client: string | null; work_date: string | null; description: string | null; result: string | null; image_url: string | null }
+interface Work { id: number; title: string; client: string | null; work_date: string | null; description: string | null; result: string | null; image_url: string | null; video_url?: string | null }
 export function Works() {
   const { d, err } = useList<Work>("/works");
   return (
     <div className="wrap"><div className="page-h"><h1>سابقة الأعمال</h1><p className="muted">شغل حقيقي مع عملاء حقيقيين.</p></div>
       {err ? <Empty icon="wifi" t="تعذر التحميل" p="جرّب تاني." /> : !d ? <div className="card sk" style={{ height: 160 }} /> : !d.length ? <Empty icon="briefcase" t="لسه مفيش أعمال منشورة" p="هنضيف أعمالنا هنا قريب." />
-        : <div className="grid c2">{d.map((w) => <article key={w.id} className="card">{w.image_url ? <img src={own(w.image_url)!} alt="" style={{ width: "100%", borderRadius: 12, marginBottom: 10 }} loading="lazy" /> : null}
+        : <div className="grid c2">{d.map((w) => <article key={w.id} className="card">{w.video_url ? <video controls preload="metadata" src={own(w.video_url)!} style={{ width: "100%", borderRadius: 12, marginBottom: 10 }} /> : w.image_url ? <img src={own(w.image_url)!} alt="" style={{ width: "100%", borderRadius: 12, marginBottom: 10 }} loading="lazy" /> : null}
           <h3>{w.title}</h3><p className="muted" style={{ fontSize: 14 }}>{[w.client, w.work_date].filter(Boolean).join(" · ")}</p>{w.description ? <p>{w.description}</p> : null}{w.result ? <span className="tag ok">{w.result}</span> : null}</article>)}</div>}
     </div>
   );
@@ -64,9 +64,8 @@ export function Gallery() {
 }
 
 export function Profile() {
-  const { user, ready, logout, setUser } = useAuth();
+  const { user, ready, setUser } = useAuth();
   const { link } = useCenter();
-  const nav = useNavigate();
   const [f, setF] = useState({ name: "", email: "", ecur: "", phone: "", bio: "", age: "", weight: "", pw: "", pw2: "", cur: "" });
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [editing, setEditing] = useState(false);
   const [pwMsg, setPwMsg] = useState(""); const [pwErr, setPwErr] = useState(""); const [pwBusy, setPwBusy] = useState(false); const [pwOpen, setPwOpen] = useState(false);

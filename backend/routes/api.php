@@ -82,6 +82,8 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
     Route::post('/auth/email/resend', [\App\Http\Controllers\Api\Auth\EmailVerificationController::class, 'resend'])->middleware('slide:3,60');
     Route::post('/me/avatar', [UserController::class, 'avatar'])->middleware('slide:20,60');
     Route::delete('/me/avatar', [UserController::class, 'removeAvatar']);
+    Route::get('/my/testimonial', [ContentController::class, 'testimonialMineShow']);
+    Route::post('/my/testimonial', [ContentController::class, 'testimonialMineSave'])->middleware('slide:5,60');
     Route::get('/me/next-session', [TherapySessionController::class, 'nextSession']);
     Route::get('/specialist/me', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'show']);   // 404 unless the account is linked to a specialist
     Route::post('/specialist/me/photo', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'photo'])->middleware('slide:20,60');
