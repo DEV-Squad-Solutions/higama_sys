@@ -1669,3 +1669,14 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .flt-sheet .pills .flt-day{grid-column:1/-1;width:100%;min-height:44px;justify-content:center;font-size:14px}
 .flt-foot2{position:sticky;bottom:0;background:var(--surface);padding-top:12px;border-top:1px solid var(--line);margin-top:2px;margin-inline:0;gap:10px}
 .flt-foot2 .btn{flex:1;min-height:48px;font-size:15px}
+
+/* Account dropdown behind the avatar (all headers) */
+.acct{position:relative;display:inline-flex}
+.acct .avatar{cursor:pointer;border:0;padding:0;background:var(--accent-soft);color:var(--accent);font-weight:800}
+.acct-menu{position:absolute;top:calc(100% + 10px);inset-inline-end:0;min-width:230px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md,14px);box-shadow:0 12px 32px rgba(0,0,0,.18);padding:8px;z-index:80;display:grid;gap:2px}
+.acct-who{display:grid;gap:2px;padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.acct-who small{color:var(--text-muted);font-size:12.5px}
+.acct-item{display:flex;gap:10px;align-items:center;width:100%;padding:10px 12px;border-radius:10px;background:none;border:0;font:inherit;font-size:14.5px;color:inherit;cursor:pointer;text-decoration:none;text-align:start}
+.acct-item:hover{background:var(--accent-soft);color:var(--accent)}
+.acct-item.danger{color:var(--danger)}
+.acct-item.danger:hover{background:var(--danger-soft);color:var(--danger)}
