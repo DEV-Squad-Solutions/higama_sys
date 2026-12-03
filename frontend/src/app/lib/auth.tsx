@@ -7,12 +7,12 @@ interface Ctx {
   login: (identifier: string, password: string) => Promise<Me>;
   signup: (d: { name: string; phone?: string; email?: string; password: string }) => Promise<OtpStart>;
   confirmOtp: (email: string, code: string) => Promise<Me>;
-  resendOtp: (email: string) => Promise<number>;
+  resendOtp: (email: string) => Promise<{ wait: number; dev_code?: string }>;
   logout: () => Promise<void>;
   setUser: (u: Me) => void;
 }
 /** What the server returns when an email still has to be confirmed with a 6-digit code. */
-export interface OtpStart { email: string; email_masked: string; wait: number }
+export interface OtpStart { email: string; email_masked: string; wait: number; dev_code?: string }
 const A = createContext<Ctx>(null as unknown as Ctx);
 export const useAuth = () => useContext(A);
 
@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signup = useCallback(async (d: { name: string; phone?: string; email?: string; password: string }) =>
     (await api.post<OtpStart>("/auth/register", { ...d, password_confirmation: d.password })).data, []);
   const confirmOtp = useCallback(async (email: string, code: string) => accept((await api.post("/auth/email/otp/confirm", { email, code })).data), []);
-  const resendOtp = useCallback(async (email: string) => (await api.post<{ wait: number }>("/auth/email/otp/send", { email })).data.wait, []);
+  const resendOtp = useCallback(async (email: string) => (await api.post<{ wait: number; dev_code?: string }>("/auth/email/otp/send", { email })).data, []);
   const logout = useCallback(async () => {
     try { await api.post("/logout"); } catch { /* token may already be gone */ }
     localStorage.removeItem(tokenKey()); localStorage.removeItem("er_token:_"); localStorage.removeItem("er_super"); setUser(null);
