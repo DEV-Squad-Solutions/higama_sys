@@ -33,7 +33,7 @@ class EmailOtpController extends Controller
                 return response()->json(['message' => 'طلبت كودات كتير. جرّب بعد شوية.', 'error' => 'OTP_LIMIT', 'wait' => $res['wait']], 429);
             }
         }
-        return response()->json(['message' => 'لو الإيميل ده مسجل وغير مؤكد، بعتنا له كود من 6 أرقام.', 'wait' => $res['wait'] ?: EmailOtp::COOLDOWN, 'expires_in' => EmailOtp::TTL_MIN * 60]);
+        return response()->json(['message' => 'لو الإيميل ده مسجل وغير مؤكد، بعتنا له كود من 6 أرقام.', 'wait' => $res['wait'] ?: EmailOtp::COOLDOWN, 'expires_in' => EmailOtp::TTL_MIN * 60] + (isset($res['dev_code']) ? ['dev_code' => $res['dev_code']] : []));
     }
 
     /** POST /auth/email/otp/confirm  { email, code }: confirms, then signs the client in. */

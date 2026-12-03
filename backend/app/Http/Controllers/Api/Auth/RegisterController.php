@@ -44,6 +44,6 @@ class RegisterController extends Controller
             'code_sent' => $sent['sent'],
             'wait' => \App\Support\EmailOtp::COOLDOWN,
             'expires_in' => \App\Support\EmailOtp::TTL_MIN * 60,
-        ], 201);
+        ] + (isset($sent['dev_code']) ? ['dev_code' => $sent['dev_code']] : []), 201);
     }
 }

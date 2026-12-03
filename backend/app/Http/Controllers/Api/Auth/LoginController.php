@@ -63,7 +63,7 @@ class LoginController extends Controller
             return response()->json([
                 'message' => 'لازم تأكد إيميلك الأول. بعتنالك كود من 6 أرقام.', 'error' => 'EMAIL_NOT_VERIFIED',
                 'email' => $user->email, 'email_masked' => \App\Support\EmailOtp::mask($user->email), 'code_sent' => $sent['sent'], 'wait' => $sent['wait'] ?: \App\Support\EmailOtp::COOLDOWN,
-            ], 403);
+            ] + (isset($sent['dev_code']) ? ['dev_code' => $sent['dev_code']] : []), 403);
         }
 
         \App\Support\SlidingWindow::clear($lockKey, 900);
