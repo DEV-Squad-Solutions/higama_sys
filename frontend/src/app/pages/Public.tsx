@@ -116,6 +116,19 @@ function useSpecialists() {
   return list;
 }
 
+interface GalleryLite { id: number; type: string; caption: string | null; image_url: string | null; after_url: string | null; poster_url: string | null }
+
+/** Published gallery items for the home carousel; failures simply hide the section. */
+function useGalleryItems() {
+  const [list, setList] = useState<GalleryLite[] | null>(null);
+  const { slug } = useCenter();
+  useEffect(() => {
+    setList(null);
+    api.get("/gallery").then((r) => setList(Array.isArray(r.data) ? (r.data as GalleryLite[]) : [])).catch(() => setList([]));
+  }, [slug]);
+  return list;
+}
+
 /** Number of branches, used for the home stats strip. */
 function useBranchCount() {
   const [n, setN] = useState<number | null>(null);
@@ -245,6 +258,7 @@ export function Home() {
   const { center, link, slug } = useCenter();
   const { list, err } = useServices();
   const specialists = useSpecialists();
+  const gallery = useGalleryItems();
   const branchCount = useBranchCount();
   if (!center) return null;
 
@@ -468,6 +482,29 @@ export function Home() {
                   {sp.bio ? <p className="clamp">{sp.bio}</p> : null}
                 </article>
               );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {gallery && gallery.some((g) => g.image_url || g.after_url || g.poster_url) ? (
+        <section className="sect" id="gallery">
+          <div className="sh">
+            <div>
+              <h2>معرض الأعمال</h2>
+              <p className="muted">لقطات من داخل المركز.</p>
+            </div>
+            <Link className="btn sm sec" to={link("/gallery")}>شوف الكل</Link>
+          </div>
+          <div className="gal-rail">
+            {gallery.slice(0, 12).map((g) => {
+              const src = own(g.image_url || g.after_url || g.poster_url);
+              return src ? (
+                <Link className="gal-card" key={g.id} to={link("/gallery")} aria-label={g.caption || "صورة من المعرض"}>
+                  <img src={src} alt={g.caption || ""} loading="lazy" />
+                  {g.caption ? <span className="gal-cap">{g.caption}</span> : null}
+                </Link>
+              ) : null;
             })}
           </div>
         </section>
