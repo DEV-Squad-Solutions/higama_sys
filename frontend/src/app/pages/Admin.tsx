@@ -432,7 +432,7 @@ export default function Admin() {
           </div>
           <div className="adx-top-actions">
             <Link className="mode-btn" to={link("/")} aria-label="واجهة العميل" title="واجهة العميل"><I n="eye" /></Link>
-            <div className="adx-user"><span className="adx-av">{(user.name || "أ")[0]}</span><span className="adx-uname">{user.name}</span></div>
+            <Link className="adx-user" to={link("/profile")} aria-label="تعديل بياناتي" title="تعديل بياناتي"><span className="adx-av">{user.avatar_url ? <img src={new URL(user.avatar_url, location.origin).pathname} alt="" /> : (user.name || "أ")[0]}</span><span className="adx-uname">{user.name}</span></Link>
           </div>
         </header>
         <main id="adx-main" className="adx-main"><View /></main>
