@@ -5,7 +5,6 @@ import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
 import { BottomSheet, I } from "../lib/ui";
-import { setMode, useMode } from "../lib/brand";
 import { own } from "./Public";
 
 const Empty = ({ icon, t, p }: { icon: string; t: string; p: string }) => <div className="state"><span className="ic"><I n={icon} /></span><h3>{t}</h3><p className="muted">{p}</p></div>;
@@ -132,7 +131,7 @@ export function Profile() {
         {user.role === "customer" ? <div className="row"><div className="fld" style={{ flex: 1 }}><label htmlFor="p-a">السن</label><input id="p-a" className="inp" inputMode="numeric" dir="ltr" value={f.age} onChange={set("age")} /></div><div className="fld" style={{ flex: 1 }}><label htmlFor="p-w">الوزن (كجم)</label><input id="p-w" className="inp" inputMode="numeric" dir="ltr" value={f.weight} onChange={set("weight")} /></div></div> : null}
         <div className="row" style={{ marginTop: 12 }}><button className="btn block" type="submit">حفظ</button><button className="btn block sec" type="button" onClick={() => { setErr(""); setF((x) => ({ ...x, name: user.name, email: user.email || "", ecur: "", phone: user.phone || "", bio: user.bio || "", age: user.age ? String(user.age) : "", weight: user.weight ? String(user.weight) : "" })); setEditing(false); }}>إلغاء</button></div></form>}
       {user.is_specialist ? <DoctorCard /> : null}
-      <section className="card" style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="circle-half-stroke" /> المظهر</h2><p className="muted" style={{ marginBottom: 10 }}>يتحفظ على الجهاز ده بس.</p><ModePick /></section>
+      
       <section className="card" style={{ marginTop: 16 }}><button type="button" className="btn sec block" onClick={() => setPwOpen(true)}><I n="key" /> تغيير الباسورد</button>{pwMsg ? <div className="notice ok" role="status" style={{ marginTop: 10 }}><I n="circle-check" /><span>{pwMsg}</span></div> : null}</section>
       {pwOpen ? <BottomSheet label="تغيير الباسورد" onClose={() => setPwOpen(false)}>
         <form id="change-password" onSubmit={changePw}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="key" /> تغيير الباسورد</h2><p className="muted" style={{ marginBottom: 12 }}>8 حروف على الأقل فيها حروف وأرقام. هيتسجل خروجك من باقي الأجهزة.</p>
@@ -165,8 +164,3 @@ function DoctorCard() {
     <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ البطاقة</button></div></form>);
 }
 
-function ModePick() {
-  const [m] = useMode();
-  const opts: [typeof m, string][] = [["auto", "تلقائي (حسب الموبايل)"], ["light", "نهاري"], ["dark", "ليلي"]];
-  return <div className="seg" role="radiogroup" aria-label="المظهر">{opts.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={m === v} onClick={() => setMode(v)}>{l}</button>)}</div>;
-}

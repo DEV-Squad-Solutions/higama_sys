@@ -59,7 +59,7 @@ export function AccountMenu({ plain = false }: { plain?: boolean }) {
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const [, now] = useMode();
+  const [chosen] = useMode();
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
@@ -77,8 +77,10 @@ export function AccountMenu({ plain = false }: { plain?: boolean }) {
       {open ? <div className="acct-menu" role="menu" aria-label="قائمة الحساب">
         <div className="acct-who"><b>{user.name}</b></div>
         <Link role="menuitem" className="acct-item" to={to("/profile")} onClick={() => setOpen(false)}><I n="user-pen" /><span>تعديل بياناتي</span></Link>
-        <Link role="menuitem" className="acct-item" to={to("/profile")} onClick={() => setOpen(false)}><I n="gear" /><span>الإعدادات</span></Link>
-        <button type="button" role="menuitem" className="acct-item" onClick={() => setMode(now === "dark" ? "light" : "dark")}><I n={now === "dark" ? "sun" : "moon"} /><span>{now === "dark" ? "الوضع النهاري" : "الوضع الليلي"}</span></button>
+        <div className="acct-theme" role="radiogroup" aria-label="المظهر">
+          <span className="acct-theme-l"><I n="circle-half-stroke" /> المظهر</span>
+          <div className="acct-seg">{([["auto", "تلقائي", "wand-magic-sparkles"], ["light", "نهاري", "sun"], ["dark", "ليلي", "moon"]] as const).map(([v, l, ic]) => <button key={v} type="button" role="radio" aria-checked={chosen === v} onClick={() => setMode(v)}><I n={ic} /><span>{l}</span></button>)}</div>
+        </div>
         <button type="button" role="menuitem" className="acct-item danger" onClick={async () => { setOpen(false); await logout(); nav(to("/")); }}><I n="right-from-bracket" /><span>تسجيل الخروج</span></button>
       </div> : null}
     </div>
