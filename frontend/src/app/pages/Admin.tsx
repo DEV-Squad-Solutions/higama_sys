@@ -359,6 +359,7 @@ const HOME_SECS: { k: string; n: string; sub: boolean; items: "why" | "how" | "f
   { k: "how", n: "احجز في ٣ خطوات", sub: true, items: "how", hide: true },
   { k: "team", n: "فريقنا", sub: true, items: null, tab: ["specialists", "المتخصصين"], hide: true },
   { k: "gallery", n: "معرض الأعمال", sub: true, items: null, tab: ["gallery", "المعرض"], hide: true },
+  { k: "works", n: "سابقة الأعمال", sub: true, items: null, tab: ["works", "سابقة الأعمال"], hide: true },
   { k: "reviews", n: "آراء عملائنا", sub: true, items: null, tab: ["testimonials", "آراء العملاء"], hide: true },
   { k: "about", n: "من نحن", sub: false, items: null, tab: ["center", "بيانات المركز (النبذة)"], hide: true },
   { k: "faq", n: "أسئلة شائعة", sub: true, items: "faq", hide: true },
