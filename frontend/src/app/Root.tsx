@@ -14,7 +14,7 @@ import Platform from "./pages/Platform";
 import PlatformDoctor from "./pages/PlatformDoctor";
 import Booking from "./pages/Booking";
 import { PayStub } from "./pages/Pay";
-import { BookingDetail, Bookings, Done } from "./pages/Bookings";
+import { BookingDetail, Bookings, ConfirmBooking, Done } from "./pages/Bookings";
 
 
 function Pages() {
@@ -37,6 +37,7 @@ function Pages() {
         <Route path="book" element={<Booking />} />
         <Route path="pay/stub" element={<PayStub />} />
         <Route path="book/done" element={<Done />} />
+        <Route path="confirm-booking" element={<ConfirmBooking />} />
         <Route path="admin" element={<Admin />} />
         <Route path="admin/:tab" element={<Admin />} />
         <Route path="platform" element={<Platform />} />

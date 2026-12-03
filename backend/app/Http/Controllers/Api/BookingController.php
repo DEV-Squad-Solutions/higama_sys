@@ -59,7 +59,7 @@ class BookingController extends Controller
         $bookings = Booking::select([
                 'id', 'booking_ref', 'therapy_session_id',
                 'appointment_date', 'appointment_start', 'appointment_end',
-                'appointment_time', 'status', 'notes', 'created_at', 'specialist_id',
+                'appointment_time', 'status', 'notes', 'created_at', 'specialist_id', 'confirm_expires_at', 'email_confirmed_at',
             ])
             ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment'])
             ->ownedBy($request->user())
@@ -91,6 +91,7 @@ $request->merge([
     $data = $request->validate([
         'guest_name'         => $guest ? 'required|string|min:2|max:255' : 'prohibited',
         'guest_phone'        => $guest ? ['required', 'string', 'max:20', new \App\Rules\EgyptianPhone()] : 'prohibited',
+        'guest_email'        => $guest ? 'nullable|email|max:190' : 'prohibited',
         'therapy_session_id' => ['required', \Illuminate\Validation\Rule::exists('therapy_sessions', 'id')->where('center_id', app(\App\Support\CurrentCenter::class)->id() ?? \App\Models\Center::default()->id)],
         'appointment_date'   => 'required|date|after_or_equal:today',
         'appointment_start'  => 'required|date_format:H:i',
@@ -205,7 +206,13 @@ $request->merge([
     }
 
     $guestToken = $guest ? \Illuminate\Support\Str::random(40) : null;
-    $booking = DB::transaction(function () use ($data, $request, $user, $guestToken, $online, $channel, $session, $payAmount, $isDeposit) {
+    // Email confirmation: the client must press the link we email before the booking counts. Only when the email is set up
+    // and we have an address. Desk bookings and deposit-paid bookings are exempt (a person or a payment already vouches for them).
+    $confirmTo = null; $confirmToken = null; $holdMin = (int) config('bookings.email_hold_minutes', 60);
+    if (! $staffMade && ! $online && \App\Support\MailSettings::configured()) {
+        $confirmTo = $guest ? ($data['guest_email'] ?? null) : ($user->email ?? null);
+    }
+    $booking = DB::transaction(function () use (&$confirmToken, $confirmTo, $holdMin, $data, $request, $user, $guestToken, $online, $channel, $session, $payAmount, $isDeposit) {
         $exists = Booking::whereIn('status', ['pending', 'confirmed'])
             ->when($data['specialist_id'] ?? null, fn ($q, $sp) => $q->where(fn ($w) => $w->whereNull('specialist_id')->orWhere('specialist_id', $sp)))
             ->whereDate('appointment_date', $data['appointment_date'])
@@ -222,11 +229,12 @@ $request->merge([
             ], 409);
         }
 
-        $b = Booking::create([
-            ...$data,
-            'user_id' => $user?->id,
-            'status'  => 'pending',
-        ]);
+        $b = new Booking([...$data, 'user_id' => $user?->id, 'status' => 'pending']);
+        if ($confirmTo) {
+            $confirmToken = \Illuminate\Support\Str::random(40);
+            $b->forceFill(['confirm_token_hash' => hash('sha256', $confirmToken), 'confirm_expires_at' => now()->addMinutes($holdMin)]);
+        }
+        $b->save();
         if ($guestToken) {
             $b->forceFill(['guest_token_hash' => hash('sha256', $guestToken)]);
         }
@@ -244,6 +252,18 @@ $request->merge([
     }
 
     $extra = [];
+    $center = app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default();
+    if ($confirmTo) {
+        try {
+            \App\Support\MailSettings::send($confirmTo, new \App\Mail\BookingConfirmMail($booking, $confirmToken, $center->slug ?? null, $holdMin));
+            $extra['confirm_email_sent'] = true;
+        } catch (\Throwable $e) {
+            // No email, no hold: the booking falls back to the old flow (the center confirms it) and the admins are told now.
+            report($e);
+            $booking->forceFill(['confirm_token_hash' => null, 'confirm_expires_at' => null])->save();
+            $booking->notifyAdmins();
+        }
+    }
     if ($online) {
         $front = rtrim(config('app.frontend_url'), '/') . ($center->slug ? '/c/' . rawurlencode($center->slug) : '');
         // Send the customer back to the page they came from (guest tokens are kept per page base). Only our own site is accepted.
@@ -264,6 +284,24 @@ $request->merge([
         201
     );
 }
+
+    // ── POST /api/bookings/confirm-email (public: the link in the email) ──
+    public function confirmEmail(Request $request): JsonResponse
+    {
+        $d = $request->validate(['b' => 'required|integer', 't' => 'required|string|max:80']);
+        Booking::releaseExpiredPayments();
+        $b = Booking::withoutGlobalScopes()->find($d['b']);
+        if (! $b || ! $b->confirm_token_hash || ! hash_equals($b->confirm_token_hash, hash('sha256', $d['t']))) {
+            return response()->json(['message' => 'الرابط غلط أو اتستخدم قبل كده.', 'error' => 'BAD_LINK'], 404);
+        }
+        if ($b->email_confirmed_at) return response()->json(['ok' => true, 'already' => true, 'booking_ref' => $b->booking_ref]);
+        if ($b->status !== 'pending') {
+            return response()->json(['message' => 'الحجز ده اتلغى لأن مدة التأكيد خلصت. احجز موعد جديد.', 'error' => 'EXPIRED'], 410);
+        }
+        $b->forceFill(['status' => 'confirmed', 'email_confirmed_at' => now(), 'confirm_expires_at' => null])->save();
+        $b->notifyAdmins();
+        return response()->json(['ok' => true, 'booking_ref' => $b->booking_ref]);
+    }
 
     // ── GET /api/bookings/{id} ────────────────────────────
     public function show(Request $request, Booking $booking): JsonResponse
@@ -363,7 +401,7 @@ $request->merge([
         $b->load(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment']);
         $start = Carbon::parse($b->appointment_date->format('Y-m-d') . ' ' . ($b->appointment_start ?? $b->appointment_time));
         $live = in_array($b->status, ['pending', 'confirmed'], true) && $start->isFuture();
-        return $b->only(['id', 'booking_ref', 'status', 'appointment_date', 'appointment_start', 'appointment_end', 'notes', 'complaints', 'conditions', 'goals', 'pain_level', 'injury_location', 'rehab_timing', 'blood_thinner', 'gender', 'guest_name', 'guest_phone', 'payment_method', 'payment_status', 'payment_amount', 'is_deposit', 'created_at'])
+        return $b->only(['id', 'booking_ref', 'status', 'awaiting_email', 'confirm_expires_at', 'appointment_date', 'appointment_start', 'appointment_end', 'notes', 'complaints', 'conditions', 'goals', 'pain_level', 'injury_location', 'rehab_timing', 'blood_thinner', 'gender', 'guest_name', 'guest_phone', 'payment_method', 'payment_status', 'payment_amount', 'is_deposit', 'created_at'])
             + ['therapy_session' => $b->therapySession, 'specialist' => $b->specialist, 'feedback' => $b->feedback, 'editable' => $live, 'cancellable' => $live];
     }
 

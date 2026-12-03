@@ -19,9 +19,9 @@ class Booking extends Model
          'gender',
         'rehab_timing',
         'blood_thinner',
-        'guest_name', 'guest_phone', 'specialist_id',
+        'guest_name', 'guest_phone', 'guest_email', 'specialist_id',
     ];
-    protected $hidden = ['guest_token_hash', 'payment_session', 'payment_txn'];
+    protected $hidden = ['confirm_token_hash', 'guest_token_hash', 'payment_session', 'payment_txn'];
     /** Every way the same Egyptian mobile may have been stored: 01x…, 201x…, +201x…, 00201x…. */
     public static function phoneVariants(?string $phone): array
     {
@@ -49,6 +49,22 @@ class Booking extends Model
     public function specialist() { return $this->belongsTo(Specialist::class); }
     public function feedback() { return $this->hasOne(BookingFeedback::class); }
 
+    /** Generic on purpose: a lock screen must not show client names, services or times. Never blocks a booking. */
+    public function notifyAdmins(): void
+    {
+        try {
+            \App\Support\WebPush::notifyAdmins($this->center_id, ['title' => 'حجز جديد', 'body' => 'افتح لوحة الإدارة لمشاهدة التفاصيل.', 'url' => '/c/' . (\App\Models\Center::withoutGlobalScopes()->whereKey($this->center_id)->value('slug') ?: '') . '/admin/bookings']);
+        } catch (\Throwable $e) { report($e); }
+    }
+
+    protected $appends = ['awaiting_email'];
+
+    /** True while the booking waits for the client to press the link in the confirmation email. */
+    public function getAwaitingEmailAttribute(): bool
+    {
+        return $this->status === 'pending' && $this->confirm_expires_at !== null && $this->email_confirmed_at === null;
+    }
+
     protected $casts = [
         'complaints'       => 'array',
         'conditions'       => 'array',
@@ -63,6 +79,8 @@ class Booking extends Model
     {
         // A paid booking that gets cancelled (by the customer or the admin) creates a refund due, minus the center's fee.
         static::saving(function ($b) {
+            // Once the center (or anyone) moves a booking out of pending, the email hold no longer applies.
+            if ($b->isDirty('status') && $b->status !== 'pending') $b->confirm_expires_at = null;
             if ($b->isDirty('status') && $b->status === 'cancelled' && $b->payment_status === 'paid' && ($b->refund_status ?? 'none') === 'none') {
                 $fee = (int) (CenterPaymentSetting::where('center_id', $b->center_id)->value('refund_fee_percent') ?? 10);
                 $b->refund_amount = round((float) $b->payment_amount * (100 - $fee) / 100, 2);
@@ -71,10 +89,8 @@ class Booking extends Model
         });
         // Every new booking (guest, client or desk) pings the center's admin phones. Failures never block a booking.
         static::created(function ($b) {
-            try {
-                // Generic on purpose: a lock screen must not show client names, services or times.
-                \App\Support\WebPush::notifyAdmins($b->center_id, ['title' => 'حجز جديد', 'body' => 'افتح لوحة الإدارة لمشاهدة التفاصيل.', 'url' => '/c/' . (\App\Models\Center::withoutGlobalScopes()->whereKey($b->center_id)->value('slug') ?: '') . '/admin/bookings']);
-            } catch (\Throwable $e) { report($e); }
+            if ($b->confirm_expires_at !== null) return;   // waits for the client's email confirmation; admins hear about it then
+            $b->notifyAdmins();
         });
 
         static::creating(function ($b) {
@@ -87,6 +103,10 @@ class Booking extends Model
         static::withoutGlobalScopes()->where('payment_status', 'pending')->where('status', 'pending')
             ->where('payment_expires_at', '<', now())
             ->update(['status' => 'cancelled', 'payment_status' => 'expired']);
+        // Bookings the client never confirmed by email give their slot back.
+        static::withoutGlobalScopes()->where('status', 'pending')->whereNull('email_confirmed_at')
+            ->whereNotNull('confirm_expires_at')->where('confirm_expires_at', '<', now())
+            ->update(['status' => 'cancelled', 'confirm_expires_at' => null]);
     }
 
     public function slot()
