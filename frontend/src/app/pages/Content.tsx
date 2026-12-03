@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
-import { I } from "../lib/ui";
+import { BottomSheet, I } from "../lib/ui";
 import { setMode, useMode } from "../lib/brand";
 import { own } from "./Public";
 
@@ -66,7 +66,7 @@ export function Profile() {
   const nav = useNavigate();
   const [f, setF] = useState({ name: "", email: "", ecur: "", phone: "", bio: "", age: "", weight: "", pw: "", pw2: "", cur: "" });
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  const [pwMsg, setPwMsg] = useState(""); const [pwErr, setPwErr] = useState(""); const [pwBusy, setPwBusy] = useState(false);
+  const [pwMsg, setPwMsg] = useState(""); const [pwErr, setPwErr] = useState(""); const [pwBusy, setPwBusy] = useState(false); const [pwOpen, setPwOpen] = useState(false);
   useEffect(() => { if (user) setF({ name: user.name, email: user.email || "", ecur: "", phone: user.phone || "", bio: user.bio || "", age: user.age ? String(user.age) : "", weight: user.weight ? String(user.weight) : "", pw: "", pw2: "", cur: "" }); }, [user]);
   if (!ready) return null;
   if (!user) return <div className="narrow"><Empty icon="lock" t="سجّل دخول الأول" p="عشان تشوف بياناتك." /><div className="row" style={{ justifyContent: "center" }}><Link className="btn" to={link("/login")}>دخول</Link></div></div>;
@@ -93,7 +93,7 @@ export function Profile() {
     setPwBusy(true);
     try {
       await api.post("/me/password", { current_password: f.cur, password: f.pw, password_confirmation: f.pw2 });
-      setF({ ...f, cur: "", pw: "", pw2: "" }); setPwMsg("تم تغيير الباسورد. اتسجل خروجك من باقي الأجهزة.");
+      setF({ ...f, cur: "", pw: "", pw2: "" }); setPwOpen(false); setPwMsg("تم تغيير الباسورد. اتسجل خروجك من باقي الأجهزة.");
     } catch (x) {
       const er = (x as { response?: { data?: { errors?: Record<string, string[]> } } })?.response?.data?.errors ?? {};
       setPwErr(er.current_password ? "الباسورد الحالي غلط." : er.password ? "الباسورد الجديد ضعيف: 8 حروف على الأقل فيها حروف وأرقام ومختلف عن الحالي." : errorText(x));
@@ -119,12 +119,15 @@ export function Profile() {
         <div className="row" style={{ marginTop: 12 }}><button className="btn block" type="submit">حفظ</button></div></form>
       {user.is_specialist ? <DoctorCard /> : null}
       <section className="card" style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="circle-half-stroke" /> المظهر</h2><p className="muted" style={{ marginBottom: 10 }}>يتحفظ على الجهاز ده بس.</p><ModePick /></section>
-      <form className="card" id="change-password" onSubmit={changePw} style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="key" /> تغيير الباسورد</h2><p className="muted" style={{ marginBottom: 12 }}>8 حروف على الأقل فيها حروف وأرقام. هيتسجل خروجك من باقي الأجهزة.</p>
-        {pwMsg ? <div className="notice ok" role="status"><I n="circle-check" /><span>{pwMsg}</span></div> : null}{pwErr ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{pwErr}</span></div> : null}
+      <section className="card" style={{ marginTop: 16 }}><button type="button" className="btn sec block" onClick={() => setPwOpen(true)}><I n="key" /> تغيير الباسورد</button>{pwMsg ? <div className="notice ok" role="status" style={{ marginTop: 10 }}><I n="circle-check" /><span>{pwMsg}</span></div> : null}</section>
+      {pwOpen ? <BottomSheet label="تغيير الباسورد" onClose={() => setPwOpen(false)}>
+        <form id="change-password" onSubmit={changePw}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="key" /> تغيير الباسورد</h2><p className="muted" style={{ marginBottom: 12 }}>8 حروف على الأقل فيها حروف وأرقام. هيتسجل خروجك من باقي الأجهزة.</p>
+        {pwErr ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{pwErr}</span></div> : null}
         <div className="fld"><label htmlFor="p-c">الباسورد الحالي</label><input id="p-c" type="password" className="inp" value={f.cur} onChange={set("cur")} autoComplete="current-password" /></div>
         <div className="fld"><label htmlFor="p-pw">الباسورد الجديد</label><input id="p-pw" type="password" className="inp" value={f.pw} onChange={set("pw")} autoComplete="new-password" /></div>
         <div className="fld"><label htmlFor="p-pw2">تأكيد الباسورد الجديد</label><input id="p-pw2" type="password" className="inp" value={f.pw2} onChange={set("pw2")} autoComplete="new-password" /></div>
-        <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit" disabled={pwBusy || !f.cur || !f.pw || !f.pw2}>{pwBusy ? "جارٍ الحفظ..." : "حفظ الباسورد"}</button></div></form>
+        <div className="row" style={{ marginTop: 12 }}><button className="btn block" type="submit" disabled={pwBusy || !f.cur || !f.pw || !f.pw2}>{pwBusy ? "جارٍ الحفظ..." : "حفظ الباسورد"}</button></div></form>
+      </BottomSheet> : null}
     </div>
   );
 }
