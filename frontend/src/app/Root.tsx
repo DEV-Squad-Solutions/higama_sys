@@ -14,7 +14,7 @@ import Platform from "./pages/Platform";
 import PlatformDoctor from "./pages/PlatformDoctor";
 import Booking from "./pages/Booking";
 import { PayStub } from "./pages/Pay";
-import { Bookings, Done } from "./pages/Bookings";
+import { BookingDetail, Bookings, Done } from "./pages/Bookings";
 
 
 function Pages() {
@@ -43,6 +43,7 @@ function Pages() {
         <Route path="platform/doctor" element={<PlatformDoctor />} />
         <Route path="profile" element={<Profile />} />
         <Route path="bookings" element={<Bookings />} />
+        <Route path="bookings/:id" element={<BookingDetail />} />
         <Route path="*" element={<Navigate to="" replace />} />
       </Route>
     </Routes>

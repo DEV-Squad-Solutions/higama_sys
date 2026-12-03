@@ -49,6 +49,8 @@ Route::get('/payments/stub/{booking}', [\App\Http\Controllers\Api\PaymentControl
 Route::post('/bookings/guest', [BookingController::class, 'store'])->middleware('slide:10,60');
 Route::get('/guest/bookings', [BookingController::class, 'guestBookings'])->middleware('slide:60,60');
 Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCancel'])->middleware('slide:20,60');
+Route::get('/guest/bookings/{booking}', [BookingController::class, 'guestShow'])->whereNumber('booking')->middleware('slide:60,60');
+Route::put('/guest/bookings/{booking}', [BookingController::class, 'guestUpdate'])->whereNumber('booking')->middleware('slide:20,60');
 Route::post('/guest/bookings/{booking}/feedback', [BookingController::class, 'guestFeedback'])->middleware('slide:20,60');
 Route::get('/sessions',      [TherapySessionController::class, 'index']);
 Route::get('/slots',         [SlotController::class, 'index']);
@@ -85,6 +87,8 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
     Route::post('/specialist/me/photo', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'photo'])->middleware('slide:20,60');
     Route::put('/specialist/me', [\App\Http\Controllers\Api\SpecialistSelfController::class, 'update']);
     Route::get('/my-bookings',          [BookingController::class, 'myBookings']);
+    Route::get('/my-bookings/{booking}', [BookingController::class, 'mineShow'])->whereNumber('booking');
+    Route::put('/my-bookings/{booking}', [BookingController::class, 'mineUpdate'])->whereNumber('booking');
     Route::apiResource('/bookings',      BookingController::class);
     Route::post('/consultations', [ConsultationController::class, 'store']);
     Route::get('/consultations', [ConsultationController::class, 'index']);
