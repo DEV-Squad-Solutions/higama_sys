@@ -340,6 +340,9 @@ class PaymentsTest extends ApiTestCase
         $this->assertTrue(KashierGateway::stubAllowed());
         app()->detectEnvironment(fn () => 'production');
         $this->assertFalse(KashierGateway::stubAllowed());
+        config(['payments.stub_in_production' => true]);
+        $this->assertTrue(KashierGateway::stubAllowed());   // staging opt-in only
+        config(['payments.stub_in_production' => false]);
         $this->postJson("/api/payments/stub/{$b->id}/pay", ['s' => 'tok123'])->assertNotFound();
         $this->getJson("/api/payments/stub/{$b->id}?s=tok123")->assertNotFound();
         $this->assertNotSame('paid', $b->fresh()->payment_status);

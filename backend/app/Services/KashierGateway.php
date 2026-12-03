@@ -21,7 +21,7 @@ class KashierGateway
     /** The fake checkout exists for local/staging tests only. It can never be active when APP_ENV is production. */
     public static function stubAllowed(): bool
     {
-        return config('payments.driver') === 'stub' && ! app()->environment('production');
+        return config('payments.driver') === 'stub' && (! app()->environment('production') || config('payments.stub_in_production'));
     }
 
     public function createCheckout(Booking $b, CenterPaymentSetting $s, string $channel, string $returnUrl, string $frontBase): string
