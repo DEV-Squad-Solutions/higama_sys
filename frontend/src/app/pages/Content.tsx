@@ -69,7 +69,7 @@ export function Profile() {
   const { link } = useCenter();
   const nav = useNavigate();
   const [f, setF] = useState({ name: "", email: "", ecur: "", phone: "", bio: "", age: "", weight: "", pw: "", pw2: "", cur: "" });
-  const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [editing, setEditing] = useState(false);
   const [pwMsg, setPwMsg] = useState(""); const [pwErr, setPwErr] = useState(""); const [pwBusy, setPwBusy] = useState(false); const [pwOpen, setPwOpen] = useState(false);
   useEffect(() => { if (user) setF({ name: user.name, email: user.email || "", ecur: "", phone: user.phone || "", bio: user.bio || "", age: user.age ? String(user.age) : "", weight: user.weight ? String(user.weight) : "", pw: "", pw2: "", cur: "" }); }, [user]);
   if (!ready) return null;
@@ -88,7 +88,7 @@ export function Profile() {
       if (user.role === "customer") { body.age = f.age ? Number(f.age) : null; body.weight = f.weight ? Number(f.weight) : null; }
       const emailChanged = f.email.trim() !== "" && f.email.trim().toLowerCase() !== (user.email || "").toLowerCase();
       if (emailChanged) { body.email = f.email.trim(); body.current_password = f.ecur; }
-      setUser((await api.put("/me", body)).data.user); setF((x) => ({ ...x, ecur: "" })); setMsg(emailChanged ? "تم الحفظ. الإيميل الجديد محتاج تأكيد." : "تم الحفظ.");
+      setUser((await api.put("/me", body)).data.user); setF((x) => ({ ...x, ecur: "" })); setMsg(emailChanged ? "تم الحفظ. الإيميل الجديد محتاج تأكيد." : "تم الحفظ."); setEditing(false);
     } catch (x) { setErr(errorText(x)); }
   };
   const changePw = async (e: FormEvent) => {
@@ -113,14 +113,24 @@ export function Profile() {
         {src ? <button className="btn sm ghost" type="button" onClick={removePhoto}><I n="trash" />حذف الصورة</button> : null}</div>
 </div>
       {user.email && user.email_verified === false ? <div className="notice err ver" role="status" style={{ marginBottom: 12 }}><div className="ver-t"><I n="envelope" /><span>إيميلك لسه متأكدش</span></div><button type="button" className="btn sm sec block" onClick={async () => { setErr(""); try { await api.post("/auth/email/resend"); setMsg("بعتنا لك رابط التأكيد على إيميلك."); } catch (x) { setErr(errorText(x)); } }}>ابعت رابط التأكيد</button></div> : null}
-      <form className="card" onSubmit={save}>{msg ? <div className="notice ok"><I n="circle-check" /><span>{msg}</span></div> : null}{err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span></div> : null}
+      {!editing ? <section className="card prof-view" aria-label="بياناتي">
+        {msg ? <div className="notice ok"><I n="circle-check" /><span>{msg}</span></div> : null}{err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span></div> : null}
+        <dl className="prof-dl">
+          <div><dt>الاسم</dt><dd>{user.name}</dd></div>
+          <div><dt>الإيميل</dt><dd dir="ltr">{user.email || "—"}</dd></div>
+          <div><dt>الموبايل</dt><dd dir="ltr">{user.phone || "—"}</dd></div>
+          {user.role === "customer" ? <><div><dt>السن</dt><dd>{user.age || "—"}</dd></div><div><dt>الوزن</dt><dd>{user.weight || "—"}</dd></div></> : null}
+          <div><dt>نبذة عني</dt><dd>{user.bio || "—"}</dd></div>
+        </dl>
+        <div className="row" style={{ marginTop: 12 }}><button className="btn block" type="button" onClick={() => { setMsg(""); setErr(""); setEditing(true); }}><I n="user-pen" /> تعديل بياناتي</button></div>
+      </section> :       <form className="card" onSubmit={save}>{msg ? <div className="notice ok"><I n="circle-check" /><span>{msg}</span></div> : null}{err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span></div> : null}
         <div className="fld"><label htmlFor="p-n">الاسم</label><input id="p-n" className="inp" value={f.name} onChange={set("name")} /></div>
         <div className="fld"><label htmlFor="p-e">الإيميل</label><input id="p-e" type="email" className="inp" dir="ltr" autoComplete="email" value={f.email} onChange={set("email")} /></div>
         {f.email.trim() && f.email.trim().toLowerCase() !== (user.email || "").toLowerCase() ? <div className="fld"><label htmlFor="p-ec">الباسورد الحالي (لتأكيد تغيير الإيميل)</label><input id="p-ec" type="password" className="inp" autoComplete="current-password" value={f.ecur} onChange={set("ecur")} /></div> : null}
         <div className="fld"><label htmlFor="p-p">الموبايل</label><input id="p-p" className="inp" dir="ltr" value={f.phone} onChange={set("phone")} /></div>
         <div className="fld"><label htmlFor="p-b">نبذة عني</label><textarea id="p-b" className="inp" maxLength={600} value={f.bio} onChange={set("bio")} placeholder="اكتب نبذة قصيرة عن نفسك..." /></div>
         {user.role === "customer" ? <div className="row"><div className="fld" style={{ flex: 1 }}><label htmlFor="p-a">السن</label><input id="p-a" className="inp" inputMode="numeric" dir="ltr" value={f.age} onChange={set("age")} /></div><div className="fld" style={{ flex: 1 }}><label htmlFor="p-w">الوزن (كجم)</label><input id="p-w" className="inp" inputMode="numeric" dir="ltr" value={f.weight} onChange={set("weight")} /></div></div> : null}
-        <div className="row" style={{ marginTop: 12 }}><button className="btn block" type="submit">حفظ</button></div></form>
+        <div className="row" style={{ marginTop: 12 }}><button className="btn block" type="submit">حفظ</button><button className="btn block sec" type="button" onClick={() => { setErr(""); setF((x) => ({ ...x, name: user.name, email: user.email || "", ecur: "", phone: user.phone || "", bio: user.bio || "", age: user.age ? String(user.age) : "", weight: user.weight ? String(user.weight) : "" })); setEditing(false); }}>إلغاء</button></div></form>}
       {user.is_specialist ? <DoctorCard /> : null}
       <section className="card" style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="circle-half-stroke" /> المظهر</h2><p className="muted" style={{ marginBottom: 10 }}>يتحفظ على الجهاز ده بس.</p><ModePick /></section>
       <section className="card" style={{ marginTop: 16 }}><button type="button" className="btn sec block" onClick={() => setPwOpen(true)}><I n="key" /> تغيير الباسورد</button>{pwMsg ? <div className="notice ok" role="status" style={{ marginTop: 10 }}><I n="circle-check" /><span>{pwMsg}</span></div> : null}</section>
