@@ -90,4 +90,33 @@ class BookingListToolsTest extends ApiTestCase
         $this->assertNotNull(Booking::find($b2->id));  // cancelled, not deleted
         $this->assertEquals('cancelled', $b2->fresh()->status);
     }
+
+    public function test_scope_upcoming_shows_only_future_pending_or_confirmed_nearest_first(): void
+    {
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+
+        $today = now()->toDateString();
+        $earlierAt = now()->subHours(2); if ($earlierAt->toDateString() !== $today) $earlierAt = now()->startOfDay();   // keep on today near midnight
+        $soonAt = now()->addHours(3); if ($soonAt->toDateString() !== $today) $soonAt = now()->endOfDay()->subMinute();
+        $past = $this->booking($this->makeUser(), null, ['appointment_date' => now()->subDay()->toDateString(), 'status' => 'confirmed']);
+        $earlier = $this->booking($this->makeUser(), null, ['appointment_date' => $today, 'appointment_start' => $earlierAt->format('H:i:s'), 'status' => 'confirmed']);
+        $soon = $this->booking($this->makeUser(), null, ['appointment_date' => $today, 'appointment_start' => $soonAt->format('H:i:s'), 'status' => 'pending']);
+        $cancelled = $this->booking($this->makeUser(), null, ['appointment_date' => now()->addDay()->toDateString(), 'status' => 'cancelled']);
+        $done = $this->booking($this->makeUser(), null, ['appointment_date' => now()->addDay()->toDateString(), 'status' => 'completed']);
+        $nextWeek = $this->booking($this->makeUser(), null, ['appointment_date' => now()->addDays(6)->toDateString(), 'status' => 'confirmed']);
+        $tomorrow = $this->booking($this->makeUser(), null, ['appointment_date' => now()->addDay()->toDateString(), 'status' => 'confirmed']);
+
+        $r = $this->getJson('/api/bookings?scope=upcoming')->assertOk();
+        $ids = array_column($r->json('data'), 'id');
+        $this->assertContains($soon->id, $ids);
+        $this->assertContains($tomorrow->id, $ids);
+        $this->assertContains($nextWeek->id, $ids);
+        $this->assertNotContains($past->id, $ids);
+        $this->assertNotContains($earlier->id, $ids);
+        $this->assertNotContains($cancelled->id, $ids);
+        $this->assertNotContains($done->id, $ids);
+        $this->assertLessThan(array_search($nextWeek->id, $ids), array_search($soon->id, $ids));   // nearest first
+        $this->assertLessThan(array_search($nextWeek->id, $ids), array_search($tomorrow->id, $ids));
+    }
 }
