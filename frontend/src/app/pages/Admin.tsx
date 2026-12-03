@@ -258,17 +258,54 @@ function CenterForm() {
     <button className="btn" onClick={save}>حفظ</button></div>);
 }
 
+type WorkRow = { id: number; title: string; client: string | null; work_date: string | null; category: string; description: string | null; result: string | null; image_path: string | null; image_url: string | null; is_published: boolean };
+const WORK_CATS: [string, string][] = [["case", "حالة"], ["team", "فريق"], ["event", "فعالية"], ["corp", "شركات"], ["course", "دورة"]];
+
 function Works() {
   const ask = useConfirm();
-  const { d, err, load } = useLoad<{ id: number; title: string; client: string | null; image_url: string | null; is_published: boolean }[]>("/admin/works");
-  const [t, setT] = useState(""); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
-  const [open, setOpen] = useState(false);
-  const add = async () => { setE(""); try { await api.post("/admin/works", { title: t, image_path: file ? await upload(file) : null, is_published: true }); setT(""); setFile(null); setOpen(false); load(); } catch (x) { setE(errorText(x)); } };
+  const { d, err, load } = useLoad<WorkRow[]>("/admin/works");
+  const [open, setOpen] = useState(false); const [edit, setEdit] = useState<WorkRow | null>(null);
+  const [f, setF] = useState({ title: "", client: "", work_date: "", category: "case", description: "", result: "", is_published: true });
+  const [file, setFile] = useState<File | null>(null); const [e, setE] = useState(""); const [m, setM] = useState("");
+  const show = (w: WorkRow | null) => { setEdit(w); setF({ title: w?.title || "", client: w?.client || "", work_date: w?.work_date || "", category: w?.category || "case", description: w?.description || "", result: w?.result || "", is_published: w ? w.is_published : true }); setFile(null); setE(""); setOpen(true); };
+  const save = async () => {
+    setE("");
+    try {
+      const body: Record<string, unknown> = { title: f.title.trim(), client: f.client.trim() || null, description: f.description.trim() || null, result: f.result.trim() || null, is_published: f.is_published };
+      if (/^\d{4}-(0[1-9]|1[0-2])$/.test(f.work_date.trim())) body.work_date = f.work_date.trim(); else if (f.work_date.trim()) { setE("التاريخ لازم يكون بالشكل 2026-10 (سنة-شهر)."); return; }
+      if (WORK_CATS.some(([k]) => k === f.category)) body.category = f.category;
+      if (file) body.image_path = await upload(file);
+      if (edit) await api.put(`/admin/works/${edit.id}`, body); else await api.post("/admin/works", body);
+      setOpen(false); load();
+    } catch (x) { setE(errorText(x)); }
+  };
+  const flip = async (w: WorkRow) => { setM(""); try { await api.put(`/admin/works/${w.id}`, { is_published: !w.is_published }); load(); } catch (x) { setM(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  return (<div className="bk"><button className="btn" onClick={() => { setE(""); setOpen(true); }}><I n="plus" />إضافة عمل</button>
-    {open ? <BottomSheet label="إضافة عمل" onClose={() => setOpen(false)}><div className="bk"><Msg err={e} /><Fld id="w-t" label="عنوان العمل" v={t} set={setT} /><FilePick file={file} set={setFile} /><button className="btn" disabled={t.trim().length < 2} onClick={add}><I n="plus" />إضافة</button></div></BottomSheet> : null}
-    {d.map((w) => <article className="card" key={w.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>{own(w.image_url) ? <img className="simg" src={own(w.image_url)!} width={48} height={48} alt="" /> : null}<b style={{ flex: 1 }}>{w.title}</b>
-      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف العمل؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/works/${w.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
+  const shown = d.filter((w) => w.is_published).length;
+  const catName = (k: string) => WORK_CATS.find(([x]) => x === k)?.[1] || k;
+  return (<div className="bk"><div className="card" style={{ display: "flex", gap: 18, justifyContent: "space-around", textAlign: "center" }}>
+      <div><b style={{ fontSize: 22 }}>{num(d.length)}</b><div className="muted">كل الأعمال</div></div>
+      <div><b style={{ fontSize: 22 }}>{num(shown)}</b><div className="muted">ظاهرة للعملاء</div></div>
+      <div><b style={{ fontSize: 22 }}>{num(d.length - shown)}</b><div className="muted">مخفية</div></div></div>
+    <button className="btn" onClick={() => show(null)}><I n="plus" />إضافة عمل</button><Msg err={m} />
+    {open ? <BottomSheet label={edit ? "تعديل العمل" : "إضافة عمل"} onClose={() => setOpen(false)}><div className="bk"><Msg err={e} />
+      <Fld id="w-t" label="عنوان العمل" v={f.title} set={(v) => setF({ ...f, title: v })} maxLength={255} />
+      <Fld id="w-c" label="العميل (اختياري)" v={f.client} set={(v) => setF({ ...f, client: v })} maxLength={255} />
+      <div className="fld"><label htmlFor="w-k">النوع</label><select id="w-k" className="inp" value={f.category} onChange={(x) => setF({ ...f, category: x.target.value })}>{WORK_CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}{WORK_CATS.some(([k]) => k === f.category) ? null : <option value={f.category}>{f.category}</option>}</select></div>
+      <Fld id="w-d" label="الشهر (مثال: 2026-10)" v={f.work_date} set={(v) => setF({ ...f, work_date: v })} dir="ltr" maxLength={7} />
+      <div className="fld"><label htmlFor="w-x">الوصف</label><textarea id="w-x" className="inp" value={f.description} onChange={(x) => setF({ ...f, description: x.target.value })} /></div>
+      <Fld id="w-r" label="النتيجة (اختياري)" v={f.result} set={(v) => setF({ ...f, result: v })} maxLength={255} />
+      {edit?.image_url && !file ? <img className="simg" src={own(edit.image_url) || ""} style={{ width: 64, height: 64 }} alt="" /> : null}
+      <FilePick file={file} set={setFile} />
+      <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={f.is_published} onChange={(x) => setF({ ...f, is_published: x.target.checked })} />ظاهر للعملاء</label>
+      <button className="btn" disabled={f.title.trim().length < 2} onClick={save}>{edit ? "حفظ" : <><I n="plus" />إضافة</>}</button></div></BottomSheet> : null}
+    {d.length === 0 ? <p className="muted">لسه مفيش أعمال. أضف أول عمل.</p> : null}
+    {d.map((w) => <article className="card" key={w.id} style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", opacity: w.is_published ? 1 : 0.65 }}>
+      {own(w.image_url) ? <img className="simg" src={own(w.image_url)!} style={{ width: 56, height: 56 }} alt="" /> : <span className="simg" style={{ width: 56, height: 56, display: "grid", placeItems: "center" }}><I n="briefcase" /></span>}
+      <div style={{ flex: "1 1 160px", minWidth: 0 }}><b>{w.title}</b><div className="muted" style={{ fontSize: 14 }}>{[catName(w.category), w.client, w.work_date ? ar(w.work_date) : ""].filter(Boolean).join(" · ")}{w.is_published ? "" : " · مخفي"}</div></div>
+      <div style={{ display: "flex", gap: 4, marginInlineStart: "auto" }}><button className="btn sm ghost" aria-label={w.is_published ? "إخفاء" : "إظهار"} onClick={() => flip(w)}><I n={w.is_published ? "eye" : "eye-slash"} /></button>
+      <button className="btn sm ghost" aria-label="تعديل" onClick={() => show(w)}><I n="pen" /></button>
+      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف العمل؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/works/${w.id}`); load(); } }}><I n="trash" /></button></div></article>)}</div>);
 }
 
 type Testi = { id: number; name: string; role: string | null; text: string; rating: number; is_published: boolean };
