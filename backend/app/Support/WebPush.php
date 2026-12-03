@@ -93,7 +93,8 @@ class WebPush
         try {
             $subs = DB::table('push_subscriptions')
                 ->join('users', 'users.id', '=', 'push_subscriptions.user_id')
-                ->whereIn('users.role', ['admin'])
+                ->where('users.role', 'admin')
+                ->where('users.center_id', $centerId)            // the admin must still belong to this center today
                 ->where('push_subscriptions.center_id', $centerId)
                 ->select('push_subscriptions.*')->get();
             foreach ($subs as $s) {
