@@ -1755,3 +1755,12 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .prof-dl>div:last-child{border-bottom:0}
 .prof-dl dt{color:var(--text-muted);font-size:14px;flex:none}
 .prof-dl dd{margin:0;font-weight:700;text-align:end;overflow-wrap:anywhere;min-width:0}
+
+/* theme choice inside the account menu: تلقائي / نهاري / ليلي */
+.acct-theme{display:grid;gap:8px;padding:10px 8px 6px;border-top:1px solid var(--line);margin-top:6px}
+.acct-theme-l{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--text-muted);padding-inline:4px}
+.acct-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface-2);border-radius:12px;padding:4px}
+.acct-seg button{display:grid;justify-items:center;gap:2px;padding:8px 4px;border:0;border-radius:9px;background:none;color:inherit;font:inherit;font-size:13px;cursor:pointer;min-height:44px}
+.acct-seg button i{font-size:15px}
+.acct-seg button[aria-checked="true"]{background:var(--surface);color:var(--accent);font-weight:800;box-shadow:var(--shadow-sm)}
+.acct-menu{min-width:250px}
