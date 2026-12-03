@@ -4,11 +4,13 @@ import { api, errorText } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { I } from "../lib/ui";
 import { Msg } from "./Admin";
+import { useConfirm } from "../lib/confirm";
 
 const ROLE_AR: Record<string, string> = { super_admin: "سوبر أدمن", admin: "أدمن", staff: "فريق", specialist: "متخصص", customer: "عميل" };
 interface Th { id: string; name_ar: string; primary: string; bg: string }
 interface C { theme?: { preset?: string } | null; id: number; name: string; name_ar: string | null; slug: string; is_active: boolean; customers: number; admins: number; bookings: number; services: number }
 export default function Platform() {
+  const ask = useConfirm();
   const { user, ready } = useAuth();
   const [d, setD] = useState<C[] | null>(null); const [users, setUsers] = useState<{ id: number; name: string; role: string; center_name: string | null; email: string | null; phone: string | null }[]>([]);
   const [f, setF] = useState({ name: "", name_ar: "", slug: "", admin_name: "", admin_email: "", admin_phone: "", admin_password: "" }); const [e, setE] = useState(""); const [m, setM] = useState("");
@@ -22,8 +24,8 @@ export default function Platform() {
   const set = (k: keyof typeof f) => (x: { target: { value: string } }) => setF({ ...f, [k]: x.target.value });
   const add = async () => { setE(""); setM(""); try { await api.post("/platform/centers", { ...f, name_ar: f.name_ar || null, slug: f.slug || null, admin_email: f.admin_email || null, admin_phone: f.admin_phone || null }); setM("تم إنشاء المركز."); load(); } catch (x) { setE(errorText(x)); } };
   const del = async (c: C) => {
-    const typed = window.prompt(`ده هيحذف "${c.name_ar || c.name}" بكل حجوزاته وعملائه وخدماته نهائياً.\nاكتب رابط المركز (${c.slug}) للتأكيد:`);
-    if (typed === null) return;
+    if (!(await ask({ title: `حذف "${c.name_ar || c.name}" نهائياً؟`, body: "ده هيحذف المركز بكل حجوزاته وعملائه وخدماته، ومفيش ترجيع.", confirmText: "حذف نهائي", danger: true, typeText: c.slug }))) return;
+    const typed = c.slug;
     setE(""); setM("");
     try { await api.delete(`/platform/centers/${c.id}`, { data: { confirm: typed.trim() } }); setM("تم حذف المركز."); load(); } catch (x) { setE(errorText(x)); }
   };

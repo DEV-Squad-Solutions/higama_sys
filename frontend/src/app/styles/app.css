@@ -1723,3 +1723,9 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 @media(max-width:360px){
   .fcol:last-child{grid-column:1/-1}
 }
+
+/* ───── bookings bulk select + Arabic confirm sheet ───── */
+.bulk-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-color:var(--accent)}
+.bulk-check{display:grid;place-items:center;min-width:44px;min-height:44px;margin-inline-start:-8px;cursor:pointer}
+.bulk-check input{width:20px;height:20px;accent-color:var(--primary);cursor:pointer}
+.cfm .fld{margin-top:12px}

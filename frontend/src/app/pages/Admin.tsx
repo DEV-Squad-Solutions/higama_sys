@@ -7,6 +7,7 @@ import { I, money, clean, num, ar, BottomSheet, CAT } from "../lib/ui";
 import { AccountMenu, Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
 import { own } from "./Public";
+import { useConfirm } from "../lib/confirm";
 
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
@@ -77,6 +78,8 @@ function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => 
 const STATUS_CHIPS: [string, string][] = [["", "الكل"], ["pending", "قيد المراجعة"], ["confirmed", "مؤكد"], ["completed", "مكتمل"], ["cancelled", "ملغي"]];
 const PAY_CHIPS: [string, string][] = [["", "الكل"], ["paid", "مدفوع أونلاين"], ["center", "في المركز"], ["unpaid", "غير مدفوع"]];
 function Bookings() {
+  const ask = useConfirm();
+  const [bulk, setBulk] = useState<number[]>([]);
   const today0 = new Date().toLocaleDateString("en-CA");
   const [view, setView] = useState("upcoming"); const [date, setDate] = useState(today0); const [qLive, setQLive] = useState(""); const [q, setQ] = useState("");
   const [fOpen, setFOpen] = useState(false); const [dView, setDV] = useState("upcoming"); const [dDate, setDD] = useState(today0); const [dSt, setDS] = useState(""); const [dPay, setDP] = useState("");
@@ -88,11 +91,26 @@ function Bookings() {
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
   const del = async (b: BK) => {
     const paid = b.payment_status === "paid";
-    if (!window.confirm(paid
-      ? `الحجز ${b.booking_ref} مدفوع (${money(Number(b.payment_amount))}). الحذف هيخفيه من القايمة بس — سجل الدفع بيفضل موجود، والاسترداد بيتم حسب سياسة الاسترداد مش لوحده. متأكد من الحذف؟`
-      : `حذف الحجز ${b.booking_ref} من القايمة؟ (حذف مؤقت — بيتخزن في السجل وممكن يترجع)`)) return;
+    if (!(await ask({
+      title: `حذف الحجز ${b.booking_ref}؟`,
+      body: paid
+        ? `الحجز ده مدفوع (${money(Number(b.payment_amount))}). الحذف هيخفيه من القايمة بس، سجل الدفع بيفضل موجود، والاسترداد بيتم حسب سياسة الاسترداد مش لوحده.`
+        : "حذف مؤقت، بيتخزن في السجل وممكن يترجع.",
+      confirmText: "حذف", danger: true,
+    }))) return;
     try { await api.delete(`/bookings/${b.id}`); load(); } catch (x) { setE(errorText(x)); }
   };
+  const delMany = async () => {
+    if (!bulk.length) return;
+    const anyPaid = rows.some((b) => bulk.includes(b.id) && b.payment_status === "paid");
+    if (!(await ask({
+      title: `حذف ${ar(bulk.length)} حجز؟`,
+      body: anyPaid ? "فيه حجوزات مدفوعة ضمن المحدد. الحذف بيخفيها من القايمة بس، وسجل الدفع بيفضل موجود." : "حذف مؤقت، بيتخزن في السجل وممكن يترجع.",
+      confirmText: "حذف المحدد", danger: true,
+    }))) return;
+    try { for (const id of bulk) await api.delete(`/bookings/${id}`); setBulk([]); load(); } catch (x) { setE(errorText(x)); load(); }
+  };
+  const toggleBulk = (id: number) => setBulk((v) => v.includes(id) ? v.filter((x) => x !== id) : [...v, id]);
   const filtered = !!(q.trim() || st || pay || view !== "upcoming");
   const nActive = (st ? 1 : 0) + (pay ? 1 : 0) + (view !== "upcoming" ? 1 : 0);
   const dayLabel = view === "upcoming" ? "القادمة" : view === "all" ? "كل الأيام" : date === today0 ? "النهارده" : new Date(date + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
@@ -140,8 +158,11 @@ function Bookings() {
         <div className="flt-foot2"><button type="button" className="btn ghost" onClick={() => { setView("upcoming"); setDate(today0); setSt(""); setPay(""); setFOpen(false); }}>مسح</button><button type="button" className="btn" onClick={() => { setView(dView); setDate(dDate); setSt(dSt); setPay(dPay); setFOpen(false); }}>تطبيق</button></div>
       </div>
     </BottomSheet> : null}
+    {bulk.length ? <div className="card bulk-bar"><span><b>{ar(bulk.length)}</b> متحدد</span><span className="row" style={{ gap: 8 }}>
+      <button type="button" className="btn sm danger" onClick={delMany}><I n="trash" />حذف المحدد</button>
+      <button type="button" className="btn sm ghost" onClick={() => setBulk([])}>إلغاء التحديد</button></span></div> : null}
     {!rows.length ? <div className="state"><span className="ic"><I n="calendar" /></span><h3>{filtered ? "مفيش نتايج للفلاتر دي" : "مفيش حجوزات لسه"}</h3></div> : rows.map((b) => (
-    <article className="card bk tappable" key={b.id} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a")) return; setSel(b.id); }}><div className="h"><button type="button" className="bk-open" onClick={() => setSel(b.id)} aria-label={`تفاصيل حجز ${b.user?.name || b.guest_name}`}><h3>{b.user?.name || b.guest_name} <I n="chevron-left" /></h3></button>{b.payment_status === "paid" ? <span className="tag ok" title="مدفوع أونلاين"><I n="circle-check" /> {b.is_deposit ? "عربون مدفوع" : "مدفوع"}</span> : null}<span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
+    <article className="card bk tappable" key={b.id} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a,input,label")) return; setSel(b.id); }}><div className="h"><label className="bulk-check" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={bulk.includes(b.id)} onChange={() => toggleBulk(b.id)} aria-label={`تحديد حجز ${b.user?.name || b.guest_name}`} /></label><button type="button" className="bk-open" onClick={() => setSel(b.id)} aria-label={`تفاصيل حجز ${b.user?.name || b.guest_name}`}><h3>{b.user?.name || b.guest_name} <I n="chevron-left" /></h3></button>{b.payment_status === "paid" ? <span className="tag ok" title="مدفوع أونلاين"><I n="circle-check" /> {b.is_deposit ? "عربون مدفوع" : "مدفوع"}</span> : null}<span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDate(b.appointment_date.slice(0, 10))} · <bdi>{fmtTime(b.appointment_start.slice(0, 5))}</bdi></span><span><bdi>{ar(b.user?.phone || b.guest_phone)}</bdi></span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr"><bdi>{b.booking_ref}</bdi></span></div>
       {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {money(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
       {b.refund_status === "due" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>استرداد مستحق للعميل: {money(Number(b.refund_amount))} <button className="btn sm" onClick={async () => { try { await api.post(`/admin/bookings/${b.id}/refund-done`); load(); } catch (x) { setE(errorText(x)); } }}>تم الاسترداد</button></span></div> : b.refund_status === "refunded" ? <p className="muted" style={{ fontSize: 14 }}>تم استرداد {money(Number(b.refund_amount))}</p> : null}
@@ -151,6 +172,7 @@ function Bookings() {
 }
 
 function Services() {
+  const ask = useConfirm();
   const { d, err, load } = useLoad<Service[]>("/all-sessions");
   const empty = { id: 0, name: "", name_ar: "", price: "", deposit_amount: "", duration_minutes: "60", category: "", description: "" };
   const [f, setF] = useState<typeof empty | null>(null); const [m, setM] = useState(""); const [e, setE] = useState(""); const [file, setFile] = useState<File | null>(null);
@@ -161,7 +183,7 @@ function Services() {
       await (f!.id ? api.put(`/sessions/${f!.id}`, body) : api.post("/sessions", body)); setM("تم الحفظ."); setF(null); setFile(null); load();
     } catch (x) { setE(errorText(x)); }
   };
-  const del = async (s: Service) => { if (!window.confirm(`حذف "${clean(s.name_ar)}"؟`)) return; try { await api.delete(`/sessions/${s.id}`); load(); } catch (x) { setE(errorText(x)); } };
+  const del = async (s: Service) => { if (!(await ask({ title: `حذف "${clean(s.name_ar)}"؟`, body: "الخدمة هتتشال من صفحة الحجز. الحجوزات القديمة بتفضل في السجل.", confirmText: "حذف", danger: true }))) return; try { await api.delete(`/sessions/${s.id}`); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   if (f) return (<div className="card"><Msg err={e} /><Fld id="s-n" label="اسم الخدمة" v={f.name_ar} set={(v) => setF({ ...f, name_ar: v })} /><Fld id="s-p" label="السعر (ج.م)" v={String(f.price)} set={(v) => setF({ ...f, price: v })} inputMode="numeric" dir="ltr" /><Fld id="s-dep" label="عربون الحجز لهذه الخدمة (ج.م، لو العربون لكل خدمة)" v={String(f.deposit_amount ?? "")} set={(v) => setF({ ...f, deposit_amount: v.replace(/[^\d]/g, "") })} inputMode="numeric" dir="ltr" />
     <Fld id="s-d" label="المدة بالدقايق" v={String(f.duration_minutes)} set={(v) => setF({ ...f, duration_minutes: v })} inputMode="numeric" dir="ltr" /><div className="fld"><label htmlFor="s-c">التصنيف</label><select id="s-c" className="inp" value={f.category || ""} onChange={(x) => setF({ ...f, category: x.target.value })}><option value="">بدون تصنيف</option>{Object.entries(CAT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
@@ -220,23 +242,25 @@ function CenterForm() {
 }
 
 function Works() {
+  const ask = useConfirm();
   const { d, err, load } = useLoad<{ id: number; title: string; client: string | null; image_url: string | null; is_published: boolean }[]>("/admin/works");
   const [t, setT] = useState(""); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
   const add = async () => { setE(""); try { await api.post("/admin/works", { title: t, image_path: file ? await upload(file) : null, is_published: true }); setT(""); setFile(null); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   return (<div className="bk"><div className="card"><Msg err={e} /><Fld id="w-t" label="عنوان العمل" v={t} set={setT} /><div className="fld"><input type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} aria-label="صورة" /></div><button className="btn" disabled={t.trim().length < 2} onClick={add}><I n="plus" />إضافة</button></div>
     {d.map((w) => <article className="card" key={w.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>{own(w.image_url) ? <img className="simg" src={own(w.image_url)!} width={48} height={48} alt="" /> : null}<b style={{ flex: 1 }}>{w.title}</b>
-      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف العمل؟")) { await api.delete(`/admin/works/${w.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
+      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف العمل؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/works/${w.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
 
 function Gallery() {
+  const ask = useConfirm();
   const { d, err, load } = useLoad<{ id: number; type: string; caption: string | null; image_url: string | null; poster_url: string | null }[]>("/admin/gallery");
   const [cap, setCap] = useState(""); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
   const add = async () => { setE(""); try { await api.post("/admin/gallery", { type: "one", image_path: await upload(file!), caption: cap || null, is_published: true }); setCap(""); setFile(null); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   return (<div className="bk"><div className="card"><Msg err={e} /><Fld id="g-c" label="وصف الصورة" v={cap} set={setCap} /><div className="fld"><input type="file" accept="image/*" onChange={(x) => setFile(x.target.files?.[0] || null)} aria-label="صورة" /></div><button className="btn" disabled={!file} onClick={add}><I n="plus" />إضافة صورة</button></div>
     {d.map((g) => <article className="card" key={g.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>{own(g.image_url || g.poster_url) ? <img className="simg" src={own(g.image_url || g.poster_url)!} width={48} height={48} alt="" /> : null}<b style={{ flex: 1 }}>{g.caption || "بدون وصف"}</b>
-      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (window.confirm("حذف الصورة؟")) { await api.delete(`/admin/gallery/${g.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
+      <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف الصورة؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/gallery/${g.id}`); load(); } }}><I n="trash" /></button></article>)}</div>);
 }
 
 interface Spec { id: number; name: string; title: string | null; bio: string | null; photo_url: string | null; is_active: boolean; hours: Record<string, { start: string; end: string }> | null; has_login?: boolean }
@@ -260,6 +284,7 @@ function Account({ sp, done }: { sp: Spec; done: () => void }) {
     {user?.role === "admin" && !sp.has_login ? <button className="btn sec block" onClick={async () => { try { await api.post(`/admin/specialists/${sp.id}/account`, { self: true }); done(); } catch (x) { setE(errorText(x)); } }}>أنا المتخصص (أدمن المركز)</button> : null}<button className="btn block" disabled={id.trim().length < 5 || pw.length < 8} onClick={save}>{sp.has_login ? "تحديث الحساب" : "إنشاء الحساب"}</button></div>);
 }
 function Specialists() {
+  const ask = useConfirm();
   const { d, err, load } = useLoad<Spec[]>("/admin/specialists");
   const [open, setOpen] = useState<number | null>(null); const [acc, setAcc] = useState<number | null>(null); const [f, setF] = useState({ name: "", title: "", bio: "" }); const [file, setFile] = useState<File | null>(null); const [e, setE] = useState("");
   const add = async () => { setE(""); try { await api.post("/admin/specialists", { name: f.name.trim(), title: f.title.trim() || null, bio: f.bio.trim() || null, photo_path: file ? await upload(file) : null }); setF({ name: "", title: "", bio: "" }); setFile(null); load(); } catch (x) { setE(errorText(x)); } };
@@ -274,7 +299,7 @@ function Specialists() {
       <div className="spc-head">
         {own(s.photo_url) ? <img className="simg" src={own(s.photo_url)!} width={48} height={48} alt="" /> : <span className="avatar">{s.name.slice(0, 1)}</span>}
         <span className="spc-name"><b>{s.name}</b>{s.title ? <><br /><small className="muted">{s.title}</small></> : null}{!s.is_active ? <><br /><small className="muted">موقوف</small></> : null}{!s.hours ? <><br /><small style={{ color: "var(--danger,#b3261e)" }}>مفيش مواعيد: مش بيظهر للعملاء</small></> : null}</span>
-        <button className="btn sm ghost ic" aria-label="حذف المتخصص" onClick={async () => { if (window.confirm("حذف المتخصص؟")) { try { await api.delete(`/admin/specialists/${s.id}`); load(); } catch (x) { setE(errorText(x)); } } }}><I n="trash" /></button>
+        <button className="btn sm ghost ic" aria-label="حذف المتخصص" onClick={async () => { if (await ask({ title: `حذف ${s.name}؟`, body: "مش هيقدر يستقبل حجوزات جديدة. حجوزاته القديمة بتفضل في السجل.", confirmText: "حذف", danger: true })) { try { await api.delete(`/admin/specialists/${s.id}`); load(); } catch (x) { setE(errorText(x)); } } }}><I n="trash" /></button>
       </div>
       <div className="act-row">
         <button className="btn sm sec" onClick={async () => { try { await api.put(`/admin/specialists/${s.id}`, { is_active: !s.is_active }); load(); } catch (x) { setE(errorText(x)); } }}>{s.is_active ? "إيقاف" : "تفعيل"}</button>

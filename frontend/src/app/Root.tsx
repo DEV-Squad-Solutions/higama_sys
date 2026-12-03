@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-
 import { AuthProvider } from "./lib/auth";
 import { CenterProvider, useCenter } from "./lib/center";
 import ErrorLayer from "./lib/ErrorLayer";
+import { ConfirmProvider } from "./lib/confirm";
 import Shell from "./layout/Shell";
 import { I } from "./lib/ui";
 import { Home, Services, ServiceDetail } from "./pages/Public";
@@ -55,11 +56,13 @@ export default function Root() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <ConfirmProvider>
         <ErrorLayer />
         <Routes>
           <Route path="/c/:slug/*" element={<Slugged />} />
           <Route path="/*" element={<CenterProvider slug={null}><Pages /></CenterProvider>} />
         </Routes>
+        </ConfirmProvider>
       </AuthProvider>
     </BrowserRouter>
   );
