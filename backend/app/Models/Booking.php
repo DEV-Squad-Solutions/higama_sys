@@ -72,11 +72,8 @@ class Booking extends Model
         // Every new booking (guest, client or desk) pings the center's admin phones. Failures never block a booking.
         static::created(function ($b) {
             try {
-                $name = $b->user?->name ?: ($b->guest_name ?: 'عميل');
-                $svc = $b->therapySession?->name_ar ?: ($b->therapySession?->name ?: 'جلسة');
-                $day = $b->appointment_date ? $b->appointment_date->format('Y-m-d') : '';
-                $time = substr((string) ($b->appointment_start ?? $b->appointment_time), 0, 5);
-                \App\Support\WebPush::notifyAdmins($b->center_id, ['title' => 'حجز جديد', 'body' => "$name - $svc - $day $time", 'url' => '/c/' . (\App\Models\Center::withoutGlobalScopes()->whereKey($b->center_id)->value('slug') ?: '') . '/admin/bookings']);
+                // Generic on purpose: a lock screen must not show client names, services or times.
+                \App\Support\WebPush::notifyAdmins($b->center_id, ['title' => 'حجز جديد', 'body' => 'افتح لوحة الإدارة لمشاهدة التفاصيل.', 'url' => '/c/' . (\App\Models\Center::withoutGlobalScopes()->whereKey($b->center_id)->value('slug') ?: '') . '/admin/bookings']);
             } catch (\Throwable $e) { report($e); }
         });
 
