@@ -84,9 +84,21 @@ class CenterController extends Controller
             'content.instructions.sections.*.groups.*.items.*.notes.*' => ['string', 'max:500'],
             'content.instructions.notice' => ['nullable', 'string', 'max:500'],
             'content.instructions.footer' => ['nullable', 'string', 'max:600'],
+            'content.home' => ['nullable', 'array', 'max:16'],
+            'content.home.hidden' => ['nullable', 'array', 'max:12'],
+            'content.home.hidden.*' => ['string', 'in:services,why,how,team,gallery,reviews,about,faq,cta'],
+            'content.home.*.title' => ['nullable', 'string', 'max:160'],
+            'content.home.*.sub' => ['nullable', 'string', 'max:300'],
+            'content.home.*.items' => ['nullable', 'array', 'max:12'],
+            'content.home.*.items.*.t' => ['nullable', 'string', 'max:160'],
+            'content.home.*.items.*.d' => ['nullable', 'string', 'max:600'],
+            'content.home.*.items.*.q' => ['nullable', 'string', 'max:300'],
+            'content.home.*.items.*.a' => ['nullable', 'string', 'max:900'],
+            'content.home.*.items.*.i' => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
             'content.hero_image' => ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) $c->id . '/[A-Za-z0-9._-]+$#'],
         ]));
         unset($data['content']['hero_image_url']);   // computed, never stored
+        if (isset($data['content'])) $data['content'] = array_merge($c->content ?? [], $data['content']);   // keys not sent (e.g. a demo hero image path) stay as they are
         unset($data['theme']);                        // the look is chosen by the super admin only (platformUpdate)
         $c->update($data);
         return response()->json($c->fresh()->toPublic());

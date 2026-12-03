@@ -124,6 +124,18 @@ class ContentAndGuestTest extends ApiTestCase
         $this->postJson('/api/admin/testimonials', ['name' => 'x', 'text' => 'abc', 'rating' => 5])->assertForbidden();
     }
 
+    public function test_home_section_texts_are_editable_and_validated(): void
+    {
+        Sanctum::actingAs($this->adminOf(Center::default()));
+        $home = ['reviews' => ['title' => 'قالوا عننا', 'sub' => null], 'faq' => ['items' => [['q' => 'سؤال جديد؟', 'a' => 'إجابة']]], 'hidden' => ['cta']];
+        $this->putJson('/api/admin/center', ['content' => ['home' => $home]])->assertOk()->assertJsonPath('content.home.reviews.title', 'قالوا عننا')->assertJsonPath('content.home.hidden.0', 'cta');
+        $this->getJson('/api/center')->assertJsonPath('content.home.faq.items.0.q', 'سؤال جديد؟');
+        $this->putJson('/api/admin/center', ['content' => ['home' => ['hidden' => ['nope']]]])->assertStatus(422);
+        $this->putJson('/api/admin/center', ['content' => ['home' => ['why' => ['items' => [['i' => 'x y']]]]]])->assertStatus(422);
+        Sanctum::actingAs($this->makeUser());
+        $this->putJson('/api/admin/center', ['content' => ['home' => $home]])->assertForbidden();
+    }
+
     public function test_gallery_publishes_directly_and_uploads_stay_in_the_center_folder(): void
     {
         Storage::fake('public');
