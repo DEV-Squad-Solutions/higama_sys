@@ -7,7 +7,7 @@ import { I, money, clean, num, ar, BottomSheet, CAT, FilePick } from "../lib/ui"
 import { AccountMenu, Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
 import { own, HOME_WHY, HOME_STEPS, HOME_FAQ } from "./Public";
-import { useConfirm } from "../lib/confirm";
+import { useConfirm, useConfirmSave } from "../lib/confirm";
 import { PushToggle } from "../lib/push";
 
 const TABS: [string, string, string, string | null][] = [
@@ -190,11 +190,12 @@ function Bookings() {
 }
 
 function Services() {
+  const confirmSave = useConfirmSave();
   const ask = useConfirm();
   const { d, err, load } = useLoad<Service[]>("/all-sessions");
   const empty = { id: 0, name: "", name_ar: "", price: "", deposit_amount: "", duration_minutes: "60", category: "", description: "" };
   const [f, setF] = useState<typeof empty | null>(null); const [m, setM] = useState(""); const [e, setE] = useState(""); const [file, setFile] = useState<File | null>(null);
-  const save = async () => {
+  const save = async () => { if (!(await confirmSave())) return;
     setE(""); try {
       const image_path = file ? await upload(file) : undefined;
       const body = { name: f!.name_ar, name_ar: f!.name_ar, price: Number(f!.price), deposit_amount: Number(f!.deposit_amount) || null, duration_minutes: Number(f!.duration_minutes), category: f!.category || null, description: f!.description || null, ...(image_path ? { image_path } : {}) };
@@ -216,13 +217,14 @@ function Services() {
 }
 
 function Schedule() {
+  const confirmSave = useConfirmSave();
   const { d, err } = useLoad<{ day_of_week: number; start_time: string; end_time: string; slot_duration: number; is_active: boolean; audience?: "all" | "men" | "women" }[]>("/admin/work-schedule");
   type Row = NonNullable<typeof d>[number];
   const N = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const [full, setFull] = useState<Row[]>([]); const [m, setM] = useState(""); const [e, setE] = useState("");
   useEffect(() => { if (d) setFull(N.map((_, i) => d.find((r) => r.day_of_week === i) || { day_of_week: i, start_time: "12:00:00", end_time: "22:00:00", slot_duration: 60, is_active: false, audience: "all" })); }, [d]);
   const up = (i: number, p: Partial<Row>) => setFull((cur) => cur.map((r, j) => (j === i ? { ...r, ...p } : r)));
-  const save = async () => { setE(""); setM(""); try { await api.put("/admin/work-schedule", { schedules: full.map((r) => ({ ...r, audience: r.audience || "all", start_time: r.start_time.slice(0, 5), end_time: r.end_time.slice(0, 5) })) }); setM("تم حفظ المواعيد."); } catch (x) { setE(errorText(x)); } };
+  const save = async () => { if (!(await confirmSave())) return; setE(""); setM(""); try { await api.put("/admin/work-schedule", { schedules: full.map((r) => ({ ...r, audience: r.audience || "all", start_time: r.start_time.slice(0, 5), end_time: r.end_time.slice(0, 5) })) }); setM("تم حفظ المواعيد."); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   return (<div className="bk"><Msg ok={m} err={e} />{full.map((r, i) => <div className="card" key={i} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
     <b>{N[i]}</b><button className="sw" style={{ width: "auto" }} role="switch" aria-checked={r.is_active} onClick={() => up(i, { is_active: !r.is_active })}><span>{r.is_active ? "شغال" : "إجازة"}</span><span className="knob" /></button>
@@ -235,10 +237,11 @@ function Schedule() {
 
 const SOC_TYPES: [string, string][] = [["facebook", "فيسبوك"], ["instagram", "إنستجرام"], ["tiktok", "تيك توك"], ["youtube", "يوتيوب"], ["x", "X (تويتر)"], ["other", "رابط آخر"]];
 function CenterEdit({ onDone }: { onDone: () => void }) {
+  const confirmSave = useConfirmSave();
   const { d, err } = useLoad<Center>("/admin/center");
   const [f, setF] = useState<Record<string, string>>({}); const [m, setM] = useState(""); const [e, setE] = useState(""); const [socials, setSocials] = useState<{ type: string; url: string; label: string }[]>([]); const [hero, setHero] = useState<string | null>(null); const [heroUrl, setHeroUrl] = useState<string | null>(null);
   useEffect(() => { if (d) { setSocials((d.socials || []).map((x) => ({ type: x.type, url: x.url, label: x.label || "" }))); setHero((d.content?.hero_image as string) || null); setHeroUrl((d.content?.hero_image_url as string) || null); setF({ name: d.name || "", name_ar: d.name_ar || "", tagline: d.tagline || "", description: d.description || "", phone: d.phone || "", whatsapp: d.whatsapp || "", email: d.email || "", address: d.address || "", city: d.city || "", map_url: d.map_url || "" }); } }, [d]);
-  const save = async () => { setE(""); setM(""); try { const b: Record<string, unknown> = {}; Object.entries(f).forEach(([k, v]) => { b[k] = v === "" && k !== "name" ? null : v; }); b.content = { ...(d?.content || {}), hero_image: hero }; b.socials = socials.filter((x) => x.url.trim()).map((x) => ({ type: x.type, url: /^https?:\/\//i.test(x.url.trim()) ? x.url.trim() : `https://${x.url.trim()}`, ...(x.type === "other" && x.label.trim() ? { label: x.label.trim() } : {}) })); await api.put("/admin/center", b); onDone(); } catch (x) { setE(errorText(x)); } };
+  const save = async () => { if (!(await confirmSave())) return; setE(""); setM(""); try { const b: Record<string, unknown> = {}; Object.entries(f).forEach(([k, v]) => { b[k] = v === "" && k !== "name" ? null : v; }); b.content = { ...(d?.content || {}), hero_image: hero }; b.socials = socials.filter((x) => x.url.trim()).map((x) => ({ type: x.type, url: /^https?:\/\//i.test(x.url.trim()) ? x.url.trim() : `https://${x.url.trim()}`, ...(x.type === "other" && x.label.trim() ? { label: x.label.trim() } : {}) })); await api.put("/admin/center", b); onDone(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
   const t = (k: string, label: string, x: object = {}) => <Fld key={k} id={`c-${k}`} label={label} v={f[k] || ""} set={(v) => setF({ ...f, [k]: v })} {...x} />;
   return (<div className="card"><Msg ok={m} err={e} />{t("name", "اسم المركز (EN)", { dir: "ltr" })}{t("name_ar", "اسم المركز (عربي)")}{t("tagline", "شعار قصير")}
@@ -278,13 +281,14 @@ function CenterForm() {
 }
 
 function Works() {
+  const confirmSave = useConfirmSave();
   const ask = useConfirm();
   const { d, err, load } = useLoad<WorkRow[]>("/admin/works");
   const [open, setOpen] = useState(false); const [edit, setEdit] = useState<WorkRow | null>(null);
   const [f, setF] = useState({ title: "", client: "", work_date: "", category: "case", description: "", result: "", is_published: true });
   const [file, setFile] = useState<File | null>(null); const [e, setE] = useState(""); const [m, setM] = useState("");
   const show = (w: WorkRow | null) => { setEdit(w); setF({ title: w?.title || "", client: w?.client || "", work_date: w?.work_date || "", category: w?.category || "case", description: w?.description || "", result: w?.result || "", is_published: w ? w.is_published : true }); setFile(null); setE(""); setOpen(true); };
-  const save = async () => {
+  const save = async () => { if (!(await confirmSave())) return;
     setE("");
     try {
       const body: Record<string, unknown> = { title: f.title.trim(), description: f.description.trim() || null, is_published: f.is_published };
@@ -321,6 +325,7 @@ function Works() {
 type Testi = { id: number; name: string; role: string | null; text: string; rating: number; is_published: boolean };
 
 function Testimonials() {
+  const confirmSave = useConfirmSave();
   const ask = useConfirm();
   const { d, err, load } = useLoad<Testi[]>("/admin/testimonials");
   const [open, setOpen] = useState(false);
@@ -328,7 +333,7 @@ function Testimonials() {
   const [name, setName] = useState(""); const [role, setRole] = useState(""); const [text, setText] = useState(""); const [rating, setRating] = useState(5); const [pub, setPub] = useState(true);
   const [e, setE] = useState("");
   const show = (t: Testi | null) => { setEdit(t); setName(t?.name || ""); setRole(t?.role || ""); setText(t?.text || ""); setRating(t?.rating || 5); setPub(t ? t.is_published : true); setE(""); setOpen(true); };
-  const save = async () => {
+  const save = async () => { if (!(await confirmSave())) return;
     setE("");
     const body = { name: name.trim(), role: role.trim() || null, text: text.trim(), rating, is_published: pub };
     try { if (edit) await api.put(`/admin/testimonials/${edit.id}`, body); else await api.post("/admin/testimonials", body); setOpen(false); load(); } catch (x) { setE(errorText(x)); }
@@ -378,6 +383,7 @@ const ITEM_DEFAULTS = { why: HOME_WHY as SecItem[], how: HOME_STEPS as SecItem[]
 
 /** Edits one home-page section (title, subtitle, items, hide). `bar` = compact strip shown on top of a section's own page. */
 function HomeSection({ k, bar = false }: { k: string; bar?: boolean }) {
+  const confirmSave = useConfirmSave();
   const { d, err, load } = useLoad<Center>("/admin/center");
   const [cur, setCur] = useState<(typeof HOME_SECS)[number] | null>(null);
   const [busyK, setBusyK] = useState<string | null>(null); const [title, setTitle] = useState(""); const [sub, setSub] = useState(""); const [items, setItems] = useState<SecItem[]>([]); const [e, setE] = useState(""); const [m, setM] = useState("");
@@ -391,7 +397,7 @@ function HomeSection({ k, bar = false }: { k: string; bar?: boolean }) {
     setItems(s.items ? (sd.items && sd.items.length ? sd.items : ITEM_DEFAULTS[s.items]).map((x) => ({ ...x })) : []);
     void df;
   };
-  const save = async () => {
+  const save = async () => { if (!(await confirmSave())) return;
     if (!cur) return; setE("");
     const clean = cur.k === "stats" ? items : (items || []).filter((x) => Object.values(x).some((v) => (v || "").trim()));
     const next = { ...home, [cur.k]: { title: title.trim() || null, sub: sub.trim() || null, ...(cur.items ? { items: clean } : {}) } };
@@ -431,8 +437,9 @@ function Gallery() {
 interface Spec { id: number; name: string; title: string | null; bio: string | null; photo_url: string | null; is_active: boolean; hours: Record<string, { start: string; end: string }> | null; has_login?: boolean }
 const DAYN = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 function Hours({ sp, done }: { sp: Spec; done: () => void }) {
+  const confirmSave = useConfirmSave();
   const [h, setH] = useState<Record<string, { start: string; end: string }>>(sp.hours || {}); const [e, setE] = useState("");
-  const save = async () => { setE(""); try { await api.put(`/admin/specialists/${sp.id}`, { hours: h }); done(); } catch (x) { setE(errorText(x)); } };
+  const save = async () => { if (!(await confirmSave())) return; setE(""); try { await api.put(`/admin/specialists/${sp.id}`, { hours: h }); done(); } catch (x) { setE(errorText(x)); } };
   return (<div style={{ width: "100%" }}><Msg err={e} />
     <p className="muted" style={{ fontSize: 14, margin: "4px 0" }}>العميل مش بيقدر يحجز مع المتخصص غير في الأيام والساعات اللي تحددها هنا (جوه مواعيد المركز).</p>
     {DAYN.map((n, i) => { const v = h[String(i)]; return (<div key={i} style={{ display: "flex", gap: 8, alignItems: "center", margin: "6px 0" }}>
@@ -441,9 +448,10 @@ function Hours({ sp, done }: { sp: Spec; done: () => void }) {
     <button className="btn sm" onClick={save}>حفظ المواعيد</button></div>);
 }
 function Account({ sp, done }: { sp: Spec; done: () => void }) {
+  const confirmSave = useConfirmSave();
   const { user } = useAuth();
   const [id, setId] = useState(""); const [pw, setPw] = useState(""); const [e, setE] = useState("");
-  const save = async () => { setE(""); try { await api.post(`/admin/specialists/${sp.id}/account`, { ...(id.includes("@") ? { email: id.trim() } : { phone: id.trim() }), password: pw }); done(); } catch (x) { setE(errorText(x)); } };
+  const save = async () => { if (!(await confirmSave())) return; setE(""); try { await api.post(`/admin/specialists/${sp.id}/account`, { ...(id.includes("@") ? { email: id.trim() } : { phone: id.trim() }), password: pw }); done(); } catch (x) { setE(errorText(x)); } };
   return (<div style={{ width: "100%" }}><Msg err={e} /><p className="muted" style={{ fontSize: 14, margin: "4px 0" }}>{sp.has_login ? "له حساب دخول. اكتب بيانات جديدة لتغيير الدخول أو كلمة السر." : "حساب دخول للدكتور: يشوف الحجوزات ويضيف ويلغي زي الأدمن (من غير باقي الإعدادات)."}</p>
     <Fld id={`ac-i-${sp.id}`} label="الموبايل أو الإيميل" v={id} set={setId} maxLength={120} /><Fld id={`ac-p-${sp.id}`} label="كلمة السر (٨ حروف على الأقل، حرف كبير وصغير ورقم)" v={pw} set={setPw} maxLength={128} />
     {user?.role === "admin" && !sp.has_login ? <button className="btn sec block" onClick={async () => { try { await api.post(`/admin/specialists/${sp.id}/account`, { self: true }); done(); } catch (x) { setE(errorText(x)); } }}>أنا المتخصص (أدمن المركز)</button> : null}<button className="btn block" disabled={id.trim().length < 5 || pw.length < 8} onClick={save}>{sp.has_login ? "تحديث الحساب" : "إنشاء الحساب"}</button></div>);
@@ -478,6 +486,7 @@ function Specialists() {
 
 interface PaySet { pay_at_center: boolean; card_enabled: boolean; wallet_enabled: boolean; instapay_enabled: boolean; mode: string; payout_note: string | null; refund_fee_percent: number; merchant_id_saved: boolean; api_key_saved: boolean; secret_key_saved: boolean; online_ready: boolean; deposit_mode: string; keys_verified: boolean; deposit_enabled: boolean; deposit_amount: number | null; deposit_active: boolean }
 function Payments() {
+  const confirmSave = useConfirmSave();
   const { d, err, load } = useLoad<PaySet>("/admin/payments");
   const [f, setF] = useState<PaySet | null>(null); const [k, setK] = useState({ merchant_id: "", api_key: "", secret_key: "" });
   const [ok, setOk] = useState(""); const [e2, setE2] = useState("");
@@ -486,7 +495,7 @@ function Payments() {
   if (!f) return <Msg err={err} />;
   const tog = (key: keyof PaySet, label: string, hint?: string) => (
     <button type="button" className="sw ok" role="switch" aria-checked={!!f[key]} disabled={key === "deposit_enabled" && !f.deposit_enabled && !f.keys_verified} onClick={() => setF({ ...f, [key]: !f[key] })}><span><b>{label}</b>{hint ? <><br /><span className="muted" style={{ fontSize: 14 }}>{hint}</span></> : null}</span><span className="knob" /></button>);
-  const save = async () => {
+  const save = async () => { if (!(await confirmSave())) return;
     setOk(""); setE2("");
     try { await api.put("/admin/payments", { pay_at_center: f.pay_at_center, card_enabled: f.card_enabled, wallet_enabled: f.wallet_enabled, instapay_enabled: f.instapay_enabled, mode: f.mode, payout_note: f.payout_note || null, refund_fee_percent: Number(f.refund_fee_percent) || 0, deposit_enabled: !!f.deposit_enabled, deposit_mode: f.deposit_mode, deposit_amount: f.deposit_enabled && f.deposit_mode === "fixed" ? Number(f.deposit_amount) || null : f.deposit_amount, ...k }); setK({ merchant_id: "", api_key: "", secret_key: "" }); setOk("تم حفظ إعدادات الدفع."); load(); }
     catch (x) { setE2(errorText(x)); }

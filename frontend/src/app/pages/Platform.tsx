@@ -23,7 +23,7 @@ export default function Platform() {
   if (!ready) return null;
   if (user?.role !== "super_admin") return <Navigate to="/login" replace />;
   const set = (k: keyof typeof f) => (x: { target: { value: string } }) => setF({ ...f, [k]: x.target.value });
-  const add = async () => { setE(""); setM(""); try { await api.post("/platform/centers", { ...f, name_ar: f.name_ar || null, slug: f.slug || null, admin_email: f.admin_email || null, admin_phone: f.admin_phone || null }); setM("تم إنشاء المركز."); setAdding(false); setF({ name: "", name_ar: "", slug: "", admin_name: "", admin_email: "", admin_phone: "", admin_password: "" }); load(); } catch (x) { setE(errorText(x)); } };
+  const add = async () => { if (!(await ask({ title: "إضافة المركز؟", body: "هيتعمل مركز جديد بالبيانات دي.", confirmText: "تأكيد الإضافة" }))) return; setE(""); setM(""); try { await api.post("/platform/centers", { ...f, name_ar: f.name_ar || null, slug: f.slug || null, admin_email: f.admin_email || null, admin_phone: f.admin_phone || null }); setM("تم إنشاء المركز."); setAdding(false); setF({ name: "", name_ar: "", slug: "", admin_name: "", admin_email: "", admin_phone: "", admin_password: "" }); load(); } catch (x) { setE(errorText(x)); } };
   const del = async (c: C) => {
     if (!(await ask({ title: `حذف "${c.name_ar || c.name}" نهائياً؟`, body: "ده هيحذف المركز بكل حجوزاته وعملائه وخدماته، ومفيش ترجيع.", confirmText: "حذف نهائي", danger: true, typeText: c.slug }))) return;
     const typed = c.slug;
@@ -32,8 +32,8 @@ export default function Platform() {
   };
   const pick = async (c: C, t: Th) => { setE(""); try { await api.put(`/platform/centers/${c.id}`, { theme_preset: t.id }); setM(`ثيم ${c.name_ar || c.name}: ${t.name_ar}.`); load(); } catch (x) { setE(errorText(x)); } };
   const openAdd = (c: C) => { if (ad === c.id) { setAd(null); return; } setAd(c.id); setAf({ name: user?.name || "", email: user?.email || "", phone: user?.phone || "", password: "" }); };
-  const addAdmin = async (c: C) => { setE(""); setM(""); try { await api.post(`/platform/centers/${c.id}/admins`, { name: af.name, email: af.email || null, phone: af.phone || null, password: af.password }); setM(`اتضاف أدمن في ${c.name_ar || c.name}. يدخل من صفحة دخول المركز بنفس الإيميل أو الموبايل.`); setAd(null); load(); } catch (x) { setE(errorText(x)); } };
-  const toggle = async (c: C) => { await api.put(`/platform/centers/${c.id}`, { is_active: !c.is_active }); load(); };
+  const addAdmin = async (c: C) => { if (!(await ask({ title: "إضافة أدمن للمركز؟", body: "الأدمن الجديد هيقدر يدخل ويدير المركز ده.", confirmText: "تأكيد الإضافة" }))) return; setE(""); setM(""); try { await api.post(`/platform/centers/${c.id}/admins`, { name: af.name, email: af.email || null, phone: af.phone || null, password: af.password }); setM(`اتضاف أدمن في ${c.name_ar || c.name}. يدخل من صفحة دخول المركز بنفس الإيميل أو الموبايل.`); setAd(null); load(); } catch (x) { setE(errorText(x)); } };
+  const toggle = async (c: C) => { if (!(await ask({ title: c.is_active ? "إيقاف المركز؟" : "تفعيل المركز؟", body: c.is_active ? "الموقع بتاعه مش هيظهر للعملاء لحد ما تفعّله تاني." : "الموقع هيظهر للعملاء.", confirmText: "تأكيد", danger: c.is_active }))) return; await api.put(`/platform/centers/${c.id}`, { is_active: !c.is_active }); load(); };
   return (
     <div className="wrap"><div className="page-h"><h1>المنصة</h1><p className="muted">المراكز والمستخدمين. للسوبر أدمن فقط.</p></div>
       <Msg ok={m} err={e} />
