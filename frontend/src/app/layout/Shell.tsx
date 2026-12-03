@@ -43,7 +43,7 @@ function Header() {
         <NavLink to={link("/bookings")}>حجوزاتي</NavLink>
       </nav>
       <div className="acc">
-        <ModeButton />
+        {user ? null : <ModeButton />}
         <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
         {user && user.role !== "customer" ? <Link className="mode-btn" to={link(homeFor(user))} aria-label={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"} title={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"}><I n="gauge-high" /></Link> : null}
         {user ? <AccountMenu /> : <Link className="btn sm sec login-btn" to={link("/login")}><I n="right-to-bracket" /><span className="login-label">دخول</span></Link>}
