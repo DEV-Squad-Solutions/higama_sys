@@ -29,6 +29,7 @@ class ContentController extends Controller
         $dir = "centers/{$c->id}";
         try {
             if (str_starts_with((string) (new \finfo(FILEINFO_MIME_TYPE))->file($f->getRealPath()), 'video/')) $r = $svc->storeVideo($f, $dir, $c->id, $request->user()->id);
+            elseif ($r = $svc->storeHeic($f, $dir, $c->id, $request->user()->id)) { /* iPhone HEIC kept as before */ }
             else $r = $svc->storeImage($f, in_array($request->input('kind'), ['image', 'hero', 'logo', 'icon'], true) ? $request->input('kind') : 'image', $dir, $c->id, $request->user()->id);
         } catch (\App\Media\MediaException $e) {
             abort(422, $e->getMessage());

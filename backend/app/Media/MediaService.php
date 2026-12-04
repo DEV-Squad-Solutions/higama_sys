@@ -40,6 +40,19 @@ class MediaService
             'mime' => $out['mime'], 'size' => $m->size, 'width' => $out['width'], 'height' => $out['height'], 'media_id' => $m->id];
     }
 
+    /** HEIC/HEIF (iPhone) cannot be re-drawn by GD here. Kept working as before: checked by real type and size, then stored untouched. */
+    public function storeHeic(UploadedFile $file, string $dir, ?int $centerId = null, ?int $userId = null): ?array
+    {
+        $real = (new \finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath());
+        if (! in_array($real, ['image/heic', 'image/heif'], true)) return null;
+        if ($file->getSize() > config('media.kinds.image.max_kb') * 1024) throw new MediaException('الصورة أكبر من 12 ميجا.');
+        $disk = config('media.public_disk');
+        $path = trim($dir, '/') . '/' . Str::random(40) . '.heic';
+        if (! Storage::disk($disk)->putFileAs(dirname($path), $file, basename($path))) throw new MediaException('تعذر حفظ الصورة.');
+        $m = Media::create(['center_id' => $centerId, 'user_id' => $userId, 'kind' => 'image', 'disk' => $disk, 'path' => $path, 'mime' => $real, 'size' => $file->getSize()]);
+        return ['path' => $path, 'url' => Storage::disk($disk)->url($path), 'thumb_path' => null, 'thumb_url' => null, 'mime' => $real, 'size' => $m->size, 'width' => 0, 'height' => 0, 'media_id' => $m->id];
+    }
+
     /** Video is stored as it came (no transcoding). Only the real type and size are checked. */
     public function storeVideo(UploadedFile $file, string $dir, ?int $centerId = null, ?int $userId = null): array
     {

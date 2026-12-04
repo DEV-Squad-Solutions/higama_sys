@@ -59,4 +59,16 @@ class MediaUploadTest extends ApiTestCase
         Storage::disk('public')->assertMissing($row->thumb_path);
         $this->assertSame(0, Media::count());
     }
+
+    public function test_iphone_heic_is_still_accepted_and_stored(): void
+    {
+        Storage::fake('public');
+        Sanctum::actingAs($this->makeUser('admin'));
+        $heic = "\0\0\0\x18ftypheic\0\0\0\0mif1heic\0\0\0\x08free";
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($heic);
+        if (! in_array($mime, ['image/heic', 'image/heif'], true)) $this->markTestSkipped("this libmagic reports $mime for the sample");
+        $r = $this->postJson('/api/admin/upload', ['file' => UploadedFile::fake()->createWithContent('i.heic', $heic)])->assertCreated();
+        $this->assertStringEndsWith('.heic', $r->json('path'));
+        Storage::disk('public')->assertExists($r->json('path'));
+    }
 }
