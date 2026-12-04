@@ -18,14 +18,14 @@ export function amountDue(c: { pay_mode?: string; pay_deposit?: number | string 
 }
 
 /** Vodafone Cash block shown after booking: the number, the amount, and the screenshot upload with its state. */
-export function PayProof({ bookingId, price, uploadedAt, status, onUploaded }: { bookingId: number; price: number; uploadedAt?: string | null; status: string; onUploaded?: (at: string) => void }) {
+export function PayProof({ bookingId, price, amount: given, uploadedAt, status, onUploaded }: { bookingId: number; price: number; amount?: number; uploadedAt?: string | null; status: string; onUploaded?: (at: string) => void }) {
   const { center } = useCenter();
   const { user } = useAuth();
   const [at, setAt] = useState<string | null>(uploadedAt || null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const number = (center?.vodafone_number || "").trim();
-  const amount = amountDue(center, price);
+  const amount = given && given > 0 ? given : amountDue(center, price);
   if (status === "cancelled" || status === "completed") return null;
   const send = async (file?: File) => {
     if (!file) return;
