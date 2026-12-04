@@ -266,6 +266,7 @@ $request->merge([
             report($e);
             $booking->forceFill(['confirm_token_hash' => null, 'confirm_expires_at' => null])->save();
             $booking->notifyAdmins();
+            $extra['confirm_email_failed'] = true;   // the page tells the client plainly that no email went; the booking itself stands
         }
     }
     if ($online) {

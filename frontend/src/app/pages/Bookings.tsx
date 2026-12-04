@@ -16,7 +16,7 @@ const TAG: Record<string, [string, string, string]> = { pending: ["warn", "hourg
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function Done() {
-  const { state } = useLocation() as { state?: { b: { id: number; booking_ref: string; appointment_date: string; appointment_start: string; awaiting_email?: boolean; guest_email?: string; confirm_expires_at?: string | null }; s: { name_ar: string } } };
+  const { state } = useLocation() as { state?: { b: { id: number; booking_ref: string; appointment_date: string; appointment_start: string; awaiting_email?: boolean; confirm_email_failed?: boolean; guest_email?: string; confirm_expires_at?: string | null }; s: { name_ar: string } } };
   const { link, center } = useCenter();
   const { user } = useAuth();
   const gt = guestToken();
@@ -24,6 +24,7 @@ export function Done() {
   const { b, s } = state;
   return (
     <div className="narrow" style={{ textAlign: "center", paddingTop: 20 }}><div className="okmark"><I n="check" /></div>{b.awaiting_email ? <><h1 style={{ fontSize: 30 }}>باقي خطوة: أكّد حجزك</h1><div style={{ textAlign: "start", margin: "14px 0" }}><ConfirmBookingNotice base={user ? `/my-bookings/${b.id}` : `/guest/bookings/${b.id}`} gt={user ? null : gt} expires={b.confirm_expires_at} /><p className="muted" style={{ fontSize: 13, margin: "8px 2px 0" }}>لو ما لقيت الإيميل شوف الـ Spam، أو اضغط «إعادة إرسال الإيميل».</p></div></> : <><h1 style={{ fontSize: 34 }}>تم الحجز بنجاح</h1><p className="muted">هيتواصل معاك فريقنا لتأكيد الموعد.</p></>}
+      {b.confirm_email_failed ? <p className="notice err" role="status" data-testid="confirm-mail-failed" style={{ textAlign: "start" }}>حجزك اتسجّل، بس معرفناش نبعت إيميل التأكيد دلوقتي. المركز هيأكد معاك، وتلاقي الحجز في «حجوزاتي». احتفظ برقم الحجز.</p> : null}
       <div style={{ margin: "16px 0" }}><span className="muted" style={{ display: "block", fontSize: 14 }}>رقم الحجز</span><span className="ref">{b.booking_ref}</span></div>
       <div className="card" style={{ textAlign: "start" }}><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div><div className="sumline"><span>التاريخ</span><b>{fmtDate(b.appointment_date.slice(0, 10))}</b></div><div className="sumline"><span>الوقت</span><b>{fmtTime(b.appointment_start.slice(0, 5))}</b></div></div>
       <div className="stack" style={{ marginTop: 22, display: "grid", gap: 10 }}><Link className="btn block" to={link("/bookings")}><I n="clipboard-list" />حجوزاتي</Link>
