@@ -1822,3 +1822,6 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 /* dark mode: the bottom tabbar sits on a dark surface, so its current tab needs
    the light accent too (13px text, 3.2:1 -> 7.8:1). */
 [data-mode="dark"] .tabbar a.active,[data-mode="dark"] .tabbar a[aria-current]{color:var(--lime)}
+/* dark mode: instruction headings and the current bookings tab use --accent on a
+   dark card: 3.2:1 -> brand lime (7.8:1). */
+[data-mode="dark"] .ins-grp h3,[data-mode="dark"] .ins-sec summary::after,[data-mode="dark"] .tabs button.active,[data-mode="dark"] .tabs button[aria-selected="true"]{color:var(--lime)}
