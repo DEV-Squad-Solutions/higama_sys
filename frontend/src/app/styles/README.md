@@ -143,3 +143,19 @@ Verified after deploy: 0 contrast failures over 106 text nodes (client home) and
 Not covered yet: contrast at 390 in dark was not re-measured (the tabbar rule was
 applied by inspection of the same token pair, not by a 390 render); focus
 indicators, reduced-motion coverage and heading order are still open.
+
+### 2026-12-04 · heading outline
+- Footer `h4` → `h2` (`.site-foot h4` → `.site-foot h2`, `line-height:inherit`).
+  Proven by full position+style fingerprint at 390: 361 elements, 4 diffs, the
+  two headings changed tag only — same x/y/w/h/font-size/weight/line-height.
+- Service card heading left at `h3`. It is one shared `.svc` component: on
+  /services the `h2` kept 18px and the same 44px box, but on the home page the
+  same change rendered 27.3px and grew the section by 121px (968 → 1089). Reverted
+  in c4e107e4. Correct fix is a level prop: h2 on /services, h3 under the home
+  page's «خدماتنا» h2.
+
+### 2026-12-04 · dark-mode contrast at 390 (measured, not assumed)
+6 failures found on /bookings at 390 in dark: `.ins-grp h3`,
+`.ins-sec summary::after` and the current `.tabs` button, all `--accent` on a
+dark card = 3.2:1. Fixed with `--lime` (7.8:1). After deploy: 0 failures over
+105 (home), 39 (services), 55 (bookings), 69 (admin bookings) text nodes.
