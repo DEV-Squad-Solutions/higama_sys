@@ -76,6 +76,7 @@ class Booking extends Model
             if (! $this->specialist_id) return;
             $uid = \App\Models\Specialist::withoutGlobalScopes()->whereKey($this->specialist_id)->value('user_id');
             if (! $uid) return;                                   // a specialist without a login has no phone to ping
+            if (\App\Models\User::withoutGlobalScopes()->whereKey($uid)->value('role') === 'admin') return;   // an admin who is also the doctor already hears it as admin: one push, not two
             \App\Support\WebPush::notifyUser((int) $uid, ['title' => 'حجز جديد', 'body' => 'عندك حجز جديد في جدولك.', 'url' => '/c/' . (\App\Models\Center::withoutGlobalScopes()->whereKey($this->center_id)->value('slug') ?: '') . '/admin/bookings']);
         } catch (\Throwable $e) { report($e); }
     }
