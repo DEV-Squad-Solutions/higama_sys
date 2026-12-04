@@ -1791,3 +1791,12 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .cnf-act{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:6px}
 .cnf-act .btn{min-height:40px}
 @media (max-width:420px){.cnf-act .btn{flex:1 1 100%}}
+
+/* 768–1023: the hero text column is too narrow to hold three CTAs on one line, so the
+   WhatsApp button used to wrap alone under the pair. Primary spans the row and the two
+   secondary actions pair up beneath it — deliberate, never a lone third button. */
+@media(min-width:768px) and (max-width:1023px){
+  .hero .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hero .row>.btn{min-width:0;white-space:nowrap}
+  .hero .row>.btn:first-child{grid-column:1/-1;justify-content:center}
+}
