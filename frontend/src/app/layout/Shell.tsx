@@ -117,9 +117,9 @@ function Footer() {
           {center.tagline ? <p className="ftag">{center.tagline}</p> : null}
           {center.content?.footer_about ? <p className="fabout">{center.content.footer_about}</p> : null}
           <div className="row fcta"><Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك</Link>{wa ? <a className="btn sm sec" href={wa} target="_blank" rel="noopener noreferrer"><I n="comments" />كلمنا واتساب</a> : null}</div></div>
-        <nav className="fcol" aria-label="روابط مهمة"><h4>روابط مهمة</h4><ul>
+        <nav className="fcol" aria-label="روابط مهمة"><h2>روابط مهمة</h2><ul>
           <li><Link to={link("/about")}>من نحن</Link></li><li><Link to={link("/gallery")}>معرض الأعمال</Link></li><li><Link to={link("/works")}>سابقة الأعمال</Link></li></ul></nav>
-        <address className="fcol" style={{ fontStyle: "normal" }}><h4>تواصل معنا</h4><ul>
+        <address className="fcol" style={{ fontStyle: "normal" }}><h2>تواصل معنا</h2><ul>
           {center.phone ? <li><a href={`tel:${center.phone}`}><i className="fa-solid fa-phone" /><span dir="ltr">{center.phone}</span></a></li> : null}
           {center.map_url ? <li><a href={center.map_url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-map-location-dot" /><span>الموقع على الخريطة</span></a></li> : null}
           {center.address ? <li className="fadr"><i className="fa-solid fa-location-dot" /><span>{center.address}</span></li> : null}

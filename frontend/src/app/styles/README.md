@@ -125,3 +125,21 @@
 - **2026-12-04 — ألوان القائمة الجانبية في الأدمن**: `.adx-link` بقت على التوكِنز في الوضعين. الفاتح: نص التابط `#33424f` → `--text-muted`، خلفية أيقونة `#f1f5f5` → `--surface-2`، لون الأيقونة `#60707c` → `--text-muted`، hover `#f4f8f8` → `--surface-2`، حدود اللينك المفعّل `#d5e8ea` → `--line`، أيقونة المفعّل `#fff` → `--on-accent`. الدارك: خلفية الأيقونة `#1d2c31` → `--surface-2`، hover `#1b2a2f` → `--surface-2` والنص `#7fd6dc` → `--primary`، المفعّل النص `--primary` والحدود `#24545a` → `--line`. مقاسات قبل/بعد: التغيير كله في عمود القائمة (21,265 بكسل)، مفيش إزاحة. اللقطات: `docs/ui/2026-12-04-admin-sidebar-tokens-dark.png` و`...-light.png`.
 - **2026-12-04 — أرقام لاتينية في كل لوحة الإدارة + جمع عربي سليم للعدادات**: سياسة واحدة للأدمن كله: أرقام لاتينية، وأسماء الشهور والأيام عربي. `lib/ui.tsx` بقى فيه `AR_LOCALE = "ar-EG-u-nu-latn"` و`dateL()` و`fmtDateL()` و`fmtTimeL()` و`moneyL()`، و`ymLabel` بقت عليه. صفحة الحجوزات بقت «السبت، 5 ديسمبر · 10:00 ص» بدل الأرقام العربية، والسعر والسن والوزن والتليفون والعدادات كلها لاتينية. وعداد النتائج بقى `arCount()` (1 نتيجة، 2 نتيجتان، 3–10 نتائج، 11+ نتيجة) — متقاس حيّ: 0 «0 نتيجة»، 3 و4 «نتائج». مسح لكل مسارات الأدمن (11 مسار) طلع صفر أرقام عربية في النص المعروض. استثناء واحد مقصود: «احجز في ٣ خطوات» سايبها لأنها اسم قسم في واجهة العميل بنفس رسمه هناك. اللقطة: `docs/ui/2026-12-04-admin-numerals.png`.
 - **2026-12-04 — هامش الصفحة لسطر الفلاتر + أيقونة «حجوزات النهارده» + اختبار للجمع**: (1) `--wrap-pad` بقى مصدر واحد لهامش الصفحة (20 / 16 / 10 / 28 حسب المقاس) و`.filters` بتستخدمه في الـ margin السلبي، فالسطر بقى على الحد بالظبط: على 390 كان ‑4..394 (4 بكسل بره) وبقى 0..390، وعلى 1280 بقى 73..1193 زي الـ wrap بالظبط. (2) أيقونة كارت «حجوزات النهارده» كانت `fa-sun` بس الـ glyph بيطلع **ترس** في فونت الأيقونات اللي عندنا (اتأكد بصورة مكبّرة ومقارنة مع fa-gear) — اتغيّرت لـ `calendar-day` اللي بيطلع صح. (3) `arCount` انتقلت لـ `lib/plural.ts` واتضاف `tests/plural.test.ts` بـ `node --test` (من غير أي dependency جديدة، Node 22 بيشيل الأنواع لوحده) — الاختبار كشف باج حقيقي: الشرط كان على `n % 10` فـ10 و20 و110 كانت بتطلع «نتيجة» بدل «نتائج»، واتصلح لـ `n % 100`. 6/6 اختبارات ناجحة. اللقطات: `docs/ui/2026-12-04-admin-today-icon.png` و`docs/ui/2026-12-04-services-filters-desktop.png`.
+
+### 2026-12-04 · a11y contrast on dark surfaces
+Measured on the live staging page with a computed-style contrast walker (every
+leaf text node, effective background resolved up the tree, WCAG 2.2 AA
+thresholds 4.5:1 normal / 3:1 large):
+
+| finding | where | before | after |
+|---|---|---|---|
+| React Router `NavLink` adds `.active`, no rule styled it, so the current nav item fell back to the accent colour | header nav (client + admin), dark | `#0B7A83` on `#083337` = 2.68:1 | `--accent-soft` pill + `--lime` text in dark = 6.5:1; pill + `--accent` in light |
+| bottom tabbar current tab | client, dark, 390 | `--accent` on dark surface = 3.2:1 | `--lime` = 7.8:1 |
+| `.pl-url` (13px link) | platform / admin footer, dark | `--accent` on `#162225` = 3.2:1 | `--lime` = 7.8:1 |
+
+Verified after deploy: 0 contrast failures over 106 text nodes (client home) and
+70 (admin bookings) in dark; light mode unchanged except the nav pill.
+
+Not covered yet: contrast at 390 in dark was not re-measured (the tabbar rule was
+applied by inspection of the same token pair, not by a 390 render); focus
+indicators, reduced-motion coverage and heading order are still open.
