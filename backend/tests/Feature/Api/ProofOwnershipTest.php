@@ -32,4 +32,20 @@ class ProofOwnershipTest extends ApiTestCase
         $this->assertStringNotContainsString('App\\Models', $r->getContent());
         $this->assertNotEmpty($r->json('message'));
     }
+
+    public function test_staff_can_attach_proof_for_a_client_and_a_customer_cannot_use_that_route(): void
+    {
+        Storage::fake('local');
+        $client = $this->makeUser('customer');
+        $b = $this->booking($client);
+        Sanctum::actingAs($this->makeUser('customer'));
+        $this->post("/api/admin/bookings/{$b->id}/proof", ['proof' => UploadedFile::fake()->image('p.png')], ['Accept' => 'application/json'])->assertStatus(403);
+        $this->assertNull($b->fresh()->proof_uploaded_at);
+
+        Sanctum::actingAs($this->makeUser('admin'));
+        $this->post("/api/admin/bookings/{$b->id}/proof", ['proof' => UploadedFile::fake()->image('p.png', 300, 300)], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('ok', true);
+        $this->assertNotNull($b->fresh()->proof_uploaded_at);
+        $this->post("/api/admin/bookings/{$b->id}/proof", ['proof' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertStatus(422);
+    }
 }

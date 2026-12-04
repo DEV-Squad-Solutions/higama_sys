@@ -139,6 +139,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
 
     Route::get('/admin/bookings/{booking}', [BookingController::class, 'show'])->middleware('can:bookings');
     Route::get('/admin/bookings/{booking}/proof', [BookingController::class, 'proof'])->whereNumber('booking')->middleware('can:bookings');
+    Route::post('/admin/bookings/{booking}/proof', [BookingController::class, 'adminProof'])->whereNumber('booking')->middleware(['can:bookings', 'slide:20,60']);
 
     Route::middleware('can:super')->prefix('platform')->group(function () {
         Route::get('/themes', [CenterController::class, 'themes']);
