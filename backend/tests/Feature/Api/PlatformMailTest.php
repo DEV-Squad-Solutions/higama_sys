@@ -46,8 +46,8 @@ class PlatformMailTest extends ApiTestCase
         $t = MailSettings::template('otp', ['code' => '654321', 'name' => 'منى']);
         $this->assertSame('كودك 654321', $t['subject']);
         $this->assertSame('أهلاً منى', $t['intro']);
-        $d = MailSettings::template('reset');
-        $this->assertSame('إعادة تعيين كلمة المرور', $d['subject']);
+        $d = MailSettings::template('reset', ['center' => 'الشراوي']);
+        $this->assertSame('الشراوي: إعادة تعيين كلمة المرور', $d['subject']);
     }
 
     public function test_unconfigured_leaves_env_mail_alone(): void

@@ -19,7 +19,7 @@ class VerifyEmailMail extends Mailable
         $expires = now()->addDay()->timestamp;
         $base = rtrim(config('app.frontend_url'), '/') . ($this->slug ? '/c/' . rawurlencode($this->slug) : '');
         $url = $base . '/verify-email?' . http_build_query(['id' => $this->user->id, 'expires' => $expires, 'token' => self::token($this->user, $expires)]);
-        $t = \App\Support\MailSettings::template('verify', ['name' => $this->user->name]);
-        return $this->subject($t['subject'])->view('emails.verify-email')->with(['intro' => $t['intro'], 'url' => $url, 'name' => $this->user->name]);
+        $t = \App\Support\MailSettings::template('verify', ['name' => $this->user->name, 'center' => $this->user->center?->name_ar ?: $this->user->center?->name]);
+        return $this->from(config('mail.from.address'), $this->user->center?->name_ar ?: $this->user->center?->name ?: config('mail.from.name'))->subject($t['subject'])->view('emails.verify-email')->with(['intro' => $t['intro'], 'url' => $url, 'name' => $this->user->name]);
     }
 }
