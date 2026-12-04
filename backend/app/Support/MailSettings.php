@@ -46,11 +46,12 @@ class MailSettings
         return ! empty($s['host']) && ! empty($s['from_address']);
     }
 
-    /** .env alone is a real SMTP connection: smtp driver, a non-local host and a sender address. */
+    /** .env alone is a real SMTP connection: smtp driver, a non-local host and a sender address. Read through config(), never env(): under config:cache env() returns null outside config files. */
     public static function envConfigured(): bool
     {
-        $host = (string) env('MAIL_HOST', '');
-        return env('MAIL_MAILER') === 'smtp' && $host !== '' && ! in_array($host, ['127.0.0.1', 'localhost'], true) && filled(env('MAIL_FROM_ADDRESS')) && env('MAIL_FROM_ADDRESS') !== 'hello@example.com';
+        $host = (string) config('mail.mailers.smtp.host', '');
+        $from = (string) config('mail.from.address', '');
+        return config('mail.default') === 'smtp' && $host !== '' && ! in_array($host, ['127.0.0.1', 'localhost'], true) && $from !== '' && $from !== 'hello@example.com';
     }
 
     public static function configured(): bool
