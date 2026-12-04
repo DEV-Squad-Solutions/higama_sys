@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, type Center, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
-import { I, money, clean, num, ar, BottomSheet, CAT, FilePick } from "../lib/ui";
+import { I, money, clean, num, numL, ar, BottomSheet, CAT, FilePick } from "../lib/ui";
 import { AccountMenu, Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
 import { own, HOME_WHY, HOME_STEPS, HOME_FAQ } from "./Public";
@@ -147,7 +147,7 @@ function Bookings() {
   ];
   const tone: Record<string, string> = { pending: "warn", confirmed: "ok", completed: "mute", cancelled: "danger" };
   return (<div className="bk"><Msg err={e2} />
-    <div className="adx-stats">{stats.map((s) => <div className="adx-stat" data-tone={s.tone} key={s.label}><span className="adx-stat-ic"><I n={s.icon} /></span><div><b>{num(s.value)}</b><small>{s.label}</small></div></div>)}</div>
+    <div className="adx-stats">{stats.map((s) => <div className="adx-stat" data-tone={s.tone} key={s.label}><span className="adx-stat-ic"><I n={s.icon} /></span><div><b>{numL(s.value)}</b><small>{s.label}</small></div></div>)}</div>
     <div className="adx-sec"><h2>الحجوزات</h2></div>
     <div className="card flt">
       <div className="flt-bar">
@@ -156,7 +156,7 @@ function Bookings() {
       </div>
       <div className="flt-strip">
         <button type="button" className="flt-day" onClick={openFilters}><I n="calendar" />{dayLabel}</button>
-        <span className="flt-count muted">{num(d.total)} نتيجة</span>
+        <span className="flt-count muted">{numL(d.total)} نتيجة</span>
       </div>
       {st || pay ? <div className="flt-active">
         {st ? <button type="button" className="cb" onClick={() => setSt("")}>{STATUS_CHIPS.find(([v]) => v === st)?.[1]}<I n="xmark" /></button> : null}
