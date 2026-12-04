@@ -295,6 +295,9 @@ export function Home() {
   const quotes = useTestimonials(qv);
   const { user } = useAuth();
   const branchCount = useBranchCount();
+  /* The centre's own premises always count as one place to be served; a dash or a bare
+     zero in a stat card reads as a broken placeholder to a visitor. */
+  const branchStat = Math.max(1, branchCount ?? 0);
   if (!center) return null;
 
   const H = (k: string) => homeSec(center.content, k);
@@ -406,7 +409,7 @@ export function Home() {
               <I n="location-dot" />
             </span>
             <div>
-              <b>{st(2, branchCount != null ? num(branchCount) : "—")}</b>
+              <b>{st(2, num(branchStat))}</b>
               <span>{stl(2, "فرع لخدمتك")}</span>
             </div>
           </div>
