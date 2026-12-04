@@ -26,6 +26,11 @@ class ForgotPasswordController extends Controller
     {
         $request->validate(['email' => 'required|email|max:255']);
         $generic = response()->json(['message' => 'If the email exists, a reset link has been sent']);
+        // Platform-wide state, checked before any account lookup so it reveals nothing about which emails exist.
+        $down = fn () => response()->json(['message' => 'خدمة البريد مش شغالة دلوقتي، فمقدرناش نبعتلك الرابط. جرّب بعد شوية أو كلّم المركز.', 'code' => 'mail_unavailable'], 503);
+        if (! \App\Support\MailSettings::delivers()) {
+            return $down();
+        }
 
         $center = app(CurrentCenter::class)->get() ?? Center::default();
         $user = User::withoutGlobalScopes()->where('center_id', $center->id)->where('email', $request->email)->first();
@@ -43,7 +48,8 @@ class ForgotPasswordController extends Controller
         try {
             \App\Support\MailSettings::send($user->email, new ResetPasswordMail($token, $user->email, $center->slug));
         } catch (\Throwable $e) {
-            Log::error('Reset mail failed: ' . $e->getMessage()); // the answer stays generic
+            Log::error('Reset mail failed: ' . $e->getMessage());
+            return $down(); // a send that failed is never reported as sent
         }
         return $generic;
     }
