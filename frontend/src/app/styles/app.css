@@ -1787,3 +1787,15 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 @media (min-width:821px){.auth-page{padding-top:48px}}
 @media (max-width:820px){.auth-page{padding-bottom:24px}}
 @media (min-width:821px){.auth-page{padding-bottom:48px}}
+
+/* ── «أكّد حجزك»: the in-app confirmation notice (same words in حجوزاتي, the booking page and the success page) ── */
+.notice.cnf{align-items:flex-start;display:flex;gap:12px;text-align:start;background:var(--warn-soft);color:var(--text);border:1px solid color-mix(in srgb,var(--warn) 30%,transparent)}
+.notice.cnf>i{margin-top:4px;color:var(--warn);font-size:18px}
+.cnf-in{display:grid;gap:4px;flex:1;min-width:0}
+.cnf-in>b{font-size:15px}
+.cnf-in>span{font-size:14px;line-height:1.7;color:var(--text-muted)}
+.cnf-err{color:var(--danger);font-weight:600}
+.cnf-ok{color:var(--ok);font-weight:600}
+.cnf-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.cnf-act .btn{min-height:40px}
+@media (max-width:420px){.cnf-act .btn{flex:1 1 100%}}

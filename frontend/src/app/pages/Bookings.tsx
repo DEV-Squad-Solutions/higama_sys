@@ -8,18 +8,21 @@ import { I, money, clean } from "../lib/ui";
 import { fmtDate, fmtTime } from "./Booking";
 import { Instructions } from "../lib/instructions";
 import { useConfirm } from "../lib/confirm";
+import { ConfirmBookingNotice } from "../lib/bookingConfirm";
 
-interface B { id: number; booking_ref: string; appointment_date: string; appointment_start: string; status: string; awaiting_email?: boolean; therapy_session: { name_ar: string; name: string; price: number } | null; specialist?: { name: string } | null; feedback: { rating: number; comment: string | null } | null }
+interface B { id: number; booking_ref: string; appointment_date: string; appointment_start: string; status: string; awaiting_email?: boolean; confirm_expires_at?: string | null; therapy_session: { name_ar: string; name: string; price: number } | null; specialist?: { name: string } | null; feedback: { rating: number; comment: string | null } | null }
 const TAG: Record<string, [string, string, string]> = { pending: ["warn", "hourglass-half", "قيد المراجعة"], await: ["warn", "envelope", "بانتظار التأكيد"], confirmed: ["ok", "circle-check", "مؤكد"], completed: ["mute", "flag-checkered", "مكتملة"], cancelled: ["danger", "ban", "ملغي"] };
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function Done() {
-  const { state } = useLocation() as { state?: { b: { booking_ref: string; appointment_date: string; appointment_start: string; awaiting_email?: boolean; guest_email?: string }; s: { name_ar: string } } };
+  const { state } = useLocation() as { state?: { b: { id: number; booking_ref: string; appointment_date: string; appointment_start: string; awaiting_email?: boolean; guest_email?: string; confirm_expires_at?: string | null }; s: { name_ar: string } } };
   const { link, center } = useCenter();
+  const { user } = useAuth();
+  const gt = guestToken();
   if (!state) return <div className="narrow"><div className="state"><span className="ic"><I n="calendar-plus" /></span><h3>مفيش حجز جديد</h3><Link className="btn" to={link("/book")}>احجز الآن</Link></div></div>;
   const { b, s } = state;
   return (
-    <div className="narrow" style={{ textAlign: "center", paddingTop: 20 }}><div className="okmark"><I n="check" /></div>{b.awaiting_email ? <><h1 style={{ fontSize: 30 }}>باقي خطوة: أكّد حجزك</h1><div className="notice warn" role="status" style={{ textAlign: "start" }}><I n="envelope" /><span>بعتنالك إيميل فيه زرار <b>تأكيد الحجز</b>. اضغط عليه خلال <b>ساعة</b>، وإلا الحجز بيتلغي والموعد بيتفتح لغيرك. لو ما لقيتوش شوف الـ Spam.</span></div></> : <><h1 style={{ fontSize: 34 }}>تم الحجز بنجاح</h1><p className="muted">هيتواصل معاك فريقنا لتأكيد الموعد.</p></>}
+    <div className="narrow" style={{ textAlign: "center", paddingTop: 20 }}><div className="okmark"><I n="check" /></div>{b.awaiting_email ? <><h1 style={{ fontSize: 30 }}>باقي خطوة: أكّد حجزك</h1><div style={{ textAlign: "start", margin: "14px 0" }}><ConfirmBookingNotice base={user ? `/my-bookings/${b.id}` : `/guest/bookings/${b.id}`} gt={user ? null : gt} expires={b.confirm_expires_at} /><p className="muted" style={{ fontSize: 13, margin: "8px 2px 0" }}>لو ما لقيت الإيميل شوف الـ Spam، أو اضغط «إعادة إرسال الإيميل».</p></div></> : <><h1 style={{ fontSize: 34 }}>تم الحجز بنجاح</h1><p className="muted">هيتواصل معاك فريقنا لتأكيد الموعد.</p></>}
       <div style={{ margin: "16px 0" }}><span className="muted" style={{ display: "block", fontSize: 14 }}>رقم الحجز</span><span className="ref">{b.booking_ref}</span></div>
       <div className="card" style={{ textAlign: "start" }}><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div><div className="sumline"><span>التاريخ</span><b>{fmtDate(b.appointment_date.slice(0, 10))}</b></div><div className="sumline"><span>الوقت</span><b>{fmtTime(b.appointment_start.slice(0, 5))}</b></div></div>
       <div className="stack" style={{ marginTop: 22, display: "grid", gap: 10 }}><Link className="btn block" to={link("/bookings")}><I n="clipboard-list" />حجوزاتي</Link>
@@ -62,6 +65,7 @@ export function Bookings() {
           return (<article className="card bk tap" key={b.id} role="link" tabIndex={0} aria-label="تفاصيل الحجز" onClick={() => nav(link(`/bookings/${b.id}`))} onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) nav(link(`/bookings/${b.id}`)); }}><div className="h"><h3>{clean(b.therapy_session?.name_ar || b.therapy_session?.name)}</h3><span className={`tag ${t[0]}`}><I n={t[1]} /> {t[2]}</span></div>
             <div className="meta"><span><I n="calendar-days" />{fmtDate(b.appointment_date.slice(0, 10))}</span><span><I n="clock" /><bdi>{fmtTime(b.appointment_start.slice(0, 5))}</bdi></span>{b.specialist ? <span><I n="user-doctor" />{b.specialist.name}</span> : null}<span dir="ltr"><I n="tag" />{b.booking_ref}</span>{b.therapy_session ? <span>{money(b.therapy_session.price)}</span> : null}</div>
             {b.feedback ? <div className="notice fbview" style={{ padding: "10px 14px" }}><span className="stars">{"★".repeat(b.feedback.rating)}{"☆".repeat(5 - b.feedback.rating)}</span>{b.feedback.comment ? <span>{b.feedback.comment}</span> : null}</div> : null}
+            {b.awaiting_email ? <div style={{ margin: "10px 0" }} onClick={(e) => e.stopPropagation()}><ConfirmBookingNotice base={user ? `/my-bookings/${b.id}` : `/guest/bookings/${b.id}`} gt={user ? null : gt} expires={b.confirm_expires_at} onDone={load} /></div> : null}
             <div className="act">{act && !past ? <button className="btn sm ghost" onClick={(e) => { e.stopPropagation(); cancel(b); }}><I n="xmark" />إلغاء</button> : null}
               {b.status === "completed" ? <button className="btn sm sec" onClick={(e) => { e.stopPropagation(); setRate(b); }}><I n="star" />{b.feedback ? "تعديل تقييمك" : "قيّم الجلسة"}</button> : null}</div></article>); })}</div>}
       <Instructions title="تعليمات الجلسة" />
@@ -89,7 +93,7 @@ function Rate({ b, guest, gt, onClose, onSaved }: { b: B; guest: boolean; gt: st
   );
 }
 
-interface D { id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; appointment_end: string | null; notes: string | null; complaints: string[] | null; conditions: string[] | null; goals: string[] | null; pain_level: string | null; injury_location: string | null; blood_thinner: boolean; gender: string | null; guest_name: string | null; payment_method: string | null; payment_status: string | null; payment_amount: number | string | null; is_deposit: boolean; therapy_session: { name_ar: string; name: string; price: number; duration_minutes: number } | null; specialist: { name: string; title?: string | null } | null; editable: boolean; cancellable: boolean }
+interface D { id: number; booking_ref: string; status: string; awaiting_email?: boolean; confirm_expires_at?: string | null; appointment_date: string; appointment_start: string; appointment_end: string | null; notes: string | null; complaints: string[] | null; conditions: string[] | null; goals: string[] | null; pain_level: string | null; injury_location: string | null; blood_thinner: boolean; gender: string | null; guest_name: string | null; payment_method: string | null; payment_status: string | null; payment_amount: number | string | null; is_deposit: boolean; therapy_session: { name_ar: string; name: string; price: number; duration_minutes: number } | null; specialist: { name: string; title?: string | null } | null; editable: boolean; cancellable: boolean }
 const COMPLAINTS = ["آلام الظهر", "آلام الرقبة", "الصداع والشقيقة", "الإرهاق وضعف المناعة", "ضعف الدورة الدموية", "مشاكل النوم", "التوتر والقلق", "مشاكل الهضم"];
 const CONDITIONS = ["ضغط دم", "سكر", "أمراض قلب", "أنيميا", "لا يوجد"];
 const PAYST: Record<string, string> = { paid: "مدفوع", unpaid: "لم يُدفع بعد", refunded: "تم الرد", refund_pending: "الرد قيد التنفيذ", pending: "قيد الدفع", failed: "فشل الدفع" };
@@ -144,6 +148,7 @@ export function BookingDetail() {
       <div className="card bk"><div className="h"><h1 style={{ fontSize: 24, margin: 0 }}>{clean(d.therapy_session?.name_ar || d.therapy_session?.name)}</h1><span className={`tag ${t[0]}`}><I n={t[1]} /> {t[2]}</span></div></div>
       {err ? <div className="notice err" role="alert" style={{ marginTop: 12 }}><I n="circle-exclamation" /><span>{err}</span></div> : null}
       {ok ? <div className="notice ok" role="status" style={{ marginTop: 12 }}><I n="circle-check" /><span>{ok}</span></div> : null}
+      {d.awaiting_email ? <div style={{ marginTop: 12 }}><ConfirmBookingNotice base={base} gt={user ? null : gt} expires={d.confirm_expires_at} onDone={load} /></div> : null}
       {!editing ? <div className="card" style={{ marginTop: 12 }}>
         <dl className="prof-dl">{rows.map(([l, v]) => <div key={l}><dt>{l}</dt><dd>{v}</dd></div>)}</dl>
         {d.editable ? <p className="muted" style={{ fontSize: 14, margin: "12px 0 0" }}>تقدر تعدّل بياناتك الصحية والملاحظات. لتغيير الموعد أو الخدمة، ألغِ الحجز واحجز من جديد.</p> : null}
