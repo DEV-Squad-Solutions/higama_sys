@@ -3,15 +3,29 @@ import { createPortal } from "react-dom";
 
 export const I = ({ n, brand }: { n: string; brand?: boolean }) => <i className={`fa-${brand ? "brands" : "solid"} fa-${n}`} aria-hidden="true" />;
 export const num = (n: number | string) => Number(n).toLocaleString("ar-EG");
+/** Arabic month and weekday names, Latin digits: the admin reads dates without Arabic-Indic numerals. */
+export const AR_LOCALE = "ar-EG-u-nu-latn";
 /** Latin digits for counts and stat values, so a figure never reads as a glyph (٠ looks like a dot at 24px). */
 export const numL = (n: number | string) => Number(n).toLocaleString("en-US");
 /** "2026-12" or "2026-12-04" → «ديسمبر ٢٠٢٦» — the admin never shows a raw year-month. */
 export const ymLabel = (v: string) => {
   const m = /^(\d{4})-(\d{2})/.exec(v);
   if (!m) return v;
-  return new Date(Number(m[1]), Number(m[2]) - 1, 1, 12).toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
+  return new Date(Number(m[1]), Number(m[2]) - 1, 1, 12).toLocaleDateString(AR_LOCALE, { month: "long", year: "numeric" });
 };
 export const money = (n: number) => `${num(n)} ج.م`;
+export const moneyL = (n: number) => `${numL(n)} ج.م`;
+/** Admin date: «السبت 5 ديسمبر 2026» — Arabic names, Latin digits. */
+export const dateL = (v: string | number | Date, opts: Intl.DateTimeFormatOptions) => new Date(v).toLocaleString(AR_LOCALE, opts);
+export const fmtDateL = (d: string) => new Date(d + "T00:00:00").toLocaleDateString(AR_LOCALE, { weekday: "long", day: "numeric", month: "long" });
+export const fmtTimeL = (t: string) => { const [h, m] = t.split(":").map(Number); return `${numL(h % 12 || 12)}:${String(m).padStart(2, "0")} ${h < 12 ? "ص" : "م"}`; };
+/** Arabic plural agreement for a counted noun: 1 نتيجة، 2 نتيجتان، 3–10 نتائج، 11+ نتيجة. */
+export const arCount = (n: number, f: { one: string; two: string; few: string; many: string }) => {
+  const v = Math.abs(Math.trunc(Number(n) || 0));
+  const t = v % 100, w = v % 10;
+  const word = t === 1 ? f.one : t === 2 ? f.two : w >= 3 && w <= 10 ? f.few : f.many;
+  return `${numL(v)} ${word}`;
+};
 /** Display any Latin digits as Arabic-Indic so digits look consistent across a screen. */
 export const ar = (v: string | number | null | undefined) => String(v ?? "").replace(/[0-9]/g, (c) => "٠١٢٣٤٥٦٧٨٩"[Number(c)]);
 export const CAT: Record<string, string> = { cupping: "الحجامة", massage: "المساج", recovery: "الريكافري", other: "جلسات خاصة" };
