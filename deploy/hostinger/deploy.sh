@@ -140,7 +140,11 @@ DB_COLLATION=utf8mb4_unicode_ci"
     unset _dbpw
   fi
 
-  # Email: with MAIL_USERNAME + MAIL_PASSWORD in deploy.env the server comes up sending real mail (no admin clicking). Otherwise mail goes to the log only.
+  # Email, three ways, so the server comes up sending real mail without an admin clicking anything:
+  #   1) MAIL_USERNAME + MAIL_PASSWORD -> authenticated SMTP (Gmail, a mail provider).
+  #   2) MAIL_MAILER=smtp + MAIL_HOST (no credentials) -> the host's own relay, e.g. alwaysdata:
+  #      MAIL_HOST=smtp-<account>.alwaysdata.net MAIL_PORT=587 (STARTTLS, cert matches that name).
+  #   3) neither -> mail goes to the log only (dev/offline; never leave production here).
   if [[ -n "${MAIL_USERNAME:-}" && -n "${MAIL_PASSWORD:-}" ]]; then
     _pw="${MAIL_PASSWORD//\\/\\\\}"; _pw="${_pw//\"/\\\"}"; _pw="${_pw//\$/\\\$}"
     MAIL_BLOCK="MAIL_MAILER=smtp
@@ -152,11 +156,19 @@ MAIL_PASSWORD=\"${_pw}\"
 MAIL_FROM_ADDRESS=\"${MAIL_FROM_ADDRESS:-$MAIL_USERNAME}\"
 MAIL_FROM_NAME=\"${MAIL_FROM_NAME:-\${APP_NAME}}\""
     unset _pw
+  elif [[ "${MAIL_MAILER:-}" == "smtp" && -n "${MAIL_HOST:-}" ]]; then
+    MAIL_BLOCK="MAIL_MAILER=smtp
+MAIL_HOST=${MAIL_HOST}
+MAIL_PORT=${MAIL_PORT:-587}
+MAIL_SCHEME=${MAIL_SCHEME:-null}
+MAIL_FROM_ADDRESS=\"${MAIL_FROM_ADDRESS:-no-reply@$DOMAIN_NO_WWW}\"
+MAIL_FROM_NAME=\"${MAIL_FROM_NAME:-\${APP_NAME}}\""
+    log "البريد: SMTP بدون تسجيل دخول عبر $MAIL_HOST:${MAIL_PORT:-587}"
   else
     MAIL_BLOCK="MAIL_MAILER=log
 MAIL_FROM_ADDRESS=\"no-reply@$DOMAIN_NO_WWW\"
 MAIL_FROM_NAME=\"\${APP_NAME}\""
-    log "تنبيه: MAIL_USERNAME/MAIL_PASSWORD فاضيين: الإيميلات هتتكتب في اللوج بس"
+    log "تنبيه: مفيش إعداد بريد خالص: الإيميلات هتتكتب في اللوج بس — كود التفعيل مش هيوصل"
   fi
   remote "cat > '$REMOTE_BACKEND/.env' && chmod 600 '$REMOTE_BACKEND/.env'" <<ENV
 APP_NAME="Elsharawy Recovery"
