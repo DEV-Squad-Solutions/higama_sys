@@ -21,7 +21,7 @@ class Booking extends Model
         'blood_thinner',
         'guest_name', 'guest_phone', 'guest_email', 'specialist_id',
     ];
-    protected $hidden = ['confirm_token_hash', 'guest_token_hash', 'payment_session', 'payment_txn'];
+    protected $hidden = ['confirm_token_hash', 'guest_token_hash', 'payment_session', 'payment_txn', 'proof_path'];
     /** Every way the same Egyptian mobile may have been stored: 01x…, 201x…, +201x…, 00201x…. */
     public static function phoneVariants(?string $phone): array
     {
