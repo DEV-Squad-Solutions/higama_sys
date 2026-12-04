@@ -26,9 +26,11 @@ export const Msg = ({ ok, err }: { ok?: string; err?: string }) => err ? <div cl
 export const Fld = ({ id, label, v, set, ...x }: { id: string; label: string; v: string; set: (s: string) => void } & Record<string, unknown>) =>
   <div className="fld"><label htmlFor={id}>{label}</label><input id={id} className="inp" value={v} onChange={(e) => set(e.target.value)} {...x} /></div>;
 
-/** Downscale and re-encode photos to JPEG before uploading: iPhone shots arrive huge (and sometimes HEIC), and the public site shows them as JPEG anyway. Falls back to the original file when the browser can't decode it. */
+/** Downscale and re-encode photos (JPEG/HEIC only; PNG and WebP are sent untouched so transparency survives) before uploading: iPhone shots arrive huge (and sometimes HEIC), and the public site shows them as JPEG anyway. Falls back to the original file when the browser can't decode it. */
 async function prepareImage(file: File): Promise<File> {
   if (!file.type.startsWith("image/")) return file;
+  // PNG/WebP can carry transparency (a cut-out photo): JPEG has none and would turn it into a black or checkered box. Never convert those.
+  if (file.type === "image/png" || file.type === "image/webp") return file;
   try {
     const img = await createImageBitmap(file);
     const scale = Math.min(1, 2048 / Math.max(img.width, img.height));
