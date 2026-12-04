@@ -1807,3 +1807,12 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
   .stats>.stat:nth-child(3):last-child{grid-column:1/-1}
 }
+
+/* ───── A11y 2026-12-04: contrast on dark surfaces ─────
+   React Router's NavLink adds `.active`, which no rule styled, so the current
+   nav item fell back to the accent colour on the navy header: #0B7A83 on
+   #083337 = 2.68:1 (WCAG 2.2 AA needs 4.5:1 at 16px). Give it the same pill
+   treatment already used for [aria-current]. */
+.nav a.active{background:var(--accent-soft);color:var(--accent)}
+/* 13px accent links on a dark card: 3.2:1 -> brand lime, 7.8:1. */
+[data-mode="dark"] .pl-url{color:var(--lime)}
