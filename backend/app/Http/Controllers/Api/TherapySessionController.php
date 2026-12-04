@@ -40,7 +40,7 @@ class TherapySessionController extends Controller
     'is_active'        => 'sometimes|boolean',
 ]);
         if ($request->hasFile('icon')) {
-    $path = $request->file('icon')->store('sessions', 'public');
+    try { $path = app(\App\Media\MediaService::class)->storeImage($request->file('icon'), 'icon', 'sessions', app(\App\Support\CurrentCenter::class)->id(), $request->user()?->id)['path']; } catch (\App\Media\MediaException $e) { abort(422, $e->getMessage()); }
     $data['icon'] = $path;
 }
         return response()->json(TherapySession::create($data), 201);
@@ -66,7 +66,7 @@ class TherapySessionController extends Controller
     ]);
 
     if ($request->hasFile('icon')) {
-        $path = $request->file('icon')->store('sessions', 'public');
+        try { $path = app(\App\Media\MediaService::class)->storeImage($request->file('icon'), 'icon', 'sessions', app(\App\Support\CurrentCenter::class)->id(), $request->user()?->id)['path']; } catch (\App\Media\MediaException $e) { abort(422, $e->getMessage()); }
         $data['icon'] = $path;
     }
 
