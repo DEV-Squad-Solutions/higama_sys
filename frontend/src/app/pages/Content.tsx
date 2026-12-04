@@ -7,16 +7,18 @@ import { useCenter } from "../lib/center";
 import { BottomSheet, I } from "../lib/ui";
 import { own } from "./Public";
 
-const Empty = ({ icon, t, p }: { icon: string; t: string; p: string }) => <div className="state"><span className="ic"><I n={icon} /></span><h3>{t}</h3><p className="muted">{p}</p></div>;
+const Empty = ({ icon, t, p, onRetry }: { icon: string; t: string; p: string; onRetry?: () => void }) => <div className="state"><span className="ic"><I n={icon} /></span><h3>{t}</h3><p className="muted">{p}</p>{onRetry ? <button className="btn sec" type="button" onClick={onRetry}><I n="rotate-right" />جرّب تاني</button> : null}</div>;
 const useList = <T,>(path: string) => {
   const { slug } = useCenter();
   const [d, setD] = useState<T[] | null>(null); const [err, setErr] = useState(false);
+  const [tick, setTick] = useState(0);
+  const reload = () => setTick((t) => t + 1);
   useEffect(() => {
-    setD(null);
+    setD(null); setErr(false);
     // /works comes back as a paginator ({data: [...]}); the rest are plain arrays
     api.get<T[] | { data: T[] }>(path).then((r) => setD(Array.isArray(r.data) ? r.data : r.data.data || [])).catch(() => setErr(true));
-  }, [path, slug]);
-  return { d, err };
+  }, [path, slug, tick]);
+  return { d, err, reload };
 };
 
 export function About() {
@@ -38,10 +40,10 @@ export function About() {
 
 interface Work { id: number; title: string; client: string | null; work_date: string | null; description: string | null; result: string | null; image_url: string | null; video_url?: string | null }
 export function Works() {
-  const { d, err } = useList<Work>("/works");
+  const { d, err, reload } = useList<Work>("/works");
   return (
     <div className="wrap"><div className="page-h"><h1>سابقة الأعمال</h1><p className="muted">شغل حقيقي مع عملاء حقيقيين.</p></div>
-      {err ? <Empty icon="wifi" t="تعذر التحميل" p="جرّب تاني." /> : !d ? <div className="card sk" style={{ height: 160 }} /> : !d.length ? <Empty icon="briefcase" t="لسه مفيش أعمال منشورة" p="هنضيف أعمالنا هنا قريب." />
+      {err ? <Empty icon="wifi" t="تعذر التحميل" p="اتأكد من الاتصال وحاول تاني." onRetry={reload} /> : !d ? <div className="card sk" style={{ height: 160 }} /> : !d.length ? <Empty icon="briefcase" t="لسه مفيش أعمال منشورة" p="هنضيف أعمالنا هنا قريب." />
         : <div className="grid c2">{d.map((w) => <article key={w.id} className="card">{w.video_url ? <video controls preload="metadata" src={own(w.video_url)!} style={{ width: "100%", borderRadius: 12, marginBottom: 10 }} /> : w.image_url ? <img src={own(w.image_url)!} alt="" style={{ width: "100%", borderRadius: 12, marginBottom: 10 }} loading="lazy" /> : null}
           <h3>{w.title}</h3><p className="muted" style={{ fontSize: 14 }}>{[w.client, w.work_date].filter(Boolean).join(" · ")}</p>{w.description ? <p>{w.description}</p> : null}{w.result ? <span className="tag ok">{w.result}</span> : null}</article>)}</div>}
     </div>
@@ -50,10 +52,10 @@ export function Works() {
 
 interface G { id: number; type: "one" | "ba" | "video"; caption: string | null; image_url: string | null; before_url: string | null; after_url: string | null; video_url: string | null; poster_url: string | null }
 export function Gallery() {
-  const { d, err } = useList<G>("/gallery");
+  const { d, err, reload } = useList<G>("/gallery");
   return (
     <div className="wrap"><div className="page-h"><h1>معرض الأعمال</h1><p className="muted">صور وفيديوهات من داخل المركز.</p></div>
-      {err ? <Empty icon="wifi" t="تعذر التحميل" p="جرّب تاني." /> : !d ? <div className="card sk" style={{ height: 160 }} /> : !d.length ? <Empty icon="images" t="المعرض فاضي حالياً" p="هنضيف صور وفيديوهات قريب." />
+      {err ? <Empty icon="wifi" t="تعذر التحميل" p="اتأكد من الاتصال وحاول تاني." onRetry={reload} /> : !d ? <div className="card sk" style={{ height: 160 }} /> : !d.length ? <Empty icon="images" t="المعرض فاضي حالياً" p="هنضيف صور وفيديوهات قريب." />
         : <div className="grid c2">{d.map((g) => <figure key={g.id} className="card" style={{ margin: 0 }}>
           {g.type === "video" && g.video_url ? <video controls preload="none" poster={own(g.poster_url) || undefined} src={own(g.video_url)!} style={{ width: "100%", borderRadius: 12 }} />
             : g.type === "ba" ? <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}><img src={own(g.before_url)!} alt="قبل" loading="lazy" style={{ width: "100%", borderRadius: 10 }} /><img src={own(g.after_url)!} alt="بعد" loading="lazy" style={{ width: "100%", borderRadius: 10 }} /></div>

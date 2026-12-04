@@ -58,7 +58,7 @@ export function Bookings() {
     <div className="narrow"><div className="page-h"><h1>حجوزاتي</h1></div>
       {!user && gt ? <p className="muted" style={{ fontSize: 14 }}>بتشوف الحجوزات اللي عملتها من المتصفح ده. <Link to={link("/login")}>سجّل دخول</Link> عشان تلاقيها في أي جهاز.</p> : null}
       <div className="tabs" role="tablist">{[["up", "القادمة"], ["past", "السابقة"], ["canc", "الملغاة"]].map(([v, l]) => <button key={v} role="tab" aria-selected={tab === v} onClick={() => setTab(v)}>{l}</button>)}</div>
-      {err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span></div> : null}
+      {err ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{err}</span><button className="btn sm ghost" type="button" onClick={load}><I n="rotate-right" />جرّب تاني</button></div> : null}
       {!list ? <div className="card sk" style={{ height: 140 }} /> : !shown.length
         ? <div className="state"><span className="ic"><I n="calendar-plus" /></span><h3>{tab === "up" ? "مفيش حجوزات قادمة" : "مفيش حاجة هنا"}</h3><p className="muted">{tab === "up" ? "احجز جلستك الأولى في أقل من دقيقة." : "الحجوزات هتظهر هنا."}</p>{tab === "up" ? <Link className="btn" to={link("/book")}>احجز الآن</Link> : null}</div>
         : <div className="bk">{shown.map((b) => { const t = b.awaiting_email ? TAG.await : TAG[b.status] || TAG.pending; const act = ["pending", "confirmed"].includes(b.status); const past = b.appointment_date.slice(0, 10) < today();
