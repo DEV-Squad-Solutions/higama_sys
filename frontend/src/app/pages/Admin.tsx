@@ -304,9 +304,9 @@ function Works() {
   const shown = d.filter((w) => w.is_published).length;
   const catName = (k: string) => WORK_CATS.find(([x]) => x === k)?.[1] || k;
   return (<div className="bk"><div className="card" style={{ display: "flex", gap: 18, justifyContent: "space-around", textAlign: "center" }}>
-      <div><b style={{ fontSize: 22 }}>{num(d.length)}</b><div className="muted">كل الأعمال</div></div>
-      <div><b style={{ fontSize: 22 }}>{num(shown)}</b><div className="muted">ظاهرة للعملاء</div></div>
-      <div><b style={{ fontSize: 22 }}>{num(d.length - shown)}</b><div className="muted">مخفية</div></div></div>
+      <div><b style={{ fontSize: 22 }}>{numL(d.length)}</b><div className="muted">كل الأعمال</div></div>
+      <div><b style={{ fontSize: 22 }}>{numL(shown)}</b><div className="muted">ظاهرة للعملاء</div></div>
+      <div><b style={{ fontSize: 22 }}>{numL(d.length - shown)}</b><div className="muted">مخفية</div></div></div>
     <button className="btn" onClick={() => show(null)}><I n="plus" />إضافة عمل</button><Msg err={m} />
     {open ? <BottomSheet label={edit ? "تعديل العمل" : "إضافة عمل"} onClose={() => setOpen(false)}><div className="bk"><Msg err={e} />
       <FilePick file={file} set={setFile} video label="اختيار صورة أو فيديو" />
