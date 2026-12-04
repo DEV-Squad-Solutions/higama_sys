@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useParams } from "react-router-dom";
 import { AuthProvider } from "./lib/auth";
 import { CenterProvider, useCenter } from "./lib/center";
 import ErrorLayer from "./lib/ErrorLayer";
@@ -20,6 +20,11 @@ import Booking from "./pages/Booking";
 import { PayStub } from "./pages/Pay";
 import { BookingDetail, Bookings, ConfirmBooking, Done } from "./pages/Bookings";
 
+
+function NotFound() {
+  const { slug } = useParams();
+  return <div className="wrap"><div className="state"><span className="ic"><I n="triangle-exclamation" /></span><h1>الصفحة دي مش موجودة</h1><p className="muted">الرابط غلط أو الصفحة اتنقلت.</p><a className="btn" href={slug ? `/c/${slug}` : "/"}>الرجوع للرئيسية</a></div></div>;
+}
 
 function Pages() {
   const { missing } = useCenter();
@@ -49,7 +54,7 @@ function Pages() {
         <Route path="profile" element={<Profile />} />
         <Route path="bookings" element={<Bookings />} />
         <Route path="bookings/:id" element={<BookingDetail />} />
-        <Route path="*" element={<Navigate to="" replace />} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );
