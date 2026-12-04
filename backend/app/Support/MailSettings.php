@@ -77,6 +77,13 @@ class MailSettings
         DB::table('platform_settings')->updateOrInsert(['key' => self::KEY], ['value' => json_encode($s, JSON_UNESCAPED_UNICODE), 'updated_at' => now(), 'created_at' => now()]);
     }
 
+    public static function clearConnection(): void
+    {
+        $s = self::stored();
+        foreach (['host', 'port', 'encryption', 'username', 'password', 'from_address', 'from_name'] as $k) unset($s[$k]);
+        DB::table('platform_settings')->updateOrInsert(['key' => self::KEY], ['value' => json_encode($s, JSON_UNESCAPED_UNICODE), 'updated_at' => now(), 'created_at' => now()]);
+    }
+
     public static function template(string $key, array $vars = []): array
     {
         $s = self::stored();

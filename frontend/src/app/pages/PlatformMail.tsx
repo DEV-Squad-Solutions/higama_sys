@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errorText } from "../lib/api";
 import { BottomSheet, I } from "../lib/ui";
 import { Fld, Msg } from "./Admin";
-import { useConfirmSave } from "../lib/confirm";
+import { useConfirm, useConfirmSave } from "../lib/confirm";
 
 interface Tpl { label: string; subject: string | null; intro: string | null; default_subject: string; default_intro: string }
 interface Mail { configured: boolean; host: string; port: number; encryption: "tls" | "ssl"; username: string; has_password: boolean; from_address: string; from_name: string; templates: Record<string, Tpl> }
@@ -10,6 +10,7 @@ interface Mail { configured: boolean; host: string; port: number; encryption: "t
 /** Platform-wide email (SMTP) settings: one sender for every center's confirmation emails. Super admin only. */
 export default function PlatformMail() {
   const confirmSave = useConfirmSave();
+  const ask = useConfirm();
   const [d, setD] = useState<Mail | null>(null);
   const [open, setOpen] = useState(false); const [e, setE] = useState(""); const [m, setM] = useState(""); const [busy, setBusy] = useState(false);
   const [f, setF] = useState({ host: "", port: "587", encryption: "tls", username: "", password: "", from_address: "", from_name: "" });
@@ -31,6 +32,12 @@ export default function PlatformMail() {
     } catch (x) { setE(errorText(x)); }
     setBusy(false);
   };
+  const remove = async () => {
+    if (!(await ask({ title: "إزالة إعدادات الإيميل؟", body: "الرسائل مش هتتبعت لحد ما تضيف إعدادات جديدة. نصوص الرسائل هتفضل محفوظة.", confirmText: "إزالة الإعدادات", danger: true }))) return;
+    setE(""); setM(""); setBusy(true);
+    try { const r = await api.delete<Mail>("/platform/mail"); setD(r.data); setM("اتشالت إعدادات الإيميل."); } catch (x) { setE(errorText(x)); }
+    setBusy(false);
+  };
   const test = async () => { setE(""); setM(""); setBusy(true); try { await api.post("/platform/mail/test", { to: to.trim() }); setM("اتبعتت رسالة تجريبية. راجع الإيميل (والـ Spam)."); } catch (x) { setE(errorText(x)); } setBusy(false); };
   return (<section className="card" style={{ marginBottom: 16 }}>
     <h2 className="pl-h" style={{ marginTop: 0 }}>إعدادات الإيميل (لكل المنصة)</h2>
@@ -39,6 +46,7 @@ export default function PlatformMail() {
     <p><span className={`tag ${d.configured ? "ok" : "danger"}`}>{d.configured ? "مفعّل" : "غير مضبوط: الرسائل مش بتتبعت"}</span></p>
     {d.configured ? <ul className="sec-prev"><li><b>السيرفر</b><span dir="ltr">{d.host}:{d.port} ({d.encryption.toUpperCase()})</span></li><li><b>اسم المستخدم</b><span dir="ltr">{d.username || "—"}</span></li><li><b>كلمة السر</b><span>{d.has_password ? "محفوظة (مش بتظهر)" : "غير محفوظة"}</span></li><li><b>المرسل</b><span dir="ltr">{d.from_name ? `${d.from_name} <${d.from_address}>` : d.from_address}</span></li></ul> : null}
     <button className="btn sm sec" onClick={edit}><I n="pen" />{d.configured ? "تعديل" : "إضافة الإعدادات"}</button>
+    {d.configured ? <button className="btn sm sec" style={{ marginInlineStart: 8 }} disabled={busy} onClick={remove}><I n="trash" />إزالة</button> : null}
     {d.configured ? <div className="fld" style={{ marginTop: 12 }}><label htmlFor="pm-to">إرسال رسالة تجريبية إلى</label><input id="pm-to" className="inp" dir="ltr" type="email" value={to} onChange={(x) => setTo(x.target.value)} /><button className="btn sm" style={{ marginTop: 8 }} disabled={busy || !to.includes("@")} onClick={test}><I n="paper-plane" />إرسال تجربة</button></div> : null}
     {open ? <BottomSheet label="إعدادات الإيميل" onClose={() => setOpen(false)}><div className="bk"><Msg err={e} />
       <p className="muted" style={{ fontSize: 14 }}>جيميل: لازم باسورد تطبيق (App password) مش باسورد الحساب. السيرفر smtp.gmail.com والمنفذ 587 (TLS).</p>
