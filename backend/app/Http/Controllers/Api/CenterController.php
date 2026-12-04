@@ -191,6 +191,7 @@ class CenterController extends Controller
         abort_if(Center::count() <= 1, 422, 'مينفعش تحذف آخر مركز.');
         DB::transaction(fn () => $c->delete());
         \Illuminate\Support\Facades\Storage::disk('public')->deleteDirectory('centers/' . $c->id);
+        \App\Models\Media::where('center_id', $c->id)->delete();
         return response()->json(['message' => 'ok']);
     }
 

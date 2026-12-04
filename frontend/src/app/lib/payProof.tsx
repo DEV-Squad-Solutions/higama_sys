@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { api, errorText, guestToken } from "./api";
+import { errorText, guestToken } from "./api";
+import { postImage } from "./upload";
 import { useAuth } from "./auth";
 import { useCenter } from "./center";
 import { I, money } from "./ui";
@@ -31,9 +32,8 @@ export function PayProof({ bookingId, price, amount: given, uploadedAt, status, 
     if (!file) return;
     setErr(""); setBusy(true);
     try {
-      const fd = new FormData(); fd.append("proof", file);
-      const r = await api.post(user ? `/my-bookings/${bookingId}/proof` : `/guest/bookings/${bookingId}/proof`, fd, user ? undefined : { headers: { "X-Guest-Token": guestToken() || "" } });
-      setAt(r.data.proof_uploaded_at || new Date().toISOString()); onUploaded?.(r.data.proof_uploaded_at);
+      const r = await postImage<{ proof_uploaded_at?: string }>(user ? `/my-bookings/${bookingId}/proof` : `/guest/bookings/${bookingId}/proof`, "proof", file, user ? {} : { headers: { "X-Guest-Token": guestToken() || "" } });
+      setAt(r.data.proof_uploaded_at || new Date().toISOString()); onUploaded?.(r.data.proof_uploaded_at || "");
     } catch (x) { setErr(errorText(x)); } finally { setBusy(false); }
   };
   return (

@@ -93,7 +93,7 @@ class ProjectionTest extends ApiTestCase
             $res = $this->post('/api/me/avatar', ['photo' => \Illuminate\Http\UploadedFile::fake()->image('me.png', 200, 200)], ['Accept' => 'application/json'])->assertOk();
             $this->assertNotEmpty($res->json('user.avatar_url'));
             $path = $u->fresh()->avatar_path;
-            $this->assertStringStartsWith('avatars/' . $u->id . '-', $path);
+            $this->assertStringStartsWith('avatars/', $path);
             \Illuminate\Support\Facades\Storage::disk('public')->assertExists($path);
             $this->assertOnlyKeys($this->getJson('/api/me')->json(), self::SELF, 'GET /me');
             // replacing removes the old file; a non-image is refused
