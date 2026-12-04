@@ -16,6 +16,7 @@ class EmailVerificationController extends Controller
     {
         if (!$user->email || $user->email_verified_at) return false;
         try {
+            if (! \App\Support\MailSettings::delivers()) return false;
             \App\Support\MailSettings::send($user->email, new VerifyEmailMail($user, $user->center?->slug));
             return true;
         } catch (\Throwable $e) {
@@ -29,7 +30,10 @@ class EmailVerificationController extends Controller
         $user = $request->user();
         if (!$user->email) return response()->json(['message' => 'الحساب ده من غير إيميل.'], 422);
         if ($user->email_verified_at) return response()->json(['message' => 'الإيميل متأكد بالفعل.', 'verified' => true]);
-        return response()->json(['sent' => self::send($user), 'message' => 'بعتنا لك رابط التأكيد.']);
+        if (! self::send($user)) {
+            return response()->json(['sent' => false, 'message' => 'خدمة البريد مش شغالة دلوقتي، فمقدرناش نبعتلك الرابط. جرّب بعد شوية أو كلّم المركز.', 'code' => 'mail_unavailable'], 503);
+        }
+        return response()->json(['sent' => true, 'message' => 'بعتنا لك رابط التأكيد.']);
     }
 
     public function verify(Request $request)

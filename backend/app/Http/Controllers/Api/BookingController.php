@@ -257,6 +257,7 @@ $request->merge([
     $center = app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default();
     if ($confirmTo) {
         try {
+            if (! \App\Support\MailSettings::delivers()) throw new \RuntimeException('mail cannot be delivered');
             \App\Support\MailSettings::send($confirmTo, new \App\Mail\BookingConfirmMail($booking, $confirmToken, $center->slug ?? null, $holdMin));
             $extra['confirm_email_sent'] = true;
             $booking->notifyClientConfirm();   // their own devices get a generic nudge; the email carries the details
@@ -474,7 +475,7 @@ $request->merge([
         if (! $b->awaiting_email) {
             return response()->json(['message' => 'الحجز مش محتاج تأكيد دلوقتي.', 'error' => 'NOT_AWAITING'], 422);
         }
-        if (! \App\Support\MailSettings::configured()) {
+        if (! \App\Support\MailSettings::delivers()) {
             return response()->json(['message' => 'إرسال الإيميل مش متظبط في المركز ده. كلّم المركز على واتساب.', 'error' => 'MAIL_OFF'], 422);
         }
         $to = $b->user_id ? ($b->user?->email) : $b->guest_email;
