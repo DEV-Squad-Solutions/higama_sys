@@ -22,12 +22,18 @@ class ContentController extends Controller
         $c = app(CurrentCenter::class)->get();
         abort_if(! $c, 400, 'Pick a center with the X-Center header.');
         $request->validate([
-            'file' => 'required|file|max:51200|mimetypes:image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,video/webm,video/quicktime',
+            'file' => 'required|file|max:51200', // the real type is checked from the bytes by MediaService
         ]);
         $f = $request->file('file');
-        abort_if(str_starts_with((string) $f->getMimeType(), 'image/') && $f->getSize() > 12 * 1024 * 1024, 422, 'الصورة أكبر من 12 ميجا');
-        $path = $f->store("centers/{$c->id}", 'public');
-        return response()->json(['path' => $path, 'url' => Storage::disk('public')->url($path)], 201);
+        $svc = app(\App\Media\MediaService::class);
+        $dir = "centers/{$c->id}";
+        try {
+            if (str_starts_with((string) (new \finfo(FILEINFO_MIME_TYPE))->file($f->getRealPath()), 'video/')) $r = $svc->storeVideo($f, $dir, $c->id, $request->user()->id);
+            else $r = $svc->storeImage($f, in_array($request->input('kind'), ['image', 'hero', 'logo', 'icon'], true) ? $request->input('kind') : 'image', $dir, $c->id, $request->user()->id);
+        } catch (\App\Media\MediaException $e) {
+            abort(422, $e->getMessage());
+        }
+        return response()->json(['path' => $r['path'], 'url' => $r['url'], 'thumb_url' => $r['thumb_url'], 'mime' => $r['mime'], 'width' => $r['width'], 'height' => $r['height'], 'size' => $r['size']], 201);
     }
 
     /** An uploaded path may only point inside this center's own folder. */

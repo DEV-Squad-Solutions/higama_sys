@@ -25,7 +25,7 @@ class HomeSectionToggleTest extends ApiTestCase
     {
         $a = $this->admin();
         Sanctum::actingAs($a);
-        $up = $this->postJson('/api/admin/upload', ['file' => \Illuminate\Http\UploadedFile::fake()->create('v.mp4', 50, 'video/mp4')])->assertCreated()->json();
+        $up = $this->postJson('/api/admin/upload', ['file' => \Illuminate\Http\UploadedFile::fake()->createWithContent('v.mp4', "\0\0\0\x18ftypmp42\0\0\0\0mp42isom\0\0\0\x08free")])->assertCreated()->json();
         $this->postJson('/api/admin/works', ['title' => 'فيديو', 'is_published' => true, 'video_path' => $up['path']])->assertCreated()->assertJsonPath('video_url', fn ($v) => str_contains((string) $v, $up['path']));
         $this->getJson('/api/works')->assertOk()->assertJsonPath('data.0.title', 'فيديو');
         Sanctum::actingAs($this->makeUser('customer'));
