@@ -4,6 +4,7 @@ import { AuthProvider } from "./lib/auth";
 import { CenterProvider, useCenter } from "./lib/center";
 import ErrorLayer from "./lib/ErrorLayer";
 import { ConfirmProvider } from "./lib/confirm";
+import { ToastProvider } from "./lib/toast";
 import Shell from "./layout/Shell";
 import { I } from "./lib/ui";
 import { Home, Services, ServiceDetail } from "./pages/Public";
@@ -58,6 +59,7 @@ export default function Root() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <ToastProvider>
         <ConfirmProvider>
         <ErrorLayer />
         <Routes>
@@ -65,6 +67,7 @@ export default function Root() {
           <Route path="/*" element={<CenterProvider slug={null}><Pages /></CenterProvider>} />
         </Routes>
         </ConfirmProvider>
+        </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   );

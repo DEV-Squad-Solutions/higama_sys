@@ -8,6 +8,7 @@ import { I, money, clean } from "../lib/ui";
 import { fmtDate, fmtTime } from "./Booking";
 import { Instructions } from "../lib/instructions";
 import { useConfirm } from "../lib/confirm";
+import { useToast } from "../lib/toast";
 import { ConfirmBookingNotice } from "../lib/bookingConfirm";
 
 interface B { id: number; booking_ref: string; appointment_date: string; appointment_start: string; status: string; awaiting_email?: boolean; confirm_expires_at?: string | null; therapy_session: { name_ar: string; name: string; price: number } | null; specialist?: { name: string } | null; feedback: { rating: number; comment: string | null } | null }
@@ -33,6 +34,7 @@ export function Done() {
 
 export function Bookings() {
   const ask = useConfirm();
+  const toast = useToast();
   const { user, ready } = useAuth();
   const { link } = useCenter();
   const nav = useNavigate();
@@ -50,7 +52,7 @@ export function Bookings() {
   useEffect(load, [load]);
   const cancel = async (b: B) => {
     if (!(await ask({ title: "إلغاء الحجز؟", body: "الحجز هيتلغي ومش هتقدر ترجعه من هنا. لو عايز تحجز تاني ممكن تعملها في أي وقت.", confirmText: "إلغاء الحجز", danger: true }))) return;
-    try { await (user ? api.delete(`/bookings/${b.id}`) : api.delete(`/guest/bookings/${b.id}`, { headers: { "X-Guest-Token": gt! } })); load(); } catch (e) { setErr(errorText(e)); }
+    try { await (user ? api.delete(`/bookings/${b.id}`) : api.delete(`/guest/bookings/${b.id}`, { headers: { "X-Guest-Token": gt! } })); toast("ok", "اتلغى الحجز."); load(); } catch (e) { toast("err", errorText(e)); }
   };
   const shown = (list || []).filter((b) => tab === "up" ? ["pending", "confirmed"].includes(b.status) : tab === "past" ? b.status === "completed" : b.status === "cancelled");
   shown.sort((a, b) => (a.appointment_date + a.appointment_start).localeCompare(b.appointment_date + b.appointment_start) * (tab === "up" ? 1 : -1));

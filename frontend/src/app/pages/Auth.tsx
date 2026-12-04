@@ -4,6 +4,7 @@ import { useCenter } from "../lib/center";
 import { useAuth, homeFor, type OtpStart } from "../lib/auth";
 import { api, errorText } from "../lib/api";
 import { I } from "../lib/ui";
+import { useToast } from "../lib/toast";
 
 const Head = ({ icon, title, sub }: { icon: string; title: string; sub: string }) => (
   <div className="auth-head"><span className="auth-ic"><I n={icon} /></span><h1>{title}</h1><p className="muted">{sub}</p></div>
@@ -130,13 +131,14 @@ export function Signup() {
 
 export function ForgotPassword() {
   const { link } = useCenter();
+  const toast = useToast();
   const [email, setEmail] = useState(""); const [done, setDone] = useState(false); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr("");
     if (!email.includes("@")) { setErr("اكتب الإيميل اللي سجلت به."); return; }
     setBusy(true);
-    try { await api.post("/auth/forgot-password", { email: email.trim() }); setDone(true); }
-    catch (x) { setErr(errorText(x)); } finally { setBusy(false); }
+    try { await api.post("/auth/forgot-password", { email: email.trim() }); setDone(true); toast("ok", "بعتنالك رابط تعيين الباسورد على الإيميل."); }
+    catch (x) { toast("err", errorText(x)); } finally { setBusy(false); }
   };
   return (
     <div className="auth-page"><div className="auth-wrap"><form className="card auth-card" onSubmit={submit} noValidate>

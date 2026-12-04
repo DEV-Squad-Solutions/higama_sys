@@ -1839,3 +1839,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 input:focus,select:focus,textarea:focus{outline:3px solid var(--focus);outline-offset:2px}
 /* .inp:focus (0,2,0) outranks input:focus, so the ring needs the class selector too */
 .inp:focus,.inp:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* toast close button (the surface itself is styled at line ~186) */
+.toast-x{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:inherit;opacity:.75;flex:none}
+.toast-x:hover,.toast-x:focus-visible{opacity:1}
