@@ -23,7 +23,7 @@ class PaymentController extends Controller
     {
         $s = CenterPaymentSetting::forCenter($this->center()->id);
         $ch = $s->onlineChannels();
-        return response()->json(['pay_at_center' => $s->pay_at_center || ! $ch, 'online' => $ch, 'deposit' => $s->depositActive() ? ['mode' => $s->deposit_mode, 'amount' => (float) $s->deposit_amount, 'channel' => 'wallet', 'services' => $s->deposit_mode === 'per_service' ? \App\Models\TherapySession::where('deposit_amount', '>', 0)->pluck('deposit_amount', 'id')->map(fn ($v) => (float) $v)->all() : (object) []] : null, 'currency' => config('payments.currency'), 'refund_fee_percent' => (int) $s->refund_fee_percent]);
+        return response()->json(['pay_at_center' => $s->pay_at_center || ! $ch, 'online' => $ch, 'deposit' => $s->depositActive() ? ['mode' => $s->deposit_mode, 'amount' => (float) $s->deposit_amount, 'channel' => 'wallet', 'services' => $s->deposit_mode === 'per_service' ? \App\Models\TherapySession::where('deposit_amount', '>', 0)->pluck('deposit_amount', 'id')->map(fn ($v) => (float) $v)->all() : (object) []] : null, 'email_ok' => ($ch || $s->depositActive()) ? \App\Support\MailSettings::delivers() : true, 'currency' => config('payments.currency'), 'refund_fee_percent' => (int) $s->refund_fee_percent]);
     }
 
     // ---- center admin -------------------------------------------------
