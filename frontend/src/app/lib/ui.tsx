@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 
 export const I = ({ n, brand }: { n: string; brand?: boolean }) => <i className={`fa-${brand ? "brands" : "solid"} fa-${n}`} aria-hidden="true" />;
 export const num = (n: number | string) => Number(n).toLocaleString("ar-EG");
+/** Latin digits for counts and stat values, so a figure never reads as a glyph (٠ looks like a dot at 24px). */
+export const numL = (n: number | string) => Number(n).toLocaleString("en-US");
 export const money = (n: number) => `${num(n)} ج.م`;
 /** Display any Latin digits as Arabic-Indic so digits look consistent across a screen. */
 export const ar = (v: string | number | null | undefined) => String(v ?? "").replace(/[0-9]/g, (c) => "٠١٢٣٤٥٦٧٨٩"[Number(c)]);
