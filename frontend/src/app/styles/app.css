@@ -1834,3 +1834,6 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 /* option buttons (service / slot pickers): make the focus ring explicit so it
    does not depend on the :focus-visible heuristic for a large custom control */
 .opt:focus-visible,.opts .opt:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* form fields: the ring must not depend on the :focus-visible heuristic, because
+   `input:focus{outline:none}` above resets it whenever the heuristic does not match */
+input:focus,select:focus,textarea:focus{outline:3px solid var(--focus);outline-offset:2px}
