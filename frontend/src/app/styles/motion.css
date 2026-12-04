@@ -1,5 +1,5 @@
 /* Motion layer: one interaction language for the whole project. Uses tokens only; no z-index here. */
-:root{--mo-fast:.16s;--mo-med:.32s;--mo-slow:.55s}
+/* المدد بقت في tokens.css: --dur-1..--dur-4، والأسماء القديمة --mo-* بتشاور عليها */
 @keyframes mo-page{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes mo-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 @keyframes mo-slide-up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
