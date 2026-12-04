@@ -24,7 +24,7 @@ export function Done() {
   const { b, s } = state;
   return (
     <div className="narrow" style={{ textAlign: "center", paddingTop: 20 }}><div className="okmark"><I n="check" /></div><><h1 style={{ fontSize: 34 }}>تم الحجز بنجاح</h1><p className="muted">المركز بيأكد موعدك بعد ما يراجع صورة التحويل.</p></>
-      {staff ? <p className="notice" role="note" data-testid="staff-booked" style={{ margin: "14px 0" }}>الحجز اتسجل باسم العميل. تحويل فودافون كاش وصورته بيتم من حساب العميل نفسه أو من لوحة الإدارة.</p> : <PayProof bookingId={b.id} price={Number((s as { price?: number }).price || 0)} uploadedAt={(b as { proof_uploaded_at?: string | null }).proof_uploaded_at} status="pending" />}
+      {staff ? <p className="notice" role="note" data-testid="staff-booked" style={{ margin: "14px 0" }}>الحجز اتسجل باسم العميل. العميل هو اللي يحوّل فودافون كاش ويرفع الصورة من حسابه أو من لينك حجزه.</p> : <PayProof bookingId={b.id} price={Number((s as { price?: number }).price || 0)} uploadedAt={(b as { proof_uploaded_at?: string | null }).proof_uploaded_at} status="pending" />}
       <div style={{ margin: "16px 0" }}><span className="muted" style={{ display: "block", fontSize: 14 }}>رقم الحجز</span><span className="ref">{b.booking_ref}</span></div>
       <div className="card" style={{ textAlign: "start" }}><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div><div className="sumline"><span>التاريخ</span><b>{fmtDate(b.appointment_date.slice(0, 10))}</b></div><div className="sumline"><span>الوقت</span><b>{fmtTime(b.appointment_start.slice(0, 5))}</b></div></div>
       <div className="stack" style={{ marginTop: 22, display: "grid", gap: 10 }}><Link className="btn block" to={link("/bookings")}><I n="clipboard-list" />حجوزاتي</Link>
