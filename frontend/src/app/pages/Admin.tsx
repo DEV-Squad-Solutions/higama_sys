@@ -612,7 +612,7 @@ export default function Admin() {
             <AccountMenu />
           </div>
         </header>
-        <main id="adx-main" className="adx-main"><View /></main>
+        <main id="adx-main" className="adx-main"><PushToggle banner /><View /></main>
       </div>
     </div>
   );
