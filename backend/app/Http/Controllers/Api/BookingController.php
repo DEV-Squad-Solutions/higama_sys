@@ -209,8 +209,9 @@ $request->merge([
     // Email confirmation: the client must press the link we email before the booking counts. Only when the email is set up
     // and we have an address. Desk bookings and deposit-paid bookings are exempt (a person or a payment already vouches for them).
     $confirmTo = null; $confirmToken = null; $holdMin = (int) config('bookings.email_hold_minutes', 60);
-    if (! $staffMade && ! $online && \App\Support\MailSettings::configured()) {
+    if (! $staffMade && \App\Support\MailSettings::configured()) {
         $confirmTo = $guest ? ($data['guest_email'] ?? null) : ($user->email ?? null);
+        if ($online) $holdMin = min($holdMin, (int) config('payments.hold_minutes'));   // deposit bookings: email must come within the payment hold
     }
     $booking = DB::transaction(function () use (&$confirmToken, $confirmTo, $holdMin, $data, $request, $user, $guestToken, $online, $channel, $session, $payAmount, $isDeposit) {
         $exists = Booking::whereIn('status', ['pending', 'confirmed'])
@@ -294,13 +295,14 @@ $request->merge([
         if (! $b || ! $b->confirm_token_hash || ! hash_equals($b->confirm_token_hash, hash('sha256', $d['t']))) {
             return response()->json(['message' => 'الرابط غلط أو اتستخدم قبل كده.', 'error' => 'BAD_LINK'], 404);
         }
-        if ($b->email_confirmed_at) return response()->json(['ok' => true, 'already' => true, 'booking_ref' => $b->booking_ref]);
+        if ($b->email_confirmed_at) return response()->json(['ok' => true, 'already' => true, 'booking_ref' => $b->booking_ref, 'confirmed' => $b->status === 'confirmed']);
         if ($b->status !== 'pending') {
             return response()->json(['message' => 'الحجز ده اتلغى لأن مدة التأكيد خلصت. احجز موعد جديد.', 'error' => 'EXPIRED'], 410);
         }
-        $b->forceFill(['status' => 'confirmed', 'email_confirmed_at' => now(), 'confirm_expires_at' => null])->save();
-        $b->notifyAdmins();
-        return response()->json(['ok' => true, 'booking_ref' => $b->booking_ref]);
+        // The email alone only proves the client's address. A deposit booking also needs the payment before it is confirmed.
+        $b->forceFill(['email_confirmed_at' => now(), 'confirm_expires_at' => null])->save();
+        $done = $b->settle();
+        return response()->json(['ok' => true, 'booking_ref' => $b->booking_ref, 'confirmed' => $done, 'needs_payment' => ! $done && $b->payment_method === 'online' && $b->payment_status !== 'paid']);
     }
 
     // ── GET /api/bookings/{id} ────────────────────────────

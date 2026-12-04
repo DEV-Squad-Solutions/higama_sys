@@ -166,16 +166,16 @@ export function ConfirmBooking() {
   const { link } = useCenter();
   const [q] = useSearchParams();
   const [st, setSt] = useState<"wait" | "ok" | "expired" | "bad">("wait");
-  const [ref, setRef] = useState("");
+  const [ref, setRef] = useState(""); const [needsPay, setNeedsPay] = useState(false);
   useEffect(() => {
-    api.post("/bookings/confirm-email", { b: Number(q.get("b")), t: q.get("t") }).then((r) => { setRef(r.data.booking_ref || ""); setSt("ok"); },
+    api.post("/bookings/confirm-email", { b: Number(q.get("b")), t: q.get("t") }).then((r) => { setRef(r.data.booking_ref || ""); setNeedsPay(!!r.data.needs_payment); setSt("ok"); },
       (x) => setSt(x?.response?.data?.error === "EXPIRED" ? "expired" : "bad"));
   }, [q]);
-  const msg = { wait: "لحظة...", ok: "تم تأكيد حجزك. بنستناك في الموعد!", expired: "مدة التأكيد خلصت واتلغى الحجز. احجز موعد جديد.", bad: "الرابط غلط أو اتستخدم قبل كده." }[st];
+  const msg = { wait: "لحظة...", ok: needsPay ? "تم تأكيد إيميلك. الحجز هيتأكد أول ما العربون يتدفع." : "تم تأكيد حجزك. بنستناك في الموعد!", expired: "مدة التأكيد خلصت واتلغى الحجز. احجز موعد جديد.", bad: "الرابط غلط أو اتستخدم قبل كده." }[st];
   return (
     <div className="narrow" style={{ textAlign: "center", paddingTop: 20 }}>
       <div className="okmark"><I n={st === "ok" ? "check" : st === "wait" ? "hourglass-half" : "xmark"} /></div>
-      <h1 style={{ fontSize: 30 }}>{st === "ok" ? "الحجز اتأكد" : st === "wait" ? "جاري التأكيد" : "ماقدرناش نأكد الحجز"}</h1><p className="muted">{msg}</p>
+      <h1 style={{ fontSize: 30 }}>{st === "ok" ? (needsPay ? "الإيميل اتأكد" : "الحجز اتأكد") : st === "wait" ? "جاري التأكيد" : "ماقدرناش نأكد الحجز"}</h1><p className="muted">{msg}</p>
       {ref ? <div style={{ margin: "16px 0" }}><span className="muted" style={{ display: "block", fontSize: 14 }}>رقم الحجز</span><span className="ref">{ref}</span></div> : null}
       <div style={{ display: "grid", gap: 10, marginTop: 20 }}>{st === "expired" || st === "bad" ? <Link className="btn block" to={link("/book")}>احجز الآن</Link> : <Link className="btn block" to={link("/bookings")}>حجوزاتي</Link>}</div>
     </div>

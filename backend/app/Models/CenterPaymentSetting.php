@@ -69,6 +69,7 @@ class CenterPaymentSetting extends Model
             'pay_at_center' => $this->pay_at_center, 'card_enabled' => $this->card_enabled, 'wallet_enabled' => $this->wallet_enabled,
             'instapay_enabled' => $this->instapay_enabled, 'mode' => $this->mode, 'payout_note' => $this->payout_note,
             'merchant_id_saved' => filled($this->merchant_id), 'api_key_saved' => filled($this->api_key), 'secret_key_saved' => filled($this->secret_key),
+            'simulated' => \App\Services\KashierGateway::stubAllowed(),
             'online_ready' => $this->hasKeys(), 'keys_verified' => $this->keysVerified(), 'keys_verified_at' => $this->keysVerified() ? $this->keys_verified_at?->toIso8601String() : null, 'deposit_enabled' => $this->deposit_enabled, 'deposit_mode' => $this->deposit_mode, 'deposit_amount' => $this->deposit_amount !== null ? (float) $this->deposit_amount : null, 'deposit_active' => $this->depositActive(), 'refund_fee_percent' => (int) $this->refund_fee_percent,
         ];
     }
