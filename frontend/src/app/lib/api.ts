@@ -39,7 +39,7 @@ export const errorText = (err: unknown): string => {
 
 export interface Center {
   id: number; slug: string; name: string; name_ar: string | null; tagline: string | null; description: string | null;
-  phone: string | null; whatsapp: string | null; vodafone_number?: string | null; payment_note?: string | null; email: string | null; address: string | null; city: string | null;
+  phone: string | null; whatsapp: string | null; vodafone_number?: string | null; pay_mode?: "full" | "fixed"; pay_deposit?: number | string | null; payment_note?: string | null; email: string | null; address: string | null; city: string | null;
   lat: number | null; lng: number | null; map_url: string | null; logo_path: string | null;
   theme: { preset?: string; color?: string; bg?: string; navy?: string } | null; socials: { type: string; url: string; label?: string | null }[] | null; // eslint-disable-next-line @typescript-eslint/no-explicit-any
   content: Record<string, any> | null;

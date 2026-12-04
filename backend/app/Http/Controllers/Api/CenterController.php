@@ -44,6 +44,8 @@ class CenterController extends Controller
         'email' => 'nullable|email|max:255',
         'vodafone_number' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\s-]{8,30}$/'],
         'payment_note' => 'nullable|string|max:500',
+        'pay_mode' => 'nullable|in:full,fixed',
+        'pay_deposit' => 'nullable|numeric|min:1|max:100000',
         'address' => 'nullable|string|max:255',
         'city' => 'nullable|string|max:120',
         'lat' => 'nullable|numeric|between:-90,90',
