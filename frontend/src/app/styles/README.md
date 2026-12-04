@@ -159,3 +159,23 @@ indicators, reduced-motion coverage and heading order are still open.
 `.ins-sec summary::after` and the current `.tabs` button, all `--accent` on a
 dark card = 3.2:1. Fixed with `--lime` (7.8:1). After deploy: 0 failures over
 105 (home), 39 (services), 55 (bookings), 69 (admin bookings) text nodes.
+
+### 2026-12-04 · focus indicator, reduced motion, service-card heading level
+- Focus: every interactive element measured at 390 by focusing it and reading the
+  computed outline colour against the surface behind it (the parent's background,
+  because `outline-offset` puts the ring outside the element). 39 elements, min
+  ratio 5.65:1, zero below the 3:1 that 1.4.11 asks for. `--focus` is owned at
+  runtime by `lib/brand.ts` (lifted in dark), so a CSS dark override would have
+  been dead code — removed. Form fields got a real ring back: they had
+  `outline:none` and only an 18% halo.
+- Reduced motion: CSS was already neutralised globally (`*,*::before,*::after`
+  duration overrides in app.css and motion.css). The gap was JS scrolling:
+  `window.scrollTo` in Booking.tsx and `scrollIntoView` in ErrorLayer.tsx now go
+  through `lib/motion.ts`, which returns `auto` when
+  `prefers-reduced-motion: reduce` matches. Proof is code-level, not a rendered
+  measurement (the media feature cannot be emulated from the tool surface).
+- Service card heading level: `SvcCard` takes `level` (default 3, `2` on
+  /services). Fingerprint before/after deploy: home 390 and 1280 **0 changes** in
+  361 elements; /services 390 and 1280 **4 changes each**, every one an
+  H3→H2 with identical x/y/w/h/font-size/weight/line-height. Outline is now
+  h1 → h2 (cards) → h2 (footer) on /services and h1 → h2 → h3 → h2 on home.
