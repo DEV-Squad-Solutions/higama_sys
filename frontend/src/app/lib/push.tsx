@@ -7,7 +7,7 @@ const toKey = (b64: string) => { const p = "=".repeat((4 - (b64.length % 4)) % 4
 type St = "loading" | "unsupported" | "denied" | "off" | "on";
 
 /** Admin switch: get a push notification on this phone for every new booking. */
-export function PushToggle() {
+export function PushToggle({ banner = false }: { banner?: boolean } = {}) {
   const { user } = useAuth();
   const [st, setSt] = useState<St>("loading"); const [msg, setMsg] = useState("");
   const ok = typeof window !== "undefined" && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
@@ -38,6 +38,19 @@ export function PushToggle() {
   const test = async () => { try { const { data } = await api.post<{ sent: number }>("/push/test"); setMsg(data.sent ? "بعتنا إشعار تجربة." : "مفيش جهاز متسجل."); } catch { setMsg("فشلت التجربة."); } };
   const doc = user?.role === "specialist";
   if (st === "loading" || !(user?.role === "admin" || doc)) return null;
+  if (banner) {
+    if (st === "on") return null;
+    return (
+      <div className="notice" role="region" aria-label="تفعيل إشعارات الموبايل" style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", margin: "0 0 16px" }}>
+        <I n="bell" />
+        <span style={{ flex: 1, minWidth: 180 }}>{st === "unsupported" ? "الإشعارات مش مدعومة في المتصفح ده. على الآيفون: افتح الموقع من Safari ثم \"إضافة إلى الشاشة الرئيسية\" وافتحه منها."
+          : st === "denied" ? "الإشعارات محظورة للموقع ده. فعّلها من إعدادات المتصفح ثم ارجع هنا."
+          : doc ? "فعّل الإشعارات عشان يوصلك تنبيه على موبايلك مع كل حجز جديد ليك." : "فعّل الإشعارات عشان يوصلك تنبيه على موبايلك مع كل حجز جديد وكل إثبات تحويل واستشارة."}</span>
+        {st === "off" ? <button className="btn" onClick={on}><I n="bell" /> فعّل الإشعارات على الموبايل ده</button> : null}
+        {msg ? <small className="muted" style={{ width: "100%" }}>{msg}</small> : null}
+      </div>
+    );
+  }
   if (st === "unsupported") return <p className="muted" style={{ fontSize: 12, padding: "0 12px" }}>الإشعارات مش مدعومة في المتصفح ده. على الآيفون: افتح الموقع من Safari ثم "إضافة إلى الشاشة الرئيسية" وافتحه منها.</p>;
   if (st === "denied") return <p className="muted" style={{ fontSize: 12, padding: "0 12px" }}>الإشعارات محظورة للموقع ده. فعّلها من إعدادات المتصفح.</p>;
   return (
