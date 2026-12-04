@@ -1,5 +1,6 @@
 /* Bars: header, tab bar, section tabs, drawer/rail, save bar. Motion + interactivity layer. */
-:root{--bar-ease:cubic-bezier(.22,.8,.3,1);--bar-spring:cubic-bezier(.34,1.56,.64,1)}
+/* --bar-ease في tokens.css (نفس منحنى --ease-out)؛ النابض خاص بالبارات */
+:root{--bar-spring:cubic-bezier(.34,1.56,.64,1)}
 
 /* shared press + ripple.
    The ripple must be absolutely positioned on its own: React re-renders the
