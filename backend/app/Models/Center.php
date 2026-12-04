@@ -9,7 +9,7 @@ class Center extends Model
 {
     protected $fillable = [
         'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp', 'email',
-        'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content', 'is_active',
+        'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content', 'is_active', 'vodafone_number', 'payment_note', 'pay_mode', 'pay_deposit',
     ];
 
     protected function casts(): array
@@ -21,7 +21,7 @@ class Center extends Model
     public function toPublic(): array
     {
         $out = $this->only(['id', 'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp',
-            'email', 'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content']);
+            'email', 'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content', 'vodafone_number', 'payment_note', 'pay_mode', 'pay_deposit']);
         // A chosen preset is expanded into its colors so the browser needs no list of its own.
         if ($t = \App\Support\Themes::find($out['theme']['preset'] ?? null)) {
             $out['theme'] = ['preset' => $t['id'], 'color' => $t['primary'], 'bg' => $t['bg'], 'navy' => $t['navy']];
@@ -31,6 +31,13 @@ class Center extends Model
             $out['content']['hero_image_url'] = \Illuminate\Support\Facades\Storage::disk('public')->url($out['content']['hero_image']);
         }
         return $out;
+    }
+
+    /** The one place that says how much the customer sends by Vodafone Cash for a service: the whole price, or the deposit the admin set (never more than the price). */
+    public function amountDue(float $price): float
+    {
+        if ($this->pay_mode === 'fixed' && (float) $this->pay_deposit > 0) return round(min((float) $this->pay_deposit, $price), 2);
+        return round($price, 2);
     }
 
     /** Readable, unique, URL-safe name: "Elsharawy Recovery" -> elsharawy-recovery. Arabic is kept. */

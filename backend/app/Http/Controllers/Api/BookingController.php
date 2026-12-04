@@ -60,7 +60,7 @@ class BookingController extends Controller
         $bookings = Booking::select([
                 'id', 'booking_ref', 'therapy_session_id',
                 'appointment_date', 'appointment_start', 'appointment_end',
-                'appointment_time', 'status', 'notes', 'created_at', 'specialist_id', 'confirm_expires_at', 'email_confirmed_at',
+                'appointment_time', 'status', 'notes', 'created_at', 'specialist_id', 'confirm_expires_at', 'email_confirmed_at', 'proof_uploaded_at',
             ])
             ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment'])
             ->ownedBy($request->user())
@@ -408,7 +408,7 @@ $request->merge([
         $b->load(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment']);
         $start = Carbon::parse($b->appointment_date->format('Y-m-d') . ' ' . ($b->appointment_start ?? $b->appointment_time));
         $live = in_array($b->status, ['pending', 'confirmed'], true) && $start->isFuture();
-        return $b->only(['id', 'booking_ref', 'status', 'awaiting_email', 'confirm_expires_at', 'appointment_date', 'appointment_start', 'appointment_end', 'notes', 'complaints', 'conditions', 'goals', 'pain_level', 'injury_location', 'rehab_timing', 'blood_thinner', 'gender', 'guest_name', 'guest_phone', 'payment_method', 'payment_status', 'payment_amount', 'is_deposit', 'created_at'])
+        return $b->only(['id', 'booking_ref', 'status', 'proof_uploaded_at', 'awaiting_email', 'confirm_expires_at', 'appointment_date', 'appointment_start', 'appointment_end', 'notes', 'complaints', 'conditions', 'goals', 'pain_level', 'injury_location', 'rehab_timing', 'blood_thinner', 'gender', 'guest_name', 'guest_phone', 'payment_method', 'payment_status', 'payment_amount', 'is_deposit', 'created_at'])
             + ['therapy_session' => $b->therapySession, 'specialist' => $b->specialist, 'feedback' => $b->feedback, 'editable' => $live, 'cancellable' => $live];
     }
 
@@ -447,6 +447,34 @@ $request->merge([
     // A signed-in owner, or the browser that made the booking (its guest token), already proves it is the client.
     public function mineConfirm(Request $request, int $booking): JsonResponse { return $this->confirmAs($this->mine($request, $booking)); }
     public function guestConfirm(Request $request, int $booking): JsonResponse { return $this->confirmAs($this->guestBooking($request, $booking)); }
+    // ── Vodafone Cash screenshot: the customer uploads it, the admin looks at it and confirms ──
+    public function mineProof(Request $request, int $booking): JsonResponse { return $this->storeProof($request, $this->mine($request, $booking)); }
+    public function guestProof(Request $request, int $booking): JsonResponse { return $this->storeProof($request, $this->guestBooking($request, $booking)); }
+
+    private function storeProof(Request $request, Booking $b): JsonResponse
+    {
+        abort_unless(in_array($b->status, ['pending', 'confirmed'], true), 422, 'الحجز ده مش شغّال.');
+        $request->validate(['proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144']], [
+            'proof.required' => 'اختار صورة التحويل.', 'proof.image' => 'لازم تكون صورة.', 'proof.mimes' => 'الصورة لازم تكون JPG أو PNG أو WEBP.', 'proof.max' => 'الصورة أكبر من 6 ميجا. صغّرها وجرّب تاني.', 'proof.uploaded' => 'الصورة ما اترفعتش. جرّب تاني.',
+        ]);
+        $f = $request->file('proof');
+        $path = $f->storeAs('proofs', \Illuminate\Support\Str::random(40) . '.' . ($f->guessExtension() ?: 'jpg'), 'local');
+        abort_unless($path, 500, 'تعذر حفظ الصورة.');
+        $old = $b->proof_path;
+        $b->forceFill(['proof_path' => $path, 'proof_uploaded_at' => now()])->save();
+        if ($old) \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+        try { $b->notifyAdmins(); } catch (\Throwable $e) { report($e); }
+        return response()->json(['ok' => true, 'proof_uploaded_at' => $b->proof_uploaded_at, 'status' => $b->status]);
+    }
+
+    /** Admin only: streams the screenshot. The file is never reachable by a public URL. */
+    public function proof(int $booking)
+    {
+        $b = Booking::findOrFail($booking);
+        abort_unless($b->proof_path && \Illuminate\Support\Facades\Storage::disk('local')->exists($b->proof_path), 404, 'مفيش صورة.');
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($b->proof_path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
     public function mineResend(Request $request, int $booking): JsonResponse { return $this->resendAs($this->mine($request, $booking)); }
     public function guestResend(Request $request, int $booking): JsonResponse { return $this->resendAs($this->guestBooking($request, $booking)); }
 
