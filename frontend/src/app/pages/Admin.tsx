@@ -142,7 +142,7 @@ function Bookings() {
     { label: "إجمالي النتايج", value: d.total, icon: "calendar-days", tone: "teal" },
     { label: "بانتظار التأكيد", value: count("pending"), icon: "hourglass-half", tone: "amber" },
     { label: "حجوزات مؤكدة", value: count("confirmed"), icon: "circle-check", tone: "green" },
-    { label: "حجوزات النهارده", value: rows.filter((b) => b.appointment_date.slice(0, 10) === today).length, icon: "sun", tone: "navy" },
+    { label: "حجوزات النهارده", value: rows.filter((b) => b.appointment_date.slice(0, 10) === today).length, icon: "calendar-day", tone: "navy" },
   ];
   const tone: Record<string, string> = { pending: "warn", confirmed: "ok", completed: "mute", cancelled: "danger" };
   return (<div className="bk"><Msg err={e2} />
