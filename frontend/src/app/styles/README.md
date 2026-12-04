@@ -179,3 +179,35 @@ dark card = 3.2:1. Fixed with `--lime` (7.8:1). After deploy: 0 failures over
   361 elements; /services 390 and 1280 **4 changes each**, every one an
   H3→H2 with identical x/y/w/h/font-size/weight/line-height. Outline is now
   h1 → h2 (cards) → h2 (footer) on /services and h1 → h2 → h3 → h2 on home.
+
+### 2026-12-04 · focus per route, and why the ring needed two specificity fixes
+Measured at 390 by focusing each interactive element and comparing the computed
+outline colour with the surface behind it (the parent's background):
+
+| route | elements | min ratio | below 3:1 | no indicator |
+|---|---|---|---|---|
+| /admin/bookings | 35 | 6.79 | 0 | 0 |
+| /admin/content | 35 | 6.79 | 0 | 0 |
+| /admin/settings | 35 | 6.79 | 0 | 0 |
+| /book (step 1) | 6 | 6.52 | 0 | 4, all `button.opt[disabled]` (exempt) |
+| /login | 21 | 5.65 | 0 | 0 |
+| login fields | 2 inputs | 6.79 vs field bg | 0 | 0 |
+
+Two real bugs the measurement exposed, both specificity:
+1. `input:focus{outline:none}` cancelled the global `:focus-visible` ring whenever
+   the heuristic did not match — fixed with an explicit `input:focus` ring.
+2. `.inp:focus` (0,2,0) outranked `input:focus` (0,1,1), so the ring still did not
+   render on real fields — fixed with `.inp:focus,.inp:focus-visible`.
+
+Caveat recorded: light-mode ring colour is `tokens.css` `--focus: #0B7A83`
+(4.9:1 on white, computed). It was not measured live because `brand.ts` writes the
+theme as inline custom properties, so flipping `data-mode` by hand does not
+re-render them; the earlier "light mode min 5.65" line in this file was measured
+that way and is not valid.
+
+### 2026-12-04 · states: retry on error
+Works, Gallery and My bookings error states now carry a «جرّب تاني» action
+(`reload()` in `useList`, `load()` in Bookings) instead of a dead "try again"
+sentence. Loading skeletons already existed on all three. Implemented and
+typechecked; not yet exercised against a real failed request (the app uses axios,
+so overriding `window.fetch` in the page does not produce a failure).
