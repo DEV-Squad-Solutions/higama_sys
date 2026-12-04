@@ -45,6 +45,7 @@ export function Bookings() {
   const gt = guestToken();
   const load = useCallback(() => {
     if (!ready) return;
+    setErr("");
     const req = user ? api.get<B[]>("/my-bookings") : gt ? api.get<B[]>("/guest/bookings", { headers: { "X-Guest-Token": gt } }) : null;
     if (!req) { setList([]); return; }
     req.then((r) => setList(r.data)).catch((e) => setErr(errorText(e)));
@@ -114,6 +115,7 @@ export function BookingDetail() {
   const base = user ? `/my-bookings/${id}` : `/guest/bookings/${id}`;
   const load = useCallback(() => {
     if (!ready) return;
+    setErr("");
     if (!user && !gt) { setErr("سجّل دخول أو افتح الحجز من نفس المتصفح اللي حجزت منه."); return; }
     api.get<D>(base, hdr).then((r) => setD(r.data)).catch((e) => setErr(errorText(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
