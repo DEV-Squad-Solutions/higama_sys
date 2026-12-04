@@ -128,14 +128,16 @@ else
 DB_DATABASE=$DB_DATABASE_PATH"
   else
     : "${DB_DATABASE:?DB_DATABASE مطلوب}" "${DB_USERNAME:?DB_USERNAME مطلوب}"
+    _dbpw="${DB_PASSWORD:-}"; _dbpw="${_dbpw//\\/\\\\}"; _dbpw="${_dbpw//\"/\\\"}"; _dbpw="${_dbpw//\$/\\\$}"
     DB_BLOCK="DB_CONNECTION=mysql
 DB_HOST=$DB_HOST
 DB_PORT=$DB_PORT
 DB_DATABASE=$DB_DATABASE
 DB_USERNAME=$DB_USERNAME
-DB_PASSWORD=${DB_PASSWORD:-}"
+DB_PASSWORD=\"${_dbpw}\"
 DB_CHARSET=utf8mb4
 DB_COLLATION=utf8mb4_unicode_ci"
+    unset _dbpw
   fi
 
   # Email: with MAIL_USERNAME + MAIL_PASSWORD in deploy.env the server comes up sending real mail (no admin clicking). Otherwise mail goes to the log only.
