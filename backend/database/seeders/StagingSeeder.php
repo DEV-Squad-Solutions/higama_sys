@@ -47,10 +47,6 @@ class StagingSeeder extends Seeder
         $this->bookings($services, $specialists, $customers);
         $this->consultations($customers);
 
-        \App\Models\CenterPaymentSetting::firstOrCreate(
-            ['center_id' => $center->id],
-            ['pay_at_center' => true, 'mode' => 'test'],
-        );
     }
 
     private function center(Center $center): void
@@ -312,10 +308,6 @@ class StagingSeeder extends Seeder
                     'appointment_start' => $start,
                     'appointment_end' => $end,
                     'status' => $status,
-                    'payment_method' => 'center',
-                    'payment_status' => $paid ? 'paid' : 'unpaid',
-                    'payment_amount' => $paid ? $service->price : null,
-                    'paid_at' => $paid ? Carbon::parse($date.' '.$start) : null,
                     'notes' => 'حجز تجريبي للمعاينة.',
                     'complaints' => ['شد عضلي', 'إجهاد بعد التمرين'],
                     'conditions' => ['لا يوجد'],

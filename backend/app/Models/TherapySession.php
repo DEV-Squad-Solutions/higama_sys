@@ -13,13 +13,12 @@ class TherapySession extends Model
     protected $fillable = [
         'name', 'name_ar', 'description',
         'duration_minutes', 'price', 'is_active', "icon",
-        'name_en', 'description_en', 'category', 'image_path', 'sort_order', 'deposit_amount'
+        'name_en', 'description_en', 'category', 'image_path', 'sort_order'
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
         'price'     => 'float',
-        'deposit_amount' => 'float',
     ];
     protected $appends = ['icon_url', 'image_url'];
 

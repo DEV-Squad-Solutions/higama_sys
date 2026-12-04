@@ -182,7 +182,6 @@ class SpecialistsTest extends ApiTestCase
         $this->getJson('/api/admin/bookings/' . $guest->json('id'))->assertOk();
         // but cannot run the center
         $this->getJson('/api/admin/specialists')->assertForbidden();
-        $this->getJson('/api/admin/payments')->assertForbidden();
         $this->getJson('/api/admin/staff')->assertForbidden();
         $this->getJson('/api/users')->assertForbidden();
 

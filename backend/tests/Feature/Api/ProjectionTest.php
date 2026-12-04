@@ -117,7 +117,7 @@ class ProjectionTest extends ApiTestCase
         $res = $this->getJson('/api/users/' . $u->id)->assertOk();
         $this->assertNoSecrets($res->json());
         $this->assertOnlyKeys($res->json(), ['id', 'name', 'email', 'phone', 'age', 'weight', 'role', 'created_at', 'updated_at', 'perms', 'last_login_at', 'bookings'], 'GET /users/{id}');
-        $this->assertOnlyKeys($res->json('bookings.0'), ['id', 'booking_ref', 'therapy_session_id', 'appointment_date', 'appointment_start', 'appointment_end', 'status', 'awaiting_email', 'created_at', 'therapy_session'], 'user.bookings');
+        $this->assertOnlyKeys($res->json('bookings.0'), ['id', 'booking_ref', 'therapy_session_id', 'appointment_date', 'appointment_start', 'appointment_end', 'status', 'created_at', 'therapy_session'], 'user.bookings');
     }
 
     public function test_booking_responses_embed_only_a_minimal_user(): void

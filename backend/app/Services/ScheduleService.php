@@ -17,7 +17,6 @@ class ScheduleService
 
     public function __construct()
     {
-        Booking::releaseExpiredPayments();
     }
 
     public function forSpecialist(?int $id): static

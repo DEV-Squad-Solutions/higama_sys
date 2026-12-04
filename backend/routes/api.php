@@ -42,11 +42,6 @@ Route::get('/works', [ContentController::class, 'works']);
 Route::get('/testimonials', [ContentController::class, 'testimonials']);
 Route::get('/gallery', [ContentController::class, 'gallery']);
 Route::get('/specialists', [\App\Http\Controllers\Api\SpecialistController::class, 'index']);
-Route::get('/payments/options', [\App\Http\Controllers\Api\PaymentController::class, 'options']);
-Route::post('/payments/kashier/webhook', [\App\Http\Controllers\Api\PaymentController::class, 'webhook'])->middleware('slide:120,60');
-Route::post('/payments/stub/{booking}/{result}', [\App\Http\Controllers\Api\PaymentController::class, 'stub'])->withoutScopedBindings()->middleware('slide:20,60');
-Route::get('/payments/stub/{booking}', [\App\Http\Controllers\Api\PaymentController::class, 'stubInfo']);
-Route::post('/bookings/confirm-email', [BookingController::class, 'confirmEmail'])->middleware('slide:30,60');
 Route::post('/bookings/guest', [BookingController::class, 'store'])->middleware('slide:10,60');
 Route::get('/guest/bookings', [BookingController::class, 'guestBookings'])->middleware('slide:60,60');
 Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCancel'])->middleware('slide:20,60');
@@ -54,8 +49,6 @@ Route::get('/guest/bookings/{booking}', [BookingController::class, 'guestShow'])
 Route::put('/guest/bookings/{booking}', [BookingController::class, 'guestUpdate'])->whereNumber('booking')->middleware('slide:20,60');
 Route::post('/guest/bookings/{booking}/feedback', [BookingController::class, 'guestFeedback'])->middleware('slide:20,60');
 Route::post('/guest/bookings/{booking}/proof', [BookingController::class, 'guestProof'])->whereNumber('booking')->middleware('slide:10,60');
-Route::post('/guest/bookings/{booking}/confirm', [BookingController::class, 'guestConfirm'])->middleware('slide:10,60');
-Route::post('/guest/bookings/{booking}/resend-confirmation', [BookingController::class, 'guestResend'])->middleware('slide:3,60');
 Route::get('/sessions',      [TherapySessionController::class, 'index']);
 Route::get('/slots',         [SlotController::class, 'index']);
 Route::post('/slots/batch',  [SlotController::class, 'batch'])->middleware('slide:30,60');
@@ -100,8 +93,6 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
     Route::get('/my-bookings/{booking}', [BookingController::class, 'mineShow'])->whereNumber('booking');
     Route::put('/my-bookings/{booking}', [BookingController::class, 'mineUpdate'])->whereNumber('booking');
     Route::post('/my-bookings/{booking}/proof', [BookingController::class, 'mineProof'])->whereNumber('booking')->middleware('slide:10,60');
-    Route::post('/my-bookings/{booking}/confirm', [BookingController::class, 'mineConfirm'])->whereNumber('booking')->middleware('slide:10,60');
-    Route::post('/my-bookings/{booking}/resend-confirmation', [BookingController::class, 'mineResend'])->whereNumber('booking')->middleware('slide:3,60');
     Route::apiResource('/bookings',      BookingController::class);
     Route::post('/consultations', [ConsultationController::class, 'store']);
     Route::get('/consultations', [ConsultationController::class, 'index']);
@@ -165,15 +156,11 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
     });
 
     Route::middleware('can:admin')->group(function () {
-        Route::post('/admin/bookings/{booking}/refund-done', [\App\Http\Controllers\Api\PaymentController::class, 'refundDone']);
         Route::get('/admin/specialists', [\App\Http\Controllers\Api\SpecialistController::class, 'adminIndex']);
         Route::post('/admin/specialists', [\App\Http\Controllers\Api\SpecialistController::class, 'store']);
         Route::put('/admin/specialists/{specialist}', [\App\Http\Controllers\Api\SpecialistController::class, 'update']);
         Route::delete('/admin/specialists/{specialist}', [\App\Http\Controllers\Api\SpecialistController::class, 'destroy']);
         Route::post('/admin/specialists/{specialist}/account', [\App\Http\Controllers\Api\SpecialistController::class, 'account']);
-        Route::get('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'show']);
-        Route::post('/admin/payments/verify-keys', [\App\Http\Controllers\Api\PaymentController::class, 'verifyKeys'])->middleware('slide:6,60');
-        Route::put('/admin/payments', [\App\Http\Controllers\Api\PaymentController::class, 'update']);
         Route::get('/admin/audit', [CenterController::class, 'audit']);
         Route::get('/admin/center', [CenterController::class, 'mine']);
         Route::put('/admin/center', [CenterController::class, 'updateMine']);
