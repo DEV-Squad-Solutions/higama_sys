@@ -3,8 +3,10 @@
 namespace Tests\Feature\Api;
 
 use App\Support\WebPush;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 
 /** Admin phones get a web push for every new booking; the crypto is checked end to end. */
@@ -139,5 +141,56 @@ class WebPushTest extends ApiTestCase
         $admin->forceFill(['center_id' => $client->center_id, 'role' => 'customer'])->save();   // back, but no longer an admin
         $this->booking($client);
         Http::assertNothingSent();
+    }
+
+    /** A doctor signs his own phone up and hears only about bookings assigned to him. */
+    public function test_a_doctor_subscribes_from_his_phone_and_hears_only_about_his_own_bookings(): void
+    {
+        $this->openWeek();
+        $doc = $this->makeUser('specialist');
+        $sp = \App\Models\Specialist::create(['name' => 'د. سامي', 'is_active' => true]);
+        $sp->forceFill(['user_id' => $doc->id])->save();
+        Sanctum::actingAs($doc);
+        $this->getJson('/api/push/key')->assertOk();
+        [, $uaPub] = $this->uaKeys();
+        $this->postJson('/api/push/subscribe', ['endpoint' => 'https://push.example.com/send/doc', 'keys' => ['p256dh' => WebPush::b64u($uaPub), 'auth' => WebPush::b64u(random_bytes(16))]])->assertCreated();
+        Http::fake(['push.example.com/*' => Http::response('', 201)]);
+        $client = $this->makeUser('customer');
+        $this->booking($client);                                                  // no doctor on it: his phone stays quiet
+        $this->assertCount(0, Http::recorded());
+        $this->booking($client, null, ['specialist_id' => $sp->id]);               // his booking
+        $hits = collect(Http::recorded())->filter(fn ($pair) => $pair[0]->url() === 'https://push.example.com/send/doc');
+        $this->assertCount(1, $hits);
+    }
+
+    /** The desk hears about a transfer screenshot with its own wording, not "new booking". */
+    public function test_a_proof_upload_pushes_the_desk_with_the_proof_message(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin(); $client = $this->makeUser('customer');
+        $this->subscribe($admin, 'proof');
+        Http::fake(['push.example.com/*' => Http::response('', 201)]);
+        $b = $this->booking($client);
+        Sanctum::actingAs($client);
+        $this->post("/api/my-bookings/{$b->id}/proof", ['proof' => UploadedFile::fake()->image('p.png', 200, 200)], ['Accept' => 'application/json'])->assertOk();
+        $titles = collect(Http::recorded())->map(fn ($pair) => json_decode($this->decrypt($pair[0]->body()), true)['title'] ?? null)->all();
+        $this->assertContains('إثبات تحويل جديد', $titles);
+        $this->assertContains('حجز جديد', $titles);
+    }
+
+    /** A new consultation request pings the desk; the lock screen carries no client text. */
+    public function test_a_new_consultation_pushes_the_desk(): void
+    {
+        $admin = $this->admin(); $client = $this->makeUser('customer');
+        $this->subscribe($admin, 'cons');
+        Http::fake(['push.example.com/*' => Http::response('', 201)]);
+        Sanctum::actingAs($client);
+        $this->postJson('/api/consultations', ['type' => 'chat', 'name' => 'منى', 'message' => 'سؤال خاص'])->assertOk();
+        $sent = Http::recorded();
+        $this->assertCount(1, $sent);
+        $j = json_decode($this->decrypt($sent[0][0]->body()), true);
+        $this->assertSame('استشارة جديدة', $j['title']);
+        $this->assertStringNotContainsString('منى', $j['body']);
+        $this->assertStringEndsWith('/admin/consults', $j['url']);
     }
 }

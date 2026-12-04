@@ -69,6 +69,25 @@ class Booking extends Model
         } catch (\Throwable $e) { report($e); }
     }
 
+    /** The doctor on this booking gets a generic push on his own phone. No client name, service or time on a lock screen. */
+    public function notifyDoctor(): void
+    {
+        try {
+            if (! $this->specialist_id) return;
+            $uid = \App\Models\Specialist::withoutGlobalScopes()->whereKey($this->specialist_id)->value('user_id');
+            if (! $uid) return;                                   // a specialist without a login has no phone to ping
+            \App\Support\WebPush::notifyUser((int) $uid, ['title' => 'حجز جديد', 'body' => 'عندك حجز جديد في جدولك.', 'url' => '/c/' . (\App\Models\Center::withoutGlobalScopes()->whereKey($this->center_id)->value('slug') ?: '') . '/admin/bookings']);
+        } catch (\Throwable $e) { report($e); }
+    }
+
+    /** The customer uploaded the Vodafone transfer screenshot: the desk needs to look at it. */
+    public function notifyAdminsOfProof(): void
+    {
+        try {
+            \App\Support\WebPush::notifyAdmins($this->center_id, ['title' => 'إثبات تحويل جديد', 'body' => 'عميل رفع صورة التحويل. راجع الحجز.', 'url' => '/c/' . (\App\Models\Center::withoutGlobalScopes()->whereKey($this->center_id)->value('slug') ?: '') . '/admin/bookings']);
+        } catch (\Throwable $e) { report($e); }
+    }
+
     protected $casts = [
         'complaints'       => 'array',
         'conditions'       => 'array',
@@ -83,6 +102,7 @@ class Booking extends Model
     {
         // Every new booking (guest, client or desk) pings the center's admin phones. Failures never block a booking.
         static::created(fn ($b) => $b->notifyAdmins());
+        static::created(fn ($b) => $b->notifyDoctor());
         static::created(fn ($b) => $b->mailClient('booking'));
         static::updated(function ($b) { if ($b->wasChanged('status') && $b->status === 'confirmed') $b->mailClient('confirmed'); });
 

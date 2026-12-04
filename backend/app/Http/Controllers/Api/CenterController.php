@@ -90,7 +90,7 @@ class CenterController extends Controller
             'content.instructions.footer' => ['nullable', 'string', 'max:600'],
             'content.home' => ['nullable', 'array', 'max:16'],
             'content.home.hidden' => ['nullable', 'array', 'max:12'],
-            'content.home.hidden.*' => ['string', 'in:services,why,how,team,gallery,works,reviews,about,faq,cta'],
+            'content.home.hidden.*' => ['string', 'in:services,why,how,team,gallery,works,reviews,about,faq,cta,consults'],
             'content.home.*.title' => ['nullable', 'string', 'max:160'],
             'content.home.*.sub' => ['nullable', 'string', 'max:300'],
             'content.home.*.items' => ['nullable', 'array', 'max:12'],

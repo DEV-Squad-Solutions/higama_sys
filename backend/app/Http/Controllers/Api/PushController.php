@@ -7,12 +7,12 @@ use App\Support\WebPush;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** Admin phones subscribe here to get a push notification for every new booking. */
+/** Desk and doctor phones subscribe here: the desk hears about new bookings, proofs and consultations, a doctor hears about his own bookings. */
 class PushController extends Controller
 {
     private function guard(Request $r)
     {
-        abort_unless($r->user()?->role === 'admin', 403, 'للأدمن بس');
+        abort_unless(in_array($r->user()?->role, ['admin', 'specialist'], true), 403, 'للأدمن والدكتور بس');
         return $r->user();
     }
 
