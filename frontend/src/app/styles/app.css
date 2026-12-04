@@ -1825,3 +1825,10 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 /* dark mode: instruction headings and the current bookings tab use --accent on a
    dark card: 3.2:1 -> brand lime (7.8:1). */
 [data-mode="dark"] .ins-grp h3,[data-mode="dark"] .ins-sec summary::after,[data-mode="dark"] .tabs button.active,[data-mode="dark"] .tabs button[aria-selected="true"]{color:var(--lime)}
+
+/* ───── A11y 2026-12-04: focus indicator (WCAG 2.2 AA 1.4.11 needs 3:1) ─────
+   --focus is the brand teal, which is 2.68:1 on the navy surfaces; dark mode
+   gets the lifted accent. Form fields had outline:none and only an 18% halo,
+   so they get a real ring back (the halo stays as depth). */
+[data-mode="dark"]{--focus:#5FC9D1}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}

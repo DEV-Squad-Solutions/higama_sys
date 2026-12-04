@@ -4,6 +4,7 @@ import { api, errorText, saveGuestToken, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
 import { I, money, num, clean } from "../lib/ui";
+import { scrollBehavior } from "../lib/motion";
 import { SvcImg, useServices } from "./Public";
 
 interface Slot { audience?: "all" | "men" | "women"; start_time: string; end_time: string; is_available: boolean; specialist_id?: number | null; specialist_name?: string | null }
@@ -84,7 +85,7 @@ export default function Booking() {
       const taken = (x as { response?: { data?: { error?: string } } })?.response?.data?.error === "TIME_SLOT_NOT_AVAILABLE";
       setErrs({ form: taken ? "الموعد ده اتحجز من شوية. اختر وقت تاني من المتاح." : errorText(x) });
       if (taken) { setTime(null); setStep(2); loadSlots(); }
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
     }
     finally { setBusy(false); }
   };

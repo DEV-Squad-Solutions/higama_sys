@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { I } from "./ui";
+import { scrollBehavior } from "./motion";
 
 const ICON = '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>';
 
@@ -35,7 +36,7 @@ export default function ErrorLayer() {
         }
       }
       setList(all.slice(0, 4)); window.clearTimeout(t); t = window.setTimeout(() => setList([]), 7000);
-      if (first) { first.scrollIntoView({ block: "center", behavior: "smooth" }); try { first.focus({ preventScroll: true }); } catch { /* ignore */ } }
+      if (first) { first.scrollIntoView({ block: "center", behavior: scrollBehavior() }); try { first.focus({ preventScroll: true }); } catch { /* ignore */ } }
     };
     window.addEventListener("er:errors", on);
     return () => { window.removeEventListener("er:errors", on); window.clearTimeout(t); };
