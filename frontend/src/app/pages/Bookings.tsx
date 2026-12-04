@@ -18,11 +18,13 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function Done() {
   const { state } = useLocation() as { state?: { b: { id: number; booking_ref: string; appointment_date: string; appointment_start: string; guest_email?: string}; s: { name_ar: string } } };
   const { link, center } = useCenter();
+  const { user } = useAuth();
+  const staff = !!user && ["admin", "super_admin", "specialist"].includes(user.role);   // staff book on behalf of a client: the client pays and uploads from their own phone
   if (!state) return <div className="narrow"><div className="state"><span className="ic"><I n="calendar-plus" /></span><h3>مفيش حجز جديد</h3><Link className="btn" to={link("/book")}>احجز الآن</Link></div></div>;
   const { b, s } = state;
   return (
     <div className="narrow" style={{ textAlign: "center", paddingTop: 20 }}><div className="okmark"><I n="check" /></div><><h1 style={{ fontSize: 34 }}>تم الحجز بنجاح</h1><p className="muted">المركز بيأكد موعدك بعد ما يراجع صورة التحويل.</p></>
-      <PayProof bookingId={b.id} price={Number((s as { price?: number }).price || 0)} uploadedAt={(b as { proof_uploaded_at?: string | null }).proof_uploaded_at} status="pending" />
+      {staff ? <p className="notice" role="note" data-testid="staff-booked" style={{ margin: "14px 0" }}>الحجز اتسجل باسم العميل. تحويل فودافون كاش وصورته بيتم من حساب العميل نفسه أو من لوحة الإدارة.</p> : <PayProof bookingId={b.id} price={Number((s as { price?: number }).price || 0)} uploadedAt={(b as { proof_uploaded_at?: string | null }).proof_uploaded_at} status="pending" />}
       <div style={{ margin: "16px 0" }}><span className="muted" style={{ display: "block", fontSize: 14 }}>رقم الحجز</span><span className="ref">{b.booking_ref}</span></div>
       <div className="card" style={{ textAlign: "start" }}><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div><div className="sumline"><span>التاريخ</span><b>{fmtDate(b.appointment_date.slice(0, 10))}</b></div><div className="sumline"><span>الوقت</span><b>{fmtTime(b.appointment_start.slice(0, 5))}</b></div></div>
       <div className="stack" style={{ marginTop: 22, display: "grid", gap: 10 }}><Link className="btn block" to={link("/bookings")}><I n="clipboard-list" />حجوزاتي</Link>

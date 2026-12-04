@@ -35,4 +35,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // The API is JSON only: an unauthenticated call must be a 401 even without an
         // Accept header (there is no "login" web route to redirect to).
         $exceptions->shouldRenderJsonWhen(fn ($request, $e) => $request->is('api/*') || $request->expectsJson());
+        // Never show the customer a framework sentence such as "No query results for model [App\Models\Booking]".
+        $exceptions->render(function (\Illuminate\Database\Eloquent\ModelNotFoundException $e, $request) {
+            if ($request->is('api/*') || $request->expectsJson()) return response()->json(['message' => 'مش لاقي الحجز أو العنصر ده. جرّب تفتح الصفحة من جديد.'], 404);
+        });
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                $m = $e->getPrevious() instanceof \Illuminate\Database\Eloquent\ModelNotFoundException ? 'مش لاقي الحجز أو العنصر ده. جرّب تفتح الصفحة من جديد.' : (str_contains($e->getMessage(), 'could not be found') || $e->getMessage() === '' ? 'الصفحة دي مش موجودة.' : $e->getMessage());
+                return response()->json(['message' => $m], 404);
+            }
+        });
     })->create();
