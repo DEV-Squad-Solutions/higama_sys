@@ -1501,7 +1501,7 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 [data-mode="dark"] .adx .card,[data-mode="dark"] .adx .card b,[data-mode="dark"] .adx .card span,[data-mode="dark"] .adx .card p:not(.muted){color:var(--adx-ink)}
 [data-mode="dark"] .adx .muted,[data-mode="dark"] .adx .flbl{color:var(--adx-muted)}
 [data-mode="dark"] .adx .sw{background:var(--bg);border-color:var(--line);color:var(--adx-ink)}
-[data-mode="dark"] .adx .sw .knob{background:var(--text-muted)}
+[data-mode="dark"] .adx .sw .knob{background:var(--line)}
 .sw[aria-checked="true"]{border-color:var(--accent)}
 .sw[aria-checked="true"] .knob{background:var(--accent)}
 .sw:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:var(--r-md)}
@@ -1511,6 +1511,8 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 [data-mode="dark"] .adx .seg button[aria-checked="true"]{background:var(--adx-surface);color:var(--primary)}
 [data-mode="dark"] .adx .btn.sec{color:var(--primary);border-color:var(--primary)}
 [data-mode="dark"] .adx .adx-stat[data-tone] .adx-stat-ic{background:var(--accent-soft);color:var(--primary)}
+/* admin cards set ink on every span; status tags keep their tone colour */
+.adx .card .tag.ok{color:var(--ok)}.adx .card .tag.warn{color:var(--warn)}.adx .card .tag.danger{color:var(--danger)}
 
 /* admin: titles and muted text always follow the admin palette (light and dark) */
 .adx h1,.adx h2,.adx h3,.adx .adx-top-title h1,.adx label{color:var(--adx-ink)}
