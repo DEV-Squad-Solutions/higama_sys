@@ -1816,3 +1816,6 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 .nav a.active{background:var(--accent-soft);color:var(--accent)}
 /* 13px accent links on a dark card: 3.2:1 -> brand lime, 7.8:1. */
 [data-mode="dark"] .pl-url{color:var(--lime)}
+/* dark mode: --accent-soft is the navy surface itself, so the active pill needs
+   a light accent for text: #41C4CC on #083337 = 6.5:1 (was 2.68:1). */
+[data-mode="dark"] .nav a.active,[data-mode="dark"] .nav a[aria-current]{color:var(--lime)}
