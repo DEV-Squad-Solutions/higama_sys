@@ -320,7 +320,7 @@ h1,h2,h3,.logo,.hero h1{color:var(--navy)}
 }
 @media(min-width:768px){
   body{padding-bottom:0}
-  .wrap,.narrow{padding:0 28px}
+  .wrap,.narrow{padding:0 28px;--wrap-pad:28px}
   .nav{display:flex}.tabbar{display:none}.hdr .acc .btn{display:inline-flex}
   .hero{grid-template-columns:1.1fr .9fr;padding:48px 0 32px;gap:28px}
   .hero h1{font-size:clamp(38px,5.2vw,62px)}.arch{height:clamp(300px,40vw,440px);border-radius:999px 999px var(--r-lg) var(--r-lg)}
