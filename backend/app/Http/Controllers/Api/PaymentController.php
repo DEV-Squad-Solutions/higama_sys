@@ -104,17 +104,22 @@ class PaymentController extends Controller
     private function apply(Booking $b, array $data)
     {
         $status = $data['status'] ?? '';
-        if ($b->payment_status === 'paid') return response()->json(['ok' => true, 'duplicate' => true]);
+        if (in_array($b->payment_status, ['paid', 'late_review'], true)) return response()->json(['ok' => true, 'duplicate' => true]);
         if ($status === 'SUCCESS') {
             if (abs((float) ($data['amount'] ?? 0) - (float) $b->payment_amount) > 0.001 || ($data['currency'] ?? '') !== config('payments.currency')) {
                 Log::error('Kashier amount/currency mismatch for booking ' . $b->id);
                 return response()->json(['message' => 'amount mismatch'], 422);
             }
-            $late = $b->status === 'cancelled'; // paid after the hold expired: the owner must refund or rebook
-            $b->forceFill(['payment_status' => 'paid', 'payment_txn' => $data['transactionId'] ?? null, 'paid_at' => now()]);
-            if (! $late) $b->status = 'confirmed';
-            $b->save();
-            if ($late) Log::warning('Booking ' . $b->id . ' was paid after its hold expired; needs manual refund/rebook.');
+            if ($b->status === 'cancelled') {
+                // Money arrived after the hold ended (or after a cancel). The slot is NOT revived and no refund rule is applied here:
+                // the booking is flagged for the owner to review (refund or rebook is the owner's / Ahmed's policy decision).
+                $b->forceFill(['payment_status' => 'late_review', 'refund_status' => 'review', 'payment_txn' => $data['transactionId'] ?? null, 'paid_at' => now()])->save();
+                Log::warning('Booking ' . $b->id . ' was paid after it was cancelled/expired; flagged for owner review, slot not revived.');
+                $b->notifyLatePayment();
+                return response()->json(['ok' => true, 'late' => true]);
+            }
+            $b->forceFill(['payment_status' => 'paid', 'payment_txn' => $data['transactionId'] ?? null, 'paid_at' => now()])->save();
+            $b->settle();   // confirmed only once the email step (if any) is also done
         } elseif ($status === 'FAILURE') {
             $b->forceFill(['payment_status' => 'failed', 'status' => $b->status === 'pending' ? 'cancelled' : $b->status])->save();
         }

@@ -57,6 +57,33 @@ class Booking extends Model
         } catch (\Throwable $e) { report($e); }
     }
 
+    /** Generic text: the owner opens the dashboard to see which booking needs a decision. */
+    public function notifyLatePayment(): void
+    {
+        try {
+            \App\Support\WebPush::notifyAdmins($this->center_id, ['title' => 'دفعة متأخرة تحتاج مراجعة', 'body' => 'افتح لوحة الإدارة لمشاهدة التفاصيل.', 'url' => '/c/' . (\App\Models\Center::withoutGlobalScopes()->whereKey($this->center_id)->value('slug') ?: '') . '/admin/bookings']);
+        } catch (\Throwable $e) { report($e); }
+    }
+
+    /**
+     * The single place a pending booking becomes confirmed. Both conditions must hold:
+     *  - paid, when the booking is an online/deposit one;
+     *  - the client pressed the email link, when an email confirmation was requested for it.
+     * Safe to call in any order and more than once: a booking is confirmed exactly once. Never revives a cancelled booking.
+     */
+    public function settle(): bool
+    {
+        $b = static::withoutGlobalScopes()->find($this->id);
+        if (! $b || $b->status !== 'pending') return false;
+        if ($b->payment_method === 'online' && $b->payment_status !== 'paid') return false;
+        $needsEmail = $b->confirm_token_hash !== null;
+        if ($needsEmail && $b->email_confirmed_at === null) return false;
+        $b->forceFill(['status' => 'confirmed', 'confirm_expires_at' => null])->save();
+        if ($needsEmail) $b->notifyAdmins();   // gated bookings were not announced at creation
+        $this->setRawAttributes($b->getAttributes(), true);
+        return true;
+    }
+
     protected $appends = ['awaiting_email'];
 
     /** True while the booking waits for the client to press the link in the confirmation email. */
@@ -104,7 +131,8 @@ class Booking extends Model
             ->where('payment_expires_at', '<', now())
             ->update(['status' => 'cancelled', 'payment_status' => 'expired']);
         // Bookings the client never confirmed by email give their slot back.
-        static::withoutGlobalScopes()->where('status', 'pending')->whereNull('email_confirmed_at')
+        // A booking that is already paid is never auto-cancelled here (that would strand the client's money): it stays pending for the owner.
+        static::withoutGlobalScopes()->where('status', 'pending')->whereNull('email_confirmed_at')->where('payment_status', '!=', 'paid')
             ->whereNotNull('confirm_expires_at')->where('confirm_expires_at', '<', now())
             ->update(['status' => 'cancelled', 'confirm_expires_at' => null]);
     }
