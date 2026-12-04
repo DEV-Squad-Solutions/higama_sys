@@ -48,12 +48,34 @@ async function upload(file: File): Promise<string> {
   return (await api.post<{ path: string }>("/admin/upload", fd)).data.path;
 }
 
-interface BK { id: number; booking_ref: string; status: string; awaiting_email?: boolean; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; gender?: string | null; notes?: string | null; conditions?: string[] | string | null; goals?: string[] | string | null; blood_thinner?: boolean | number | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; is_deposit?: boolean | number | null; paid_at?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null; email?: string | null; age?: number | null; weight?: number | null } | null; therapy_session: { name_ar: string; price?: number | string; duration_minutes?: number } | null }
+interface BK { proof_uploaded_at?: string | null; created_at?: string; id: number; booking_ref: string; status: string; awaiting_email?: boolean; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; gender?: string | null; notes?: string | null; conditions?: string[] | string | null; goals?: string[] | string | null; blood_thinner?: boolean | number | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; is_deposit?: boolean | number | null; paid_at?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null; email?: string | null; age?: number | null; weight?: number | null } | null; therapy_session: { name_ar: string; price?: number | string; duration_minutes?: number } | null }
 
 const PAYCH: Record<string, string> = { card: "كارت", wallet: "محفظة موبايل (فودافون كاش)", instapay: "إنستا باي" };
 const list = (v: unknown): string[] => (Array.isArray(v) ? v : typeof v === "string" && v ? (() => { try { const p = JSON.parse(v); return Array.isArray(p) ? p : [v]; } catch { return [v]; } })() : []).map(String);
 
 /** Everything about one booking: who, when, and whether it has been paid. */
+/** The Vodafone Cash screenshot: fetched with the admin's session (the file has no public URL) and shown as an image. */
+function ProofImage({ id, at }: { id: number; at: string }) {
+  const [src, setSrc] = useState(""); const [bad, setBad] = useState(false);
+  useEffect(() => {
+    let url = ""; let live = true;
+    api.get(`/admin/bookings/${id}/proof`, { responseType: "blob" }).then((r) => { if (live) { url = URL.createObjectURL(r.data); setSrc(url); } }).catch(() => live && setBad(true));
+    return () => { live = false; if (url) URL.revokeObjectURL(url); };
+  }, [id, at]);
+  if (bad) return <p className="notice err" role="alert">تعذر تحميل صورة التحويل.</p>;
+  return src ? <a href={src} target="_blank" rel="noopener"><img src={src} alt="صورة تحويل فودافون كاش" data-testid="proof-img" style={{ width: "100%", maxHeight: 420, objectFit: "contain", borderRadius: 12, background: "var(--surface-2, #0001)" }} /></a> : <p className="muted">جارٍ تحميل الصورة...</p>;
+}
+
+/** «من ٣ ساعات» for a booking still waiting on the admin. */
+function pendingAge(iso?: string): string {
+  if (!iso) return "";
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  const ar = (n: number) => n.toLocaleString("ar-EG");
+  if (m < 60) return `من ${ar(Math.max(1, m))} دقيقة`;
+  if (m < 1440) { const h = Math.floor(m / 60); return h === 1 ? "من ساعة" : h === 2 ? "من ساعتين" : `من ${ar(h)} ساعات`; }
+  const d = Math.floor(m / 1440); return d === 1 ? "من يوم" : d === 2 ? "من يومين" : `من ${ar(d)} أيام`;
+}
+
 function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => void; act: (id: number, s: string) => void }) {
   if (!b) return null;
   const price = Number(b.therapy_session?.price || 0), paid = b.payment_status === "paid", dep = !!Number(b.is_deposit);
@@ -72,6 +94,7 @@ function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => 
       <div className={"notice " + (pay.tone === "ok" ? "ok" : pay.tone === "danger" ? "err" : "")} style={{ marginBottom: 12 }}><I n={pay.icon} /><span><b>{pay.t}</b><br /><span style={{ fontSize: 14 }}>{pay.sub}</span></span></div>
       {b.refund_status === "review" ? <div className="notice err" style={{ marginBottom: 12 }}><I n="circle-exclamation" /><span>دفعة وصلت متأخر بعد ما الحجز اتلغى أو انتهت مهلته. الموعد ما رجعش. محتاجة مراجعة منك (رد الفلوس أو حجز جديد للعميل).</span></div> : null}
       {b.refund_status === "due" ? <div className="notice err" style={{ marginBottom: 12 }}><I n="circle-exclamation" /><span>استرداد مستحق: {moneyL(Number(b.refund_amount))}</span></div> : null}
+      {b.proof_uploaded_at ? <div style={{ marginBottom: 12 }} data-testid="proof-box"><p className="muted" style={{ margin: "0 0 6px" }}><I n="image" /> صورة التحويل (اترفعت {fmtDateL(b.proof_uploaded_at.slice(0, 10))})</p><ProofImage id={b.id} at={b.proof_uploaded_at} /></div> : b.status === "pending" ? <p className="notice" style={{ marginBottom: 12 }}><I n="hourglass-half" /> لسه العميل ما رفعش صورة التحويل.</p> : null}
       {row("الخدمة", clean(b.therapy_session?.name_ar))}
       {row("الميعاد", <span>{fmtDateL(b.appointment_date.slice(0, 10))} · <bdi>{fmtTimeL(b.appointment_start.slice(0, 5))}</bdi></span>)}
       {row("الدكتور", b.specialist?.name)}
@@ -86,7 +109,7 @@ function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => 
       {row("بياخد مميعات دم", Number(b.blood_thinner) ? "أيوه" : "")}
       {row("ملاحظات", b.notes)}
       <div className="row sh-acts">
-        {b.status === "pending" && !paid && b.payment_status !== "pending" ? <button className="btn" onClick={() => { act(b.id, "confirmed"); onClose(); }}>تأكيد</button> : null}
+        {b.status === "pending" ? <button className="btn" data-testid="confirm-booking" onClick={() => { act(b.id, "confirmed"); onClose(); }}>تأكيد الحجز</button> : null}
         {b.status === "confirmed" ? <button className="btn" onClick={() => { act(b.id, "completed"); onClose(); }}>تمت الجلسة</button> : null}
         {["pending", "confirmed"].includes(b.status) ? <button className="btn sec" onClick={() => { act(b.id, "cancelled"); onClose(); }}>إلغاء الحجز</button> : null}
         <button className="btn sec" onClick={onClose}>إغلاق</button></div>
@@ -183,9 +206,10 @@ function Bookings() {
     <article className="card bk tappable" key={b.id} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a,input,label")) return; setSel(b.id); }}><div className="h"><label className="bulk-check" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={bulk.includes(b.id)} onChange={() => toggleBulk(b.id)} aria-label={`تحديد حجز ${b.user?.name || b.guest_name}`} /></label><button type="button" className="bk-open" onClick={() => setSel(b.id)} aria-label={`تفاصيل حجز ${b.user?.name || b.guest_name}`}><h3>{b.user?.name || b.guest_name} <I n="chevron-left" /></h3></button>{b.payment_status === "paid" ? <span className="tag ok" title="مدفوع أونلاين"><I n="circle-check" /> {b.is_deposit ? "عربون مدفوع" : "مدفوع"}</span> : null}<span className={"tag " + (tone[b.status] || "mute")}>{b.awaiting_email ? "بانتظار التأكيد" : { pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDateL(b.appointment_date.slice(0, 10))} · <bdi>{fmtTimeL(b.appointment_start.slice(0, 5))}</bdi></span><span><bdi>{b.user?.phone || b.guest_phone}</bdi></span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr"><bdi>{b.booking_ref}</bdi></span></div>
       {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {moneyL(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
+      {b.status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }} data-testid="pending-age"><I n="hourglass-half" /> بانتظار مراجعتك {pendingAge(b.created_at)}{b.proof_uploaded_at ? " · الصورة وصلت" : " · من غير صورة"}</p> : null}
       {b.refund_status === "review" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>دفعة وصلت متأخر وتحتاج مراجعتك (افتح الحجز).</span></div> : null}
       {b.refund_status === "due" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>استرداد مستحق للعميل: {moneyL(Number(b.refund_amount))} <button className="btn sm" onClick={async () => { try { await api.post(`/admin/bookings/${b.id}/refund-done`); load(); } catch (x) { setE(errorText(x)); } }}>تم الاسترداد</button></span></div> : b.refund_status === "refunded" ? <p className="muted" style={{ fontSize: 14 }}>تم استرداد {moneyL(Number(b.refund_amount))}</p> : null}
-      <div className="act">{b.status === "pending" && b.payment_status !== "paid" && b.payment_status !== "pending" ? <button className="btn sm" onClick={() => set(b.id, "confirmed")}>تأكيد</button> : null}{b.status === "confirmed" ? <button className="btn sm" onClick={() => set(b.id, "completed")}>تمت الجلسة</button> : null}
+      <div className="act">{b.status === "pending" ? <button className="btn sm" onClick={() => set(b.id, "confirmed")}>تأكيد</button> : null}{b.status === "confirmed" ? <button className="btn sm" onClick={() => set(b.id, "completed")}>تمت الجلسة</button> : null}
         {["pending", "confirmed"].includes(b.status) ? <button className="btn sm ghost" onClick={() => set(b.id, "cancelled")}>إلغاء</button> : null}
         <button className="btn sm ghost" aria-label={`حذف حجز ${b.user?.name || b.guest_name}`} onClick={() => del(b)}><I n="trash" /></button></div></article>))}{sel ? <BookingDetail b={rows.find((x) => x.id === sel)} onClose={() => setSel(null)} act={set} /> : null}</div>);
 }
