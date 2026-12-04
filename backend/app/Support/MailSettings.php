@@ -115,7 +115,19 @@ class MailSettings
     public static function delivers(): bool
     {
         self::apply();
-        return config('mail.default') !== 'log';
+        $driver = config('mail.default');
+        if ($driver === 'log') return false;
+        if ($driver === 'smtp') {
+            // Connect and authenticate without sending anything, so a dead host or a wrong password shows up here, not after we promised a mail.
+            try {
+                $t = Mail::mailer('smtp')->getSymfonyTransport();
+                if (method_exists($t, 'start')) $t->start();
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Mail transport check failed: ' . $e->getMessage());
+                return false;
+            }
+        }
+        return true;
     }
 
     public static function send(string $to, Mailable $mailable): void
