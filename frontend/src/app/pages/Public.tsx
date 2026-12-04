@@ -52,8 +52,9 @@ export const SvcImg = ({ s, size }: { s: Service; size: number }) =>
     </span>
   );
 
-export function SvcCard({ s }: { s: Service }) {
+export function SvcCard({ s, level = 3 }: { s: Service; level?: 2 | 3 }) {
   const { link } = useCenter();
+  const H = (level === 2 ? "h2" : "h3") as "h2" | "h3";
   return (
     <article className="card svc">
       <div className="svc-top">
@@ -61,11 +62,11 @@ export function SvcCard({ s }: { s: Service }) {
           <SvcImg s={s} size={64} />
         </div>
         <div className="svc-id">
-          <h3>
+          <H>
             <Link to={link(`/service/${s.id}`)}>
               {clean(s.name_ar || s.name)}
             </Link>
-          </h3>
+          </H>
           <div className="meta">
             <span className="tag mute">{catName(s.category)}</span>
             <span>
@@ -729,7 +730,7 @@ export function Services() {
           </div>
           <div className="grid c2">
             {shown.map((s) => (
-              <SvcCard key={s.id} s={s} />
+              <SvcCard key={s.id} s={s} level={2} />
             ))}
           </div>
         </>
