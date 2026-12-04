@@ -19,7 +19,14 @@ Do the steps in order. Take a database backup first (step 0).
 ## 2. Environment (`backend/.env` on the server only)
 - [ ] `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY` set, `APP_URL`, `FRONTEND_URL` = the real https origin (a wrong value blocks the browser app).
 - [ ] Database `DB_*`.
-- [ ] `MAIL_*` for real email. Until set, emails only go to the log. Booking emails go to registered users only; guests get none by design.
+- [ ] **Email is automatic from `.env` (no admin clicking).** The platform email card reads the server `.env` first and shows "مفعّل من إعدادات السيرفر (.env)" when it is set. A value saved on the screen still overrides it. Set these in `backend/.env` and run `php artisan config:clear` (or `config:cache`):
+  - `MAIL_MAILER=smtp`
+  - `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_ENCRYPTION=tls`
+  - `MAIL_USERNAME=<the project Gmail address>`
+  - `MAIL_PASSWORD=<a Gmail app password, not the normal Gmail password>` (secret: only ever typed into the server `.env`, never in git or chat)
+  - `MAIL_FROM_ADDRESS=<same Gmail address>` and `MAIL_FROM_NAME=Elsharawy Recovery` (Gmail rewrites a different From address to the login address)
+  - Check: log in as super admin, Platform, Email: the card must say "مفعّل من إعدادات السيرفر (.env)", then send the test message to a real inbox.
+  - Until `MAIL_MAILER=smtp` and a real host are set, emails only go to the log, and the card says not configured. Booking emails go to registered users only; guests get none by design.
 - [ ] `FILESYSTEM_DISK` stays `local` (proofs are on the private disk).
 - [ ] `php artisan storage:link`, and `storage/` and `bootstrap/cache/` writable.
 
