@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, type Center, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
-import { I, money, clean, num, numL, ar, BottomSheet, CAT, FilePick } from "../lib/ui";
+import { I, money, clean, num, numL, ymLabel, ar, BottomSheet, CAT, FilePick } from "../lib/ui";
 import { AccountMenu, Logo } from "../layout/Shell";
 import { fmtDate, fmtTime } from "./Booking";
 import { own, HOME_WHY, HOME_STEPS, HOME_FAQ } from "./Public";
@@ -318,7 +318,12 @@ function Works() {
     {d.length === 0 ? <p className="muted">لسه مفيش أعمال. أضف أول عمل.</p> : null}
     {d.map((w) => <article className="card" key={w.id} style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", opacity: w.is_published ? 1 : 0.65 }}>
       {own(w.image_url) ? <img className="simg" src={own(w.image_url)!} style={{ width: 56, height: 56 }} alt="" /> : w.video_url ? <span className="simg" style={{ width: 56, height: 56, display: "grid", placeItems: "center" }}><I n="video" /></span> : <span className="simg" style={{ width: 56, height: 56, display: "grid", placeItems: "center" }}><I n="briefcase" /></span>}
-      <div style={{ flex: "1 1 160px", minWidth: 0 }}><b>{w.title}</b><div className="muted" style={{ fontSize: 14 }}>{[catName(w.category), w.client, w.work_date ? ar(w.work_date) : ""].filter(Boolean).join(" · ")}{w.is_published ? "" : " · مخفي"}</div></div>
+      <div style={{ flex: "1 1 160px", minWidth: 0 }}><b>{w.title}</b><div className="muted" style={{ fontSize: 14, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+        <span className={"tag " + (w.is_published ? "ok" : "mute")}>{w.is_published ? "ظاهر" : "مخفي"}</span>
+        <span>التصنيف: {catName(w.category)}</span>
+        {w.client ? <span>· {w.client}</span> : null}
+        {w.work_date ? <span>· {ymLabel(w.work_date)}</span> : null}
+      </div></div>
       <div style={{ display: "flex", gap: 4, marginInlineStart: "auto" }}><button className="btn sm ghost" aria-label={w.is_published ? "إخفاء" : "إظهار"} onClick={() => flip(w)}><I n={w.is_published ? "eye" : "eye-slash"} /></button>
       <button className="btn sm ghost" aria-label="تعديل" onClick={() => show(w)}><I n="pen" /></button>
       <button className="btn sm ghost" aria-label="حذف" onClick={async () => { if (await ask({ title: "حذف العمل؟", confirmText: "حذف", danger: true })) { await api.delete(`/admin/works/${w.id}`); load(); } }}><I n="trash" /></button></div></article>)}</div>);

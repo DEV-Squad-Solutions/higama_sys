@@ -43,7 +43,7 @@ input,textarea,select{font:inherit;color:inherit}
 .eyebrow{display:flex;gap:10px;align-items:center;color:var(--accent-hover);font-weight:500;font-size:var(--fs-md)}
 .chip{display:inline-flex;gap:var(--s2);align-items:center;min-height:36px;padding:0 14px;border-radius:var(--r-pill);background:var(--accent-soft);color:var(--accent);font-size:var(--fs-sm);font-weight:500}
 .tag{display:inline-flex;gap:6px;align-items:center;padding:2px 12px;border-radius:var(--r-pill);font-size:13px;font-weight:700}
-.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.warn{background:var(--warn-soft);color:var(--warn)}.tag.danger{background:var(--danger-soft);color:var(--danger)}.tag.mute{background:var(--surface-2);color:var(--text-muted)}
+.tag.mute{background:var(--surface-2);color:var(--text-muted)}.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.warn{background:var(--warn-soft);color:var(--warn)}.tag.danger{background:var(--danger-soft);color:var(--danger)}.tag.mute{background:var(--surface-2);color:var(--text-muted)}
 .sect{padding:44px 0}
 .sect h2{font-size:34px;margin-bottom:6px}
 .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}

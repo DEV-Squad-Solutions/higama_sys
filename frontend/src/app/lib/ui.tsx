@@ -5,6 +5,12 @@ export const I = ({ n, brand }: { n: string; brand?: boolean }) => <i className=
 export const num = (n: number | string) => Number(n).toLocaleString("ar-EG");
 /** Latin digits for counts and stat values, so a figure never reads as a glyph (٠ looks like a dot at 24px). */
 export const numL = (n: number | string) => Number(n).toLocaleString("en-US");
+/** "2026-12" or "2026-12-04" → «ديسمبر ٢٠٢٦» — the admin never shows a raw year-month. */
+export const ymLabel = (v: string) => {
+  const m = /^(\d{4})-(\d{2})/.exec(v);
+  if (!m) return v;
+  return new Date(Number(m[1]), Number(m[2]) - 1, 1, 12).toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
+};
 export const money = (n: number) => `${num(n)} ج.م`;
 /** Display any Latin digits as Arabic-Indic so digits look consistent across a screen. */
 export const ar = (v: string | number | null | undefined) => String(v ?? "").replace(/[0-9]/g, (c) => "٠١٢٣٤٥٦٧٨٩"[Number(c)]);
