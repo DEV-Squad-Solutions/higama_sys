@@ -50,6 +50,18 @@ class Booking extends Model
     public function feedback() { return $this->hasOne(BookingFeedback::class); }
 
     /** Generic on purpose: a lock screen must not show client names, services or times. Never blocks a booking. */
+    /** Notification-only email to a registered user's account address. Guests have no email and get none. Never blocks the booking. */
+    public function mailClient(string $kind): void
+    {
+        try {
+            $email = $this->user_id ? User::withoutGlobalScopes()->whereKey($this->user_id)->value('email') : null;
+            if (! $email) return;
+            \App\Support\MailSettings::send($email, new \App\Mail\BookingNoticeMail($this, $kind));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Booking notice mail failed: ' . $e->getMessage());
+        }
+    }
+
     public function notifyAdmins(): void
     {
         try {
@@ -71,6 +83,9 @@ class Booking extends Model
     {
         // Every new booking (guest, client or desk) pings the center's admin phones. Failures never block a booking.
         static::created(fn ($b) => $b->notifyAdmins());
+        static::created(fn ($b) => $b->mailClient('booking'));
+        static::updated(function ($b) { if ($b->wasChanged('status') && $b->status === 'confirmed') $b->mailClient('confirmed'); });
+
 
         static::creating(function ($b) {
             $b->booking_ref = 'CS-' . strtoupper(\Illuminate\Support\Str::random(6));
