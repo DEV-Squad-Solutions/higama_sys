@@ -5,7 +5,7 @@ import { Fld, Msg } from "./Admin";
 import { useConfirm, useConfirmSave } from "../lib/confirm";
 
 interface Tpl { label: string; subject: string | null; intro: string | null; default_subject: string; default_intro: string }
-interface Mail { configured: boolean; host: string; port: number; encryption: "tls" | "ssl"; username: string; has_password: boolean; from_address: string; from_name: string; templates: Record<string, Tpl> }
+interface Mail { configured: boolean; source?: "settings" | "env" | "none"; host: string; port: number; encryption: "tls" | "ssl"; username: string; has_password: boolean; from_address: string; from_name: string; templates: Record<string, Tpl> }
 
 /** Platform-wide email (SMTP) settings: one sender for every center's confirmation emails. Super admin only. */
 export default function PlatformMail() {
@@ -43,7 +43,7 @@ export default function PlatformMail() {
     <h2 className="pl-h" style={{ marginTop: 0 }}>إعدادات الإيميل (لكل المنصة)</h2>
     <p className="muted" style={{ fontSize: 14 }}>إيميل واحد بيبعت منه رسائل التأكيد وكود التفعيل واستعادة كلمة المرور لكل المراكز.</p>
     <Msg ok={m} err={open ? "" : e} />
-    <p><span className={`tag ${d.configured ? "ok" : "danger"}`}>{d.configured ? "مفعّل" : "غير مضبوط: الرسائل مش بتتبعت"}</span></p>
+    <p><span className={`tag ${d.configured ? "ok" : "danger"}`}>{d.configured ? (d.source === "env" ? "مفعّل من إعدادات السيرفر (.env)" : "مفعّل") : "غير مضبوط: الرسائل مش بتتبعت"}</span></p>
     {d.configured ? <ul className="sec-prev"><li><b>السيرفر</b><span dir="ltr">{d.host}:{d.port} ({d.encryption.toUpperCase()})</span></li><li><b>اسم المستخدم</b><span dir="ltr">{d.username || "—"}</span></li><li><b>كلمة السر</b><span>{d.has_password ? "محفوظة (مش بتظهر)" : "غير محفوظة"}</span></li><li><b>المرسل</b><span dir="ltr">{d.from_name ? `${d.from_name} <${d.from_address}>` : d.from_address}</span></li></ul> : null}
     <button className="btn sm sec" onClick={edit}><I n="pen" />{d.configured ? "تعديل" : "إضافة الإعدادات"}</button>
     {d.configured ? <button className="btn sm sec" style={{ marginInlineStart: 8 }} disabled={busy} onClick={remove}><I n="trash" />إزالة</button> : null}

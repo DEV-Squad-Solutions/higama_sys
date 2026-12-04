@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\Schema;
 /**
  * One SMTP configuration for the whole platform, managed by the super admin.
  * The password is encrypted with the app key and is never returned by the API.
- * When nothing is saved, the .env mail settings stay in force.
+ * Env first: MAIL_MAILER=smtp + MAIL_HOST/PORT/USERNAME/PASSWORD/FROM_* in .env send mail with no clicking
+ * (settings row empty). The screen is an override: a saved value wins, an empty one never blanks the .env value.
+ * apply() runs per send and sets runtime config, so config:cache never freezes a screen change.
  */
 class MailSettings
 {
@@ -37,10 +39,29 @@ class MailSettings
         }
     }
 
-    public static function configured(): bool
+    /** Settings screen holds a connection (host and sender). */
+    public static function savedConfigured(): bool
     {
         $s = self::stored();
         return ! empty($s['host']) && ! empty($s['from_address']);
+    }
+
+    /** .env alone is a real SMTP connection: smtp driver, a non-local host and a sender address. */
+    public static function envConfigured(): bool
+    {
+        $host = (string) env('MAIL_HOST', '');
+        return env('MAIL_MAILER') === 'smtp' && $host !== '' && ! in_array($host, ['127.0.0.1', 'localhost'], true) && filled(env('MAIL_FROM_ADDRESS')) && env('MAIL_FROM_ADDRESS') !== 'hello@example.com';
+    }
+
+    public static function configured(): bool
+    {
+        return self::savedConfigured() || self::envConfigured();
+    }
+
+    /** Where the connection in force comes from: the settings screen, .env, or nowhere. */
+    public static function source(): string
+    {
+        return self::savedConfigured() ? 'settings' : (self::envConfigured() ? 'env' : 'none');
     }
 
     /** Safe view for the admin form: no password, only whether one is saved. */
@@ -51,11 +72,12 @@ class MailSettings
         foreach (self::TEMPLATES as $k => $d) {
             $tpl[$k] = ['label' => $d['label'], 'subject' => $s['templates'][$k]['subject'] ?? null, 'intro' => $s['templates'][$k]['intro'] ?? null, 'default_subject' => $d['subject'], 'default_intro' => $d['intro']];
         }
+        $env = self::source() === 'env';
         return [
-            'configured' => self::configured(),
-            'host' => $s['host'] ?? '', 'port' => (int) ($s['port'] ?? 587), 'encryption' => $s['encryption'] ?? 'tls',
-            'username' => $s['username'] ?? '', 'has_password' => ! empty($s['password']),
-            'from_address' => $s['from_address'] ?? '', 'from_name' => $s['from_name'] ?? '',
+            'configured' => self::configured(), 'source' => self::source(),
+            'host' => $s['host'] ?? ($env ? (string) config('mail.mailers.smtp.host') : ''), 'port' => (int) ($s['port'] ?? ($env ? config('mail.mailers.smtp.port') : 587)), 'encryption' => $s['encryption'] ?? (config('mail.mailers.smtp.scheme') === 'smtps' ? 'ssl' : 'tls'),
+            'username' => $s['username'] ?? ($env ? (string) config('mail.mailers.smtp.username') : ''), 'has_password' => ! empty($s['password']) || ($env && filled(config('mail.mailers.smtp.password'))),
+            'from_address' => $s['from_address'] ?? ($env ? (string) config('mail.from.address') : ''), 'from_name' => $s['from_name'] ?? ($env ? (string) config('mail.from.name') : ''),
             'templates' => $tpl,
         ];
     }
@@ -95,26 +117,27 @@ class MailSettings
         return ['subject' => strtr($subject, $rep), 'intro' => strtr($intro, $rep)];
     }
 
-    /** Point the mailer at the saved SMTP settings (no-op when none are saved: .env stays). */
+    /** Point the mailer at the saved SMTP settings. With nothing saved this is a no-op and .env stays in force; saved values win only when they hold a value. */
     public static function apply(): void
     {
-        if (! self::configured()) return;
+        if (! self::savedConfigured()) return;
         $s = self::stored();
         $pw = null;
         if (! empty($s['password'])) {
             try { $pw = Crypt::decryptString($s['password']); } catch (\Throwable) { $pw = null; }
         }
-        config([
+        $set = [
             'mail.default' => 'smtp',
             'mail.mailers.smtp.host' => $s['host'],
             'mail.mailers.smtp.port' => (int) ($s['port'] ?? 587),
             'mail.mailers.smtp.scheme' => ($s['encryption'] ?? 'tls') === 'ssl' ? 'smtps' : 'smtp',
-            'mail.mailers.smtp.username' => ($s['username'] ?? null) ?: null,
-            'mail.mailers.smtp.password' => $pw,
             'mail.mailers.smtp.url' => null,
             'mail.from.address' => $s['from_address'],
-            'mail.from.name' => ($s['from_name'] ?? null) ?: config('mail.from.name'),
-        ]);
+        ];
+        if (! empty($s['username'])) $set['mail.mailers.smtp.username'] = $s['username'];
+        if ($pw !== null && $pw !== '') $set['mail.mailers.smtp.password'] = $pw;
+        if (! empty($s['from_name'])) $set['mail.from.name'] = $s['from_name'];
+        config($set);
         try { Mail::purge('smtp'); } catch (\Throwable) { /* faked mailer in tests */ }
     }
 
