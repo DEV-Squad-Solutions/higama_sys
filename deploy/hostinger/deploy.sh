@@ -138,6 +138,24 @@ DB_CHARSET=utf8mb4
 DB_COLLATION=utf8mb4_unicode_ci"
   fi
 
+  # Email: with MAIL_USERNAME + MAIL_PASSWORD in deploy.env the server comes up sending real mail (no admin clicking). Otherwise mail goes to the log only.
+  if [[ -n "${MAIL_USERNAME:-}" && -n "${MAIL_PASSWORD:-}" ]]; then
+    _pw="${MAIL_PASSWORD//\\/\\\\}"; _pw="${_pw//\"/\\\"}"; _pw="${_pw//\$/\\\$}"
+    MAIL_BLOCK="MAIL_MAILER=smtp
+MAIL_HOST=${MAIL_HOST:-smtp.gmail.com}
+MAIL_PORT=${MAIL_PORT:-587}
+MAIL_ENCRYPTION=${MAIL_ENCRYPTION:-tls}
+MAIL_USERNAME=\"${MAIL_USERNAME}\"
+MAIL_PASSWORD=\"${_pw}\"
+MAIL_FROM_ADDRESS=\"${MAIL_FROM_ADDRESS:-$MAIL_USERNAME}\"
+MAIL_FROM_NAME=\"${MAIL_FROM_NAME:-\${APP_NAME}}\""
+    unset _pw
+  else
+    MAIL_BLOCK="MAIL_MAILER=log
+MAIL_FROM_ADDRESS=\"no-reply@$DOMAIN_NO_WWW\"
+MAIL_FROM_NAME=\"\${APP_NAME}\""
+    log "تنبيه: MAIL_USERNAME/MAIL_PASSWORD فاضيين: الإيميلات هتتكتب في اللوج بس"
+  fi
   remote "cat > '$REMOTE_BACKEND/.env' && chmod 600 '$REMOTE_BACKEND/.env'" <<ENV
 APP_NAME="Elsharawy Recovery"
 APP_ENV=production
@@ -166,9 +184,7 @@ QUEUE_CONNECTION=sync
 BROADCAST_CONNECTION=log
 FILESYSTEM_DISK=public
 
-MAIL_MAILER=log
-MAIL_FROM_ADDRESS="no-reply@$DOMAIN_NO_WWW"
-MAIL_FROM_NAME="\${APP_NAME}"
+$MAIL_BLOCK
 
 SANCTUM_EXPIRATION=43200
 FRONTEND_URL=$BASE_URL
