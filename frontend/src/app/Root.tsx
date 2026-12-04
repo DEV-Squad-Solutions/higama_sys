@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router-
 import { AuthProvider } from "./lib/auth";
 import { CenterProvider, useCenter } from "./lib/center";
 import ErrorLayer from "./lib/ErrorLayer";
+import ChunkBoundary from "./lib/ChunkBoundary";
 import { ConfirmProvider } from "./lib/confirm";
 import { ToastProvider } from "./lib/toast";
 import Shell from "./layout/Shell";
@@ -14,7 +15,7 @@ import { About, Gallery, Profile, Works } from "./pages/Content";
 const Admin = lazy(() => import("./pages/Admin"));
 const Platform = lazy(() => import("./pages/Platform"));
 const PlatformDoctor = lazy(() => import("./pages/PlatformDoctor"));
-const Later = ({ children }: { children: React.ReactNode }) => <Suspense fallback={<div className="wrap"><div className="card sk" style={{ height: 160 }} /></div>}>{children}</Suspense>;
+const Later = ({ children }: { children: React.ReactNode }) => <ChunkBoundary><Suspense fallback={<div className="wrap"><div className="card sk" style={{ height: 160 }} /></div>}>{children}</Suspense></ChunkBoundary>;
 import Booking from "./pages/Booking";
 import { PayStub } from "./pages/Pay";
 import { BookingDetail, Bookings, ConfirmBooking, Done } from "./pages/Bookings";
