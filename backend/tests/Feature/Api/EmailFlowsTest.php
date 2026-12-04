@@ -94,4 +94,18 @@ class EmailFlowsTest extends ApiTestCase
         $this->postJson('/api/auth/reset-password', ['email' => 'mona@example.test', 'token' => $token, 'password' => 'Brand-new-1', 'password_confirmation' => 'Brand-new-1'])->assertOk();
         $this->postJson('/api/auth/login', ['identifier' => 'mona@example.test', 'password' => 'Brand-new-1'])->assertOk();
     }
+
+    public function test_forgot_password_does_not_claim_success_when_mail_is_log_only(): void
+    {
+        config(['mail.default' => 'log']);
+        $this->postJson('/api/auth/forgot-password', ['email' => 'nobody@example.test'])->assertStatus(503)->assertJsonPath('code', 'mail_unavailable');
+    }
+
+    public function test_forgot_password_reports_a_failed_send(): void
+    {
+        $this->signup();
+        Mail::shouldReceive('purge')->andReturnNull();
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('smtp refused'));
+        $this->postJson('/api/auth/forgot-password', ['email' => 'mona@example.test'])->assertStatus(503)->assertJsonPath('code', 'mail_unavailable');
+    }
 }

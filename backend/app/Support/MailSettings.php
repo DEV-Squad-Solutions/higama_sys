@@ -111,6 +111,13 @@ class MailSettings
         try { Mail::purge('smtp'); } catch (\Throwable) { /* faked mailer in tests */ }
     }
 
+    /** False when mail only goes to the log (no SMTP anywhere): nothing real is delivered, so callers must not claim a send. */
+    public static function delivers(): bool
+    {
+        self::apply();
+        return config('mail.default') !== 'log';
+    }
+
     public static function send(string $to, Mailable $mailable): void
     {
         self::apply();
