@@ -35,6 +35,13 @@ class PlatformMailController extends Controller
         return response()->json(MailSettings::view());
     }
 
+    /** Removes the saved SMTP connection (host, port, login, sender) so a wrong host can be backed out from the screen. Message texts are kept. */
+    public function destroy()
+    {
+        MailSettings::clearConnection();
+        return response()->json(MailSettings::view());
+    }
+
     /** Sends a sample confirmation email with the saved settings so the super admin can check it works. */
     public function test(Request $request)
     {

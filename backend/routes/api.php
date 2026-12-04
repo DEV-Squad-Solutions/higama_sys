@@ -157,6 +157,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
         Route::get('/users', [CenterController::class, 'platformUsers']);
         Route::get('/mail', [\App\Http\Controllers\Api\PlatformMailController::class, 'show']);
         Route::put('/mail', [\App\Http\Controllers\Api\PlatformMailController::class, 'update']);
+        Route::delete('/mail', [\App\Http\Controllers\Api\PlatformMailController::class, 'destroy']);
         Route::post('/mail/test', [\App\Http\Controllers\Api\PlatformMailController::class, 'test'])->middleware('slide:5,60');
     });
 
