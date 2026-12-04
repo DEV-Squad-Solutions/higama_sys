@@ -57,125 +57,25 @@ class Booking extends Model
         } catch (\Throwable $e) { report($e); }
     }
 
-    /** Generic text: the owner opens the dashboard to see which booking needs a decision. */
-    public function notifyLatePayment(): void
-    {
-        try {
-            \App\Support\WebPush::notifyAdmins($this->center_id, ['title' => 'دفعة متأخرة تحتاج مراجعة', 'body' => 'افتح لوحة الإدارة لمشاهدة التفاصيل.', 'url' => '/c/' . (\App\Models\Center::withoutGlobalScopes()->whereKey($this->center_id)->value('slug') ?: '') . '/admin/bookings']);
-        } catch (\Throwable $e) { report($e); }
-    }
-
-    /** The client's own devices get a generic nudge that a booking still waits for their OK (no details on the lock screen). */
-    public function notifyClientConfirm(): void
-    {
-        if (! $this->user_id) return;
-        try {
-            $slug = \App\Models\Center::withoutGlobalScopes()->whereKey($this->center_id)->value('slug') ?: '';
-            \App\Support\WebPush::notifyUser($this->user_id, [
-                'title' => 'حجزك محتاج تأكيد',
-                'body' => 'افتح التطبيق وأكّد الحجز قبل ما المدة تخلص.',
-                'url' => '/c/' . $slug . '/bookings',
-            ]);
-        } catch (\Throwable $e) { report($e); }
-    }
-
-    /**
-     * A reminder while the confirmation window is closing. Runs on ordinary traffic (no cron needed),
-     * at most once every few minutes, and marks each booking so it is reminded only once.
-     */
-    public static function sendDueConfirmReminders(int $withinMinutes = 15): void
-    {
-        try {
-            if (! \Illuminate\Support\Facades\Cache::add('booking-confirm-reminders', 1, 300)) return;
-            $due = static::withoutGlobalScopes()
-                ->where('status', 'pending')->whereNull('email_confirmed_at')->whereNull('confirm_reminded_at')
-                ->whereNotNull('confirm_expires_at')
-                ->where('confirm_expires_at', '<=', now()->addMinutes($withinMinutes))
-                ->where('confirm_expires_at', '>', now())
-                ->where('payment_status', '!=', 'paid')
-                ->limit(50)->get();
-            foreach ($due as $b) {
-                $b->forceFill(['confirm_reminded_at' => now()])->save();
-                $b->notifyClientConfirm();
-            }
-        } catch (\Throwable $e) { report($e); }
-    }
-
-    /**
-     * The single place a pending booking becomes confirmed. Both conditions must hold:
-     *  - paid, when the booking is an online/deposit one;
-     *  - the client pressed the email link, when an email confirmation was requested for it.
-     * Safe to call in any order and more than once: a booking is confirmed exactly once. Never revives a cancelled booking.
-     */
-    public function settle(): bool
-    {
-        $b = static::withoutGlobalScopes()->find($this->id);
-        if (! $b || $b->status !== 'pending') return false;
-        if ($b->payment_method === 'online' && $b->payment_status !== 'paid') return false;
-        $needsEmail = $b->confirm_token_hash !== null;
-        if ($needsEmail && $b->email_confirmed_at === null) return false;
-        $b->forceFill(['status' => 'confirmed', 'confirm_expires_at' => null])->save();
-        if ($needsEmail) $b->notifyAdmins();   // gated bookings were not announced at creation
-        $this->setRawAttributes($b->getAttributes(), true);
-        return true;
-    }
-
-    protected $appends = ['awaiting_email'];
-
-    /** True while the booking waits for the client to press the link in the confirmation email. */
-    public function getAwaitingEmailAttribute(): bool
-    {
-        return $this->status === 'pending' && $this->confirm_expires_at !== null && $this->email_confirmed_at === null;
-    }
-
     protected $casts = [
         'complaints'       => 'array',
         'conditions'       => 'array',
         'goals'            => 'array',
         'appointment_date' => 'date',
         'blood_thinner' => 'boolean',
-        'is_deposit' => 'boolean',
-        'confirm_expires_at' => 'datetime',
-        'email_confirmed_at' => 'datetime',
-        'confirm_reminded_at' => 'datetime',
+        'proof_uploaded_at' => 'datetime',
 
     ];
 
     protected static function booted(): void
     {
-        // A paid booking that gets cancelled (by the customer or the admin) creates a refund due, minus the center's fee.
-        static::saving(function ($b) {
-            // Once the center (or anyone) moves a booking out of pending, the email hold no longer applies.
-            if ($b->isDirty('status') && $b->status !== 'pending') $b->confirm_expires_at = null;
-            if ($b->isDirty('status') && $b->status === 'cancelled' && $b->payment_status === 'paid' && ($b->refund_status ?? 'none') === 'none') {
-                $fee = (int) (CenterPaymentSetting::where('center_id', $b->center_id)->value('refund_fee_percent') ?? 10);
-                $b->refund_amount = round((float) $b->payment_amount * (100 - $fee) / 100, 2);
-                $b->refund_status = 'due';
-            }
-        });
         // Every new booking (guest, client or desk) pings the center's admin phones. Failures never block a booking.
-        static::created(function ($b) {
-            if ($b->confirm_expires_at !== null) return;   // waits for the client's email confirmation; admins hear about it then
-            $b->notifyAdmins();
-        });
+        static::created(fn ($b) => $b->notifyAdmins());
 
         static::creating(function ($b) {
             $b->booking_ref = 'CS-' . strtoupper(\Illuminate\Support\Str::random(6));
         });
     }
-/** Online-payment bookings that were never paid give their slot back. */
-    public static function releaseExpiredPayments(): void
-    {
-        static::withoutGlobalScopes()->where('payment_status', 'pending')->where('status', 'pending')
-            ->where('payment_expires_at', '<', now())
-            ->update(['status' => 'cancelled', 'payment_status' => 'expired']);
-        // Bookings the client never confirmed by email give their slot back.
-        // A booking that is already paid is never auto-cancelled here (that would strand the client's money): it stays pending for the owner.
-        static::withoutGlobalScopes()->where('status', 'pending')->whereNull('email_confirmed_at')->where('payment_status', '!=', 'paid')
-            ->whereNotNull('confirm_expires_at')->where('confirm_expires_at', '<', now())
-            ->update(['status' => 'cancelled', 'confirm_expires_at' => null]);
-    }
-
     public function slot()
     {
         return $this->belongsTo(Slot::class);

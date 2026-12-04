@@ -6,10 +6,10 @@ use App\Models\AuditLog;
 use App\Models\Booking;
 use Laravel\Sanctum\Sanctum;
 
-/** Admin bookings list: day/status/payment/search filters and soft delete. */
+/** Admin bookings list: day/status/search filters and soft delete. */
 class BookingListToolsTest extends ApiTestCase
 {
-    public function test_filters_by_date_status_payment_and_search(): void
+    public function test_filters_by_date_status_and_search(): void
     {
         $admin = $this->admin();
         Sanctum::actingAs($admin);
@@ -17,9 +17,8 @@ class BookingListToolsTest extends ApiTestCase
         $today = now()->toDateString();
         $later = now()->addDays(3)->toDateString();
 
-        $a = $this->booking($this->makeUser(), null, ['appointment_date' => $today, 'status' => 'pending', 'payment_method' => 'center', 'payment_status' => 'unpaid']);
+        $a = $this->booking($this->makeUser(), null, ['appointment_date' => $today, 'status' => 'pending']);
         $b = $this->booking($this->makeUser(), null, ['appointment_date' => $later, 'status' => 'confirmed']);
-        $b->forceFill(['payment_method' => 'online', 'payment_status' => 'paid', 'payment_amount' => 300])->save();
         $c = $this->booking($this->makeUser(), null, ['appointment_date' => $today, 'status' => 'cancelled', 'guest_name' => 'ضيف مميز', 'guest_phone' => '01099998888', 'user_id' => null]);
 
         // date filter: only today's two
@@ -32,15 +31,6 @@ class BookingListToolsTest extends ApiTestCase
         // status filter
         $r = $this->getJson('/api/bookings?status=confirmed')->assertOk();
         $this->assertEquals([$b->id], collect($r->json('data'))->pluck('id')->all());
-
-        // payment filters
-        $this->assertEquals([$b->id], collect($this->getJson('/api/bookings?payment=paid')->json('data'))->pluck('id')->all());
-        $centerIds = collect($this->getJson('/api/bookings?payment=center')->json('data'))->pluck('id');
-        $this->assertTrue($centerIds->contains($a->id));
-        $this->assertFalse($centerIds->contains($b->id));
-        $unpaidIds = collect($this->getJson('/api/bookings?payment=unpaid')->json('data'))->pluck('id');
-        $this->assertTrue($unpaidIds->contains($a->id));
-        $this->assertFalse($unpaidIds->contains($b->id));
 
         // search: guest name, phone and booking ref
         $this->assertEquals([$c->id], collect($this->getJson('/api/bookings?q=' . urlencode('ضيف مميز'))->json('data'))->pluck('id')->all());

@@ -12,7 +12,7 @@ import { PushToggle } from "../lib/push";
 const TABS: [string, string, string, string | null][] = [
   ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
   ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"], ["testimonials", "آراء العملاء", "comments", "works"], ["h-hero", "أول الصفحة (العنوان الرئيسي)", "star", "settings"], ["h-stats", "الأرقام السريعة", "chart-simple", "settings"], ["h-why", "ليه تختارنا؟", "thumbs-up", "settings"], ["h-how", "احجز في ٣ خطوات", "shoe-prints", "settings"], ["h-faq", "أسئلة شائعة", "circle-question", "settings"], ["h-cta", "الدعوة للحجز (آخر الصفحة)", "bullhorn", "settings"],
-  ["specialists", "المتخصصين", "user-doctor", "admin"], ["payments", "الدفع", "credit-card", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
+  ["specialists", "المتخصصين", "user-doctor", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
 const can = (u: { role: string; perms: string[] | null }, k: string | null) => !k || (k === "bookings" ? u.role === "admin" || u.role === "specialist" : k === "admin" ? u.role === "admin" : u.role === "admin" || !!u.perms?.includes(k));
 
@@ -48,9 +48,8 @@ async function upload(file: File): Promise<string> {
   return (await api.post<{ path: string }>("/admin/upload", fd)).data.path;
 }
 
-interface BK { proof_uploaded_at?: string | null; created_at?: string; id: number; booking_ref: string; status: string; awaiting_email?: boolean; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; gender?: string | null; notes?: string | null; conditions?: string[] | string | null; goals?: string[] | string | null; blood_thinner?: boolean | number | null; specialist?: { name: string } | null; payment_status?: string; payment_channel?: string | null; payment_amount?: string | null; is_deposit?: boolean | number | null; paid_at?: string | null; refund_status?: string; refund_amount?: string | null; user: { name: string; phone: string | null; email?: string | null; age?: number | null; weight?: number | null } | null; therapy_session: { name_ar: string; price?: number | string; duration_minutes?: number } | null }
+interface BK { proof_uploaded_at?: string | null; created_at?: string; id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; gender?: string | null; notes?: string | null; conditions?: string[] | string | null; goals?: string[] | string | null; blood_thinner?: boolean | number | null; specialist?: { name: string } | null; payment_amount?: string | null; user: { name: string; phone: string | null; email?: string | null; age?: number | null; weight?: number | null } | null; therapy_session: { name_ar: string; price?: number | string; duration_minutes?: number } | null }
 
-const PAYCH: Record<string, string> = { card: "كارت", wallet: "محفظة موبايل (فودافون كاش)", instapay: "إنستا باي" };
 const list = (v: unknown): string[] => (Array.isArray(v) ? v : typeof v === "string" && v ? (() => { try { const p = JSON.parse(v); return Array.isArray(p) ? p : [v]; } catch { return [v]; } })() : []).map(String);
 
 /** Everything about one booking: who, when, and whether it has been paid. */
@@ -71,35 +70,27 @@ function pendingAge(iso?: string): string {
   if (!iso) return "";
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
   const ar = (n: number) => n.toLocaleString("ar-EG");
-  if (m < 60) return `من ${ar(Math.max(1, m))} دقيقة`;
+  if (m < 60) return m <= 1 ? "من دقيقة" : m === 2 ? "من دقيقتين" : `من ${ar(m)} ${m <= 10 ? "دقايق" : "دقيقة"}`;
   if (m < 1440) { const h = Math.floor(m / 60); return h === 1 ? "من ساعة" : h === 2 ? "من ساعتين" : `من ${ar(h)} ساعات`; }
   const d = Math.floor(m / 1440); return d === 1 ? "من يوم" : d === 2 ? "من يومين" : `من ${ar(d)} أيام`;
 }
 
 function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => void; act: (id: number, s: string) => void }) {
   if (!b) return null;
-  const price = Number(b.therapy_session?.price || 0), paid = b.payment_status === "paid", dep = !!Number(b.is_deposit);
-  const amt = Number(b.payment_amount || 0);
-  const pay = paid
-    ? { tone: "ok", icon: "circle-check", t: dep ? `عربون مدفوع ${moneyL(amt)}` : `مدفوع أونلاين ${moneyL(amt)}`, sub: `${PAYCH[b.payment_channel || ""] || "أونلاين"}${b.paid_at ? " · " + dateL(b.paid_at, { dateStyle: "medium", timeStyle: "short" }) : ""} · اتأكد الحجز تلقائي بدون تأكيد من الدكتور${dep && price > amt ? ` · المتبقي في المركز ${moneyL(price - amt)}` : ""}` }
-    : b.payment_status === "pending" ? { tone: "warn", icon: "hourglass-half", t: "في انتظار الدفع", sub: `${dep ? "عربون " + moneyL(amt) + " · " : ""}لو ما اتدفعش في المدة المحددة الميعاد بيتحرر.` }
-    : b.payment_status === "failed" || b.payment_status === "expired" ? { tone: "danger", icon: "circle-xmark", t: b.payment_status === "failed" ? "الدفع فشل" : "انتهت مهلة الدفع", sub: "الحجز اتلغى وسلوت الميعاد رجع متاح." }
-    : { tone: "mute", icon: "store", t: "الدفع في المركز", sub: price ? `المطلوب ${moneyL(price)} وقت الجلسة` : "" };
+  const amt = Number(b.payment_amount || 0) || Number(b.therapy_session?.price || 0);
   const conds = list(b.conditions), goals = list(b.goals);
   const tone: Record<string, string> = { pending: "warn", confirmed: "ok", completed: "mute", cancelled: "danger" };
   const row = (k: string, v: ReactNode) => v ? <div className="dt-r"><span className="muted">{k}</span><b>{v}</b></div> : null;
   return <BottomSheet label="تفاصيل الحجز" onClose={onClose}>
       <h3 className="sh-name">{b.user?.name || b.guest_name}</h3>
       <p className="muted" style={{ margin: "0 0 12px" }} dir="ltr"><bdi>{b.booking_ref}</bdi></p>
-      <div className={"notice " + (pay.tone === "ok" ? "ok" : pay.tone === "danger" ? "err" : "")} style={{ marginBottom: 12 }}><I n={pay.icon} /><span><b>{pay.t}</b><br /><span style={{ fontSize: 14 }}>{pay.sub}</span></span></div>
-      {b.refund_status === "review" ? <div className="notice err" style={{ marginBottom: 12 }}><I n="circle-exclamation" /><span>دفعة وصلت متأخر بعد ما الحجز اتلغى أو انتهت مهلته. الموعد ما رجعش. محتاجة مراجعة منك (رد الفلوس أو حجز جديد للعميل).</span></div> : null}
-      {b.refund_status === "due" ? <div className="notice err" style={{ marginBottom: 12 }}><I n="circle-exclamation" /><span>استرداد مستحق: {moneyL(Number(b.refund_amount))}</span></div> : null}
+      {b.status === "pending" && amt ? <div className="notice" style={{ marginBottom: 12 }}><I n="wallet" /><span><b>المطلوب تحويله {moneyL(amt)}</b><br /><span style={{ fontSize: 14 }}>فودافون كاش. راجع الصورة وأكّد الحجز.</span></span></div> : null}
       {b.proof_uploaded_at ? <div style={{ marginBottom: 12 }} data-testid="proof-box"><p className="muted" style={{ margin: "0 0 6px" }}><I n="image" /> صورة التحويل (اترفعت {fmtDateL(b.proof_uploaded_at.slice(0, 10))})</p><ProofImage id={b.id} at={b.proof_uploaded_at} /></div> : b.status === "pending" ? <p className="notice" style={{ marginBottom: 12 }}><I n="hourglass-half" /> لسه العميل ما رفعش صورة التحويل.</p> : null}
       {row("الخدمة", clean(b.therapy_session?.name_ar))}
       {row("الميعاد", <span>{fmtDateL(b.appointment_date.slice(0, 10))} · <bdi>{fmtTimeL(b.appointment_start.slice(0, 5))}</bdi></span>)}
       {row("الدكتور", b.specialist?.name)}
-      {row("السعر", price ? <bdi>{moneyL(price)}</bdi> : "")}
-      {row("الحالة", <span className={"tag " + (tone[b.status] || "mute")}>{b.awaiting_email ? "بانتظار التأكيد" : { pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span>)}
+      {row("السعر", Number(b.therapy_session?.price || 0) ? <bdi>{moneyL(Number(b.therapy_session?.price))}</bdi> : "")}
+      {row("الحالة", <span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span>)}
       {row("الموبايل", <a href={`tel:${b.user?.phone || b.guest_phone}`}><bdi>{b.user?.phone || b.guest_phone}</bdi></a>)}
       {row("الإيميل", b.user?.email ? <span dir="ltr"><bdi>{b.user.email}</bdi></span> : "")}
       {row("العميل", b.user ? "حساب مسجّل" : "حجز ضيف (من غير حساب)")}
@@ -117,45 +108,40 @@ function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => 
 }
 
 const STATUS_CHIPS: [string, string][] = [["", "الكل"], ["pending", "قيد المراجعة"], ["confirmed", "مؤكد"], ["completed", "مكتمل"], ["cancelled", "ملغي"]];
-const PAY_CHIPS: [string, string][] = [["", "الكل"], ["paid", "مدفوع أونلاين"], ["center", "في المركز"], ["unpaid", "غير مدفوع"]];
 function Bookings() {
   const ask = useConfirm();
   const [bulk, setBulk] = useState<number[]>([]);
   const today0 = new Date().toLocaleDateString("en-CA");
   const [view, setView] = useState("upcoming"); const [date, setDate] = useState(today0); const [qLive, setQLive] = useState(""); const [q, setQ] = useState("");
-  const [fOpen, setFOpen] = useState(false); const [dView, setDV] = useState("upcoming"); const [dDate, setDD] = useState(today0); const [dSt, setDS] = useState(""); const [dPay, setDP] = useState("");
-  const [st, setSt] = useState(""); const [pay, setPay] = useState("");
+  const [fOpen, setFOpen] = useState(false); const [dView, setDV] = useState("upcoming"); const [dDate, setDD] = useState(today0); const [dSt, setDS] = useState("");
+  const [st, setSt] = useState("");
   useEffect(() => { const t = setTimeout(() => setQ(qLive), 400); return () => clearTimeout(t); }, [qLive]);
-  const path = useMemo(() => { const p = new URLSearchParams(); if (view === "upcoming") p.set("scope", "upcoming"); if (view === "day") p.set("date", date); if (q.trim()) p.set("q", q.trim()); if (st) p.set("status", st); if (pay) p.set("payment", pay); const s = p.toString(); return "/bookings" + (s ? "?" + s : ""); }, [view, date, q, st, pay]);
+  const path = useMemo(() => { const p = new URLSearchParams(); if (view === "upcoming") p.set("scope", "upcoming"); if (view === "day") p.set("date", date); if (q.trim()) p.set("q", q.trim()); if (st) p.set("status", st); const s = p.toString(); return "/bookings" + (s ? "?" + s : ""); }, [view, date, q, st]);
   const { d, err, load } = useLoad<{ data: BK[]; total: number }>(path);
   const [e2, setE] = useState(""); const [sel, setSel] = useState<number | null>(null);
   const set = async (id: number, status: string) => { try { await api.put(`/bookings/${id}`, { status }); load(); } catch (x) { setE(errorText(x)); } };
   const del = async (b: BK) => {
-    const paid = b.payment_status === "paid";
     if (!(await ask({
       title: `حذف الحجز ${b.booking_ref}؟`,
-      body: paid
-        ? `الحجز ده مدفوع (${moneyL(Number(b.payment_amount))}). الحذف هيخفيه من القايمة بس، سجل الدفع بيفضل موجود، والاسترداد بيتم حسب سياسة الاسترداد مش لوحده.`
-        : "حذف مؤقت، بيتخزن في السجل وممكن يترجع.",
+      body: "حذف مؤقت، بيتخزن في السجل وممكن يترجع.",
       confirmText: "حذف", danger: true,
     }))) return;
     try { await api.delete(`/bookings/${b.id}`); load(); } catch (x) { setE(errorText(x)); }
   };
   const delMany = async () => {
     if (!bulk.length) return;
-    const anyPaid = rows.some((b) => bulk.includes(b.id) && b.payment_status === "paid");
     if (!(await ask({
       title: `حذف ${arCount(bulk.length, { one: "حجز", two: "حجزين", few: "حجوزات", many: "حجزًا" })}؟`,
-      body: anyPaid ? "فيه حجوزات مدفوعة ضمن المحدد. الحذف بيخفيها من القايمة بس، وسجل الدفع بيفضل موجود." : "حذف مؤقت، بيتخزن في السجل وممكن يترجع.",
+      body: "حذف مؤقت، بيتخزن في السجل وممكن يترجع.",
       confirmText: "حذف المحدد", danger: true,
     }))) return;
     try { for (const id of bulk) await api.delete(`/bookings/${id}`); setBulk([]); load(); } catch (x) { setE(errorText(x)); load(); }
   };
   const toggleBulk = (id: number) => setBulk((v) => v.includes(id) ? v.filter((x) => x !== id) : [...v, id]);
-  const filtered = !!(q.trim() || st || pay || view !== "upcoming");
-  const nActive = (st ? 1 : 0) + (pay ? 1 : 0) + (view !== "upcoming" ? 1 : 0);
+  const filtered = !!(q.trim() || st || view !== "upcoming");
+  const nActive = (st ? 1 : 0) + (view !== "upcoming" ? 1 : 0);
   const dayLabel = view === "upcoming" ? "القادمة" : view === "all" ? "كل الأيام" : date === today0 ? "النهارده" : dateL(date + "T12:00:00", { weekday: "long", day: "numeric", month: "long" });
-  const openFilters = () => { setDV(view); setDD(date); setDS(st); setDP(pay); setFOpen(true); };
+  const openFilters = () => { setDV(view); setDD(date); setDS(st); setFOpen(true); };
   if (err) return <Msg err={err} />;
   if (!d) return <div className="card sk" style={{ height: 160 }} />;
   const rows = d.data;
@@ -180,9 +166,8 @@ function Bookings() {
         <button type="button" className="flt-day" onClick={openFilters}><I n="calendar" />{dayLabel}</button>
         <span className="flt-count muted">{arCount(d.total, { one: "نتيجة", two: "نتيجتان", few: "نتائج", many: "نتيجة" })}</span>
       </div>
-      {st || pay ? <div className="flt-active">
+      {st ? <div className="flt-active">
         {st ? <button type="button" className="cb" onClick={() => setSt("")}>{STATUS_CHIPS.find(([v]) => v === st)?.[1]}<I n="xmark" /></button> : null}
-        {pay ? <button type="button" className="cb" onClick={() => setPay("")}>{PAY_CHIPS.find(([v]) => v === pay)?.[1]}<I n="xmark" /></button> : null}
       </div> : null}
     </div>
     {fOpen ? <BottomSheet label="فلتر الحجوزات" onClose={() => setFOpen(false)}>
@@ -195,20 +180,16 @@ function Bookings() {
           <span className={"flt-day" + (dView === "day" && dDate !== today0 ? " on" : "")}><input type="date" className="flt-date-inp" value={dView === "day" ? dDate : ""} onChange={(x) => { setDV("day"); setDD(x.target.value); }} aria-label="اختيار يوم معين" /><I n="calendar" />{dView === "day" && dDate !== today0 ? dateL(dDate + "T12:00:00", { day: "numeric", month: "long" }) : "يوم معين"}</span>
         </div></div>
         <div className="flt-group"><span className="flt-lbl">الحالة</span><div className="pills">{STATUS_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={dSt === v} onClick={() => setDS(v)}>{l}</button>)}</div></div>
-        <div className="flt-group"><span className="flt-lbl">الدفع</span><div className="pills">{PAY_CHIPS.map(([v, l]) => <button key={v} type="button" className="cb" aria-pressed={dPay === v} onClick={() => setDP(v)}>{l}</button>)}</div></div>
-        <div className="flt-foot2"><button type="button" className="btn ghost" onClick={() => { setView("upcoming"); setDate(today0); setSt(""); setPay(""); setFOpen(false); }}>مسح</button><button type="button" className="btn" onClick={() => { setView(dView); setDate(dDate); setSt(dSt); setPay(dPay); setFOpen(false); }}>تطبيق</button></div>
+        <div className="flt-foot2"><button type="button" className="btn ghost" onClick={() => { setView("upcoming"); setDate(today0); setSt(""); setFOpen(false); }}>مسح</button><button type="button" className="btn" onClick={() => { setView(dView); setDate(dDate); setSt(dSt); setFOpen(false); }}>تطبيق</button></div>
       </div>
     </BottomSheet> : null}
     {bulk.length ? <div className="card bulk-bar"><span><b>{numL(bulk.length)}</b> متحدد</span><span className="row" style={{ gap: 8 }}>
       <button type="button" className="btn sm danger" onClick={delMany}><I n="trash" />حذف المحدد</button>
       <button type="button" className="btn sm ghost" onClick={() => setBulk([])}>إلغاء التحديد</button></span></div> : null}
     {!rows.length ? <div className="state"><span className="ic"><I n="calendar" /></span><h3>{filtered ? "مفيش نتايج للفلاتر دي" : "مفيش حجوزات لسه"}</h3></div> : rows.map((b) => (
-    <article className="card bk tappable" key={b.id} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a,input,label")) return; setSel(b.id); }}><div className="h"><label className="bulk-check" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={bulk.includes(b.id)} onChange={() => toggleBulk(b.id)} aria-label={`تحديد حجز ${b.user?.name || b.guest_name}`} /></label><button type="button" className="bk-open" onClick={() => setSel(b.id)} aria-label={`تفاصيل حجز ${b.user?.name || b.guest_name}`}><h3>{b.user?.name || b.guest_name} <I n="chevron-left" /></h3></button>{b.payment_status === "paid" ? <span className="tag ok" title="مدفوع أونلاين"><I n="circle-check" /> {b.is_deposit ? "عربون مدفوع" : "مدفوع"}</span> : null}<span className={"tag " + (tone[b.status] || "mute")}>{b.awaiting_email ? "بانتظار التأكيد" : { pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
+    <article className="card bk tappable" key={b.id} onClick={(e) => { if ((e.target as HTMLElement).closest("button,a,input,label")) return; setSel(b.id); }}><div className="h"><label className="bulk-check" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={bulk.includes(b.id)} onChange={() => toggleBulk(b.id)} aria-label={`تحديد حجز ${b.user?.name || b.guest_name}`} /></label><button type="button" className="bk-open" onClick={() => setSel(b.id)} aria-label={`تفاصيل حجز ${b.user?.name || b.guest_name}`}><h3>{b.user?.name || b.guest_name} <I n="chevron-left" /></h3></button><span className={"tag " + (tone[b.status] || "mute")}>{{ pending: "قيد المراجعة", confirmed: "مؤكد", completed: "مكتمل", cancelled: "ملغي" }[b.status]}</span></div>
       <div className="meta"><span>{clean(b.therapy_session?.name_ar)}</span><span>{fmtDateL(b.appointment_date.slice(0, 10))} · <bdi>{fmtTimeL(b.appointment_start.slice(0, 5))}</bdi></span><span><bdi>{b.user?.phone || b.guest_phone}</bdi></span>{b.specialist ? <span>{b.specialist.name}</span> : null}<span dir="ltr"><bdi>{b.booking_ref}</bdi></span></div>
-      {b.payment_status === "paid" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}><I n="circle-check" /> مدفوع أونلاين ({{ card: "كارت", wallet: "محفظة", instapay: "إنستا باي" }[b.payment_channel || ""] || ""}) · {moneyL(Number(b.payment_amount))}</p> : b.payment_status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>في انتظار الدفع الأونلاين</p> : null}
       {b.status === "pending" ? <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }} data-testid="pending-age"><I n="hourglass-half" /> بانتظار مراجعتك {pendingAge(b.created_at)}{b.proof_uploaded_at ? " · الصورة وصلت" : " · من غير صورة"}</p> : null}
-      {b.refund_status === "review" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>دفعة وصلت متأخر وتحتاج مراجعتك (افتح الحجز).</span></div> : null}
-      {b.refund_status === "due" ? <div className="notice err" style={{ marginTop: 8 }}><I n="circle-exclamation" /><span>استرداد مستحق للعميل: {moneyL(Number(b.refund_amount))} <button className="btn sm" onClick={async () => { try { await api.post(`/admin/bookings/${b.id}/refund-done`); load(); } catch (x) { setE(errorText(x)); } }}>تم الاسترداد</button></span></div> : b.refund_status === "refunded" ? <p className="muted" style={{ fontSize: 14 }}>تم استرداد {moneyL(Number(b.refund_amount))}</p> : null}
       <div className="act">{b.status === "pending" ? <button className="btn sm" onClick={() => set(b.id, "confirmed")}>تأكيد</button> : null}{b.status === "confirmed" ? <button className="btn sm" onClick={() => set(b.id, "completed")}>تمت الجلسة</button> : null}
         {["pending", "confirmed"].includes(b.status) ? <button className="btn sm ghost" onClick={() => set(b.id, "cancelled")}>إلغاء</button> : null}
         <button className="btn sm ghost" aria-label={`حذف حجز ${b.user?.name || b.guest_name}`} onClick={() => del(b)}><I n="trash" /></button></div></article>))}{sel ? <BookingDetail b={rows.find((x) => x.id === sel)} onClose={() => setSel(null)} act={set} /> : null}</div>);
@@ -218,18 +199,18 @@ function Services() {
   const confirmSave = useConfirmSave();
   const ask = useConfirm();
   const { d, err, load } = useLoad<Service[]>("/all-sessions");
-  const empty = { id: 0, name: "", name_ar: "", price: "", deposit_amount: "", duration_minutes: "60", category: "", description: "" };
+  const empty = { id: 0, name: "", name_ar: "", price: "", duration_minutes: "60", category: "", description: "" };
   const [f, setF] = useState<typeof empty | null>(null); const [m, setM] = useState(""); const [e, setE] = useState(""); const [file, setFile] = useState<File | null>(null);
   const save = async () => { if (!(await confirmSave())) return;
     setE(""); try {
       const image_path = file ? await upload(file) : undefined;
-      const body = { name: f!.name_ar, name_ar: f!.name_ar, price: Number(f!.price), deposit_amount: Number(f!.deposit_amount) || null, duration_minutes: Number(f!.duration_minutes), category: f!.category || null, description: f!.description || null, ...(image_path ? { image_path } : {}) };
+      const body = { name: f!.name_ar, name_ar: f!.name_ar, price: Number(f!.price), duration_minutes: Number(f!.duration_minutes), category: f!.category || null, description: f!.description || null, ...(image_path ? { image_path } : {}) };
       await (f!.id ? api.put(`/sessions/${f!.id}`, body) : api.post("/sessions", body)); setM("تم الحفظ."); setF(null); setFile(null); load();
     } catch (x) { setE(errorText(x)); }
   };
   const del = async (s: Service) => { if (!(await ask({ title: `حذف "${clean(s.name_ar)}"؟`, body: "الخدمة هتتشال من صفحة الحجز. الحجوزات القديمة بتفضل في السجل.", confirmText: "حذف", danger: true }))) return; try { await api.delete(`/sessions/${s.id}`); load(); } catch (x) { setE(errorText(x)); } };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  const sheet = f ? <BottomSheet label={f.id ? "تعديل خدمة" : "خدمة جديدة"} onClose={() => { setF(null); setFile(null); }}><div className="bk"><Msg err={e} /><Fld id="s-n" label="اسم الخدمة" v={f.name_ar} set={(v) => setF({ ...f, name_ar: v })} /><Fld id="s-p" label="السعر (ج.م)" v={String(f.price)} set={(v) => setF({ ...f, price: v })} inputMode="numeric" dir="ltr" /><Fld id="s-dep" label="عربون الحجز لهذه الخدمة (ج.م، لو العربون لكل خدمة)" v={String(f.deposit_amount ?? "")} set={(v) => setF({ ...f, deposit_amount: v.replace(/[^\d]/g, "") })} inputMode="numeric" dir="ltr" />
+  const sheet = f ? <BottomSheet label={f.id ? "تعديل خدمة" : "خدمة جديدة"} onClose={() => { setF(null); setFile(null); }}><div className="bk"><Msg err={e} /><Fld id="s-n" label="اسم الخدمة" v={f.name_ar} set={(v) => setF({ ...f, name_ar: v })} /><Fld id="s-p" label="السعر (ج.م)" v={String(f.price)} set={(v) => setF({ ...f, price: v })} inputMode="numeric" dir="ltr" />
     <Fld id="s-d" label="المدة بالدقايق" v={String(f.duration_minutes)} set={(v) => setF({ ...f, duration_minutes: v })} inputMode="numeric" dir="ltr" /><div className="fld"><label htmlFor="s-c">التصنيف</label><select id="s-c" className="inp" value={f.category || ""} onChange={(x) => setF({ ...f, category: x.target.value })}><option value="">بدون تصنيف</option>{Object.entries(CAT).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
     <div className="fld"><label htmlFor="s-t">الوصف</label><textarea id="s-t" className="inp" value={f.description || ""} onChange={(x) => setF({ ...f, description: x.target.value })} /></div>
     <div className="fld"><span className="flbl">صورة (اختياري)</span><FilePick file={file} set={setFile} /></div>
@@ -237,7 +218,7 @@ function Services() {
   return (<div className="bk"><Msg ok={m} err={e} /><button className="btn" onClick={() => { setM(""); setE(""); setF(empty); }}><I n="plus" />خدمة جديدة</button>{sheet}
     {d.map((s) => <article className="card" key={s.id} style={{ display: "flex", gap: 12, alignItems: "center" }}>{own(s.image_url || s.icon_url) ? <img className="simg" src={own(s.image_url || s.icon_url)!} width={48} height={48} alt="" /> : null}
       <div style={{ flex: 1 }}><b>{clean(s.name_ar)}</b><div className="muted" style={{ fontSize: 14 }}>{moneyL(s.price)} · {s.duration_minutes} د</div></div>
-      <button className="btn sm sec" onClick={() => setF({ id: s.id, name: s.name, name_ar: s.name_ar, price: String(s.price), deposit_amount: s.deposit_amount ? String(s.deposit_amount) : "", duration_minutes: String(s.duration_minutes), category: s.category || "", description: s.description || "" })}>تعديل</button>
+      <button className="btn sm sec" onClick={() => setF({ id: s.id, name: s.name, name_ar: s.name_ar, price: String(s.price), duration_minutes: String(s.duration_minutes), category: s.category || "", description: s.description || "" })}>تعديل</button>
       <button className="btn sm ghost" onClick={() => del(s)} aria-label="حذف"><I n="trash" /></button></article>)}</div>);
 }
 
@@ -514,69 +495,6 @@ function Specialists() {
       {acc === s.id ? <Account sp={s} done={() => { setAcc(null); load(); }} /> : null}{open === s.id ? <Hours sp={s} done={() => { setOpen(null); load(); }} /> : null}</article>)}</div>);
 }
 
-interface PaySet { pay_at_center: boolean; card_enabled: boolean; wallet_enabled: boolean; instapay_enabled: boolean; mode: string; payout_note: string | null; refund_fee_percent: number; simulated?: boolean; merchant_id_saved: boolean; api_key_saved: boolean; secret_key_saved: boolean; online_ready: boolean; deposit_mode: string; keys_verified: boolean; deposit_enabled: boolean; deposit_amount: number | null; deposit_active: boolean }
-function Payments() {
-  const confirmSave = useConfirmSave();
-  const { d, err, load } = useLoad<PaySet>("/admin/payments");
-  const [f, setF] = useState<PaySet | null>(null); const [k, setK] = useState({ merchant_id: "", api_key: "", secret_key: "" });
-  const [ok, setOk] = useState(""); const [e2, setE2] = useState("");
-  useEffect(() => { if (d) setF(d); }, [d]);
-  const [vmsg, setVmsg] = useState<{ ok: boolean; t: string } | null>(null); const [editKeys, setEditKeys] = useState(false);
-  const confirmKeys = useConfirmSave();
-  if (!f) return <Msg err={err} />;
-  const connected = !!f.keys_verified;
-  const tog = (key: keyof PaySet, label: string, hint?: string) => (
-    <button type="button" className="sw ok" role="switch" aria-checked={!!f[key]} disabled={key === "deposit_enabled" && !f.deposit_enabled && !f.keys_verified} onClick={() => setF({ ...f, [key]: !f[key] })}><span><b>{label}</b>{hint ? <><br /><span className="muted" style={{ fontSize: 14 }}>{hint}</span></> : null}</span><span className="knob" /></button>);
-  const save = async () => { if (!(await confirmSave())) return;
-    setOk(""); setE2("");
-    try { await api.put("/admin/payments", { pay_at_center: f.pay_at_center, card_enabled: f.card_enabled, wallet_enabled: f.wallet_enabled, instapay_enabled: f.instapay_enabled, mode: f.mode, payout_note: f.payout_note || null, refund_fee_percent: Number(f.refund_fee_percent) || 0, deposit_enabled: !!f.deposit_enabled, deposit_mode: f.deposit_mode, deposit_amount: f.deposit_enabled && f.deposit_mode === "fixed" ? Number(f.deposit_amount) || null : f.deposit_amount, ...k }); setK({ merchant_id: "", api_key: "", secret_key: "" }); setOk("تم حفظ إعدادات الدفع."); load(); }
-    catch (x) { setE2(errorText(x)); }
-  };
-  const verify = async () => {
-    if (!(await confirmKeys())) return;
-    setOk(""); setE2(""); setVmsg(null);
-    try {
-      await api.put("/admin/payments", { ...(k.merchant_id ? { merchant_id: k.merchant_id } : {}), ...(k.api_key ? { api_key: k.api_key } : {}), ...(k.secret_key ? { secret_key: k.secret_key } : {}), mode: f.mode });
-      setK({ merchant_id: "", api_key: "", secret_key: "" });
-      const r = await api.post("/admin/payments/verify-keys");
-      setVmsg({ ok: r.data.ok, t: r.data.message }); load();
-    } catch (x) { setE2(errorText(x)); }
-  };
-  return (
-    <div className="card"><h2 style={{ marginTop: 0 }}>طرق الدفع</h2>
-      <Msg ok={ok} err={e2} />
-      {tog("pay_at_center", "الدفع في المركز", "العميل يدفع وقت الجلسة.")}
-      {tog("card_enabled", "كروت (فيزا / ماستركارد)")}
-      {tog("wallet_enabled", "محافظ الموبايل (فودافون كاش وغيرها)")}
-      {tog("instapay_enabled", "إنستا باي")}
-      <h3>عربون جدية الحجز</h3>
-      {tog("deposit_enabled", "العميل لازم يدفع عربون على فودافون كاش", "الحجز مش بيتأكد غير بعد دفع العربون أونلاين، وباقي المبلغ في المركز. محتاج محافظ الموبايل ومفاتيح كاشير بعد ما تضغط (تحقق من المفاتيح) وتنجح.")}
-      {!connected && !f.deposit_enabled ? <p className="notice warn" style={{ fontSize: 14 }}><I n="lock" /><span>مينفعش تفعّل العربون الإجباري قبل ما تربط حساب كاشير الخاص بمركزك وتتأكد من المفاتيح (القسم اللي تحت). العربون بيتدفع على حسابك إنت.</span></p> : null}
-      {f.deposit_enabled ? <div className="fld"><span className="flbl">طريقة تحديد العربون</span><div className="seg" role="radiogroup">{[["fixed", "مبلغ ثابت لكل الحجوزات"], ["per_service", "مبلغ لكل خدمة"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.deposit_mode === v} onClick={() => setF({ ...f, deposit_mode: v })}>{l}</button>)}</div></div> : null}
-      {f.deposit_enabled && f.deposit_mode === "per_service" ? <p className="muted" style={{ fontSize: 14 }}>حدد العربون في صفحة تعديل كل خدمة. الخدمة اللي ملهاش عربون بتتحجز عادي.</p> : null}
-      {f.deposit_enabled && f.deposit_mode === "fixed" ? <Fld id="k-dep" label="مبلغ العربون (ج.م)" v={f.deposit_amount ? String(f.deposit_amount) : ""} set={(v) => setF({ ...f, deposit_amount: Number(v.replace(/[^\d]/g, "")) || null })} inputMode="numeric" dir="ltr" /> : null}
-      <h3>حساب بوابة الدفع (كاشير)</h3>
-      <div className={"notice " + (connected && !f.simulated ? "ok" : "warn")} role="status"><I n={connected && !f.simulated ? "circle-check" : "triangle-exclamation"} /><span><b>{f.simulated ? (connected ? "وضع محاكاة (تجريبي)" : "الدفع غير متصل (وضع محاكاة)") : connected ? "الدفع متصل" : "الدفع غير متصل"}</b><br />{f.simulated ? "ده وضع تجربة: النظام بيتأكد بس إن الخانات مكتوبة. مفيش اتصال بكاشير ولا تأكيد إن الحساب حقيقي، والتحويلات مش شغالة ولا فلوس بتتحرك. الربط الحقيقي بيتم لما نشغّل كاشير الحقيقي." : connected ? "حساب كاشير بتاع مركزك متأكد منه. العربون والدفع الأونلاين بيروحوا مباشرة على حسابك." : f.merchant_id_saved || f.api_key_saved || f.secret_key_saved ? "المفاتيح محفوظة لكن لسه ما اتأكدش منها. اضغط (تعديل) ثم (تحقق من المفاتيح)." : "لسه ما ربطتش حساب كاشير. لازم تربطه قبل تفعيل العربون أو الدفع الأونلاين."}</span></div>
-      <div className="sumline"><span>Merchant ID</span><b>{f.merchant_id_saved ? "محفوظ" : "لسه مش مدخل"}</b></div>
-      <div className="sumline"><span>Payment API Key</span><b>{f.api_key_saved ? "محفوظ (مخفي)" : "لسه مش مدخل"}</b></div>
-      <div className="sumline"><span>Secret Key</span><b>{f.secret_key_saved ? "محفوظ (مخفي)" : "لسه مش مدخل"}</b></div>
-      <div className="sumline"><span>الوضع</span><b>{f.mode === "live" ? "حقيقي" : "تجريبي"}</b></div>
-      <p className="muted" style={{ fontSize: 14 }}>الفلوس بتروح مباشرة على حسابك في كاشير (مش حساب المنصة)، والتحويل لبنكك أو كارتك بتظبطه من لوحة كاشير. المفاتيح بتتخزن مشفّرة ومش بتظهر تاني لحد.</p>
-      {!editKeys ? <button type="button" className="btn sec" onClick={() => setEditKeys(true)}><I n="pen" /> {f.merchant_id_saved ? "تعديل بيانات كاشير" : "إضافة بيانات كاشير"}</button> : <div className="card" style={{ marginTop: 10 }}>
-        <p className="muted" style={{ fontSize: 14 }}>اكتب القيمة الجديدة بس. اللي تسيبه فاضي هيفضل زي ما هو.</p>
-        <Fld id="k-m" label="Merchant ID" v={k.merchant_id} set={(v) => setK({ ...k, merchant_id: v })} dir="ltr" autoComplete="off" />
-        <Fld id="k-a" label="Payment API Key" v={k.api_key} set={(v) => setK({ ...k, api_key: v })} type="password" dir="ltr" autoComplete="new-password" />
-        <Fld id="k-s" label="Secret Key" v={k.secret_key} set={(v) => setK({ ...k, secret_key: v })} type="password" dir="ltr" autoComplete="new-password" />
-        <div className="fld"><span className="flbl">وضع كاشير</span><div className="seg" role="radiogroup">{[["test", "تجريبي"], ["live", "حقيقي"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.mode === v} onClick={() => setF({ ...f, mode: v })}>{l}</button>)}</div></div>
-        <div style={{ display: "grid", gap: 8 }}><button type="button" className="btn block" onClick={verify}><I n="check" /> حفظ وتحقق من المفاتيح</button><button type="button" className="btn ghost block" onClick={() => { setEditKeys(false); setK({ merchant_id: "", api_key: "", secret_key: "" }); }}>إغلاق</button></div></div>}
-      {vmsg ? <p className={vmsg.ok ? "notice ok" : "notice err"} style={{ fontSize: 14 }} role="status">{vmsg.t}</p> : null}
-      <Fld id="k-r" label="خصم الاسترداد لو الحجز المدفوع اتلغى (%)" v={String(f.refund_fee_percent)} set={(v) => setF({ ...f, refund_fee_percent: Math.min(100, Math.max(0, Number(v.replace(/\D/g, "")) || 0)) })} inputMode="numeric" dir="ltr" />
-      <Fld id="k-n" label="ملاحظة عن مكان استلام الفلوس (للعرض فقط)" v={f.payout_note || ""} set={(v) => setF({ ...f, payout_note: v })} maxLength={500} />
-      <p className="muted" style={{ fontSize: 14 }}>رابط الإشعارات (Webhook) اللي تحطه في لوحة كاشير: <b dir="ltr">{location.origin}/v2/api/payments/kashier/webhook</b></p>
-      <button className="btn" onClick={save}><I n="check" /> حفظ</button></div>
-  );
-}
-
 const PERMS: [string, string][] = [["services", "الخدمات"], ["works", "الأعمال"], ["gallery", "المعرض"], ["settings", "بيانات المركز"], ["users", "المستخدمين"]];
 function Staff() {
   const { d, err, load } = useLoad<{ id: number; name: string; email: string | null; phone: string | null; perms: string[] }[]>("/admin/staff");
@@ -600,10 +518,10 @@ function Consults() {
 
 const withSec = (k: string, V: () => ReactNode) => function WithSec() { const { user } = useAuth(); return <>{user && can(user, "settings") ? <div className="bk" style={{ marginBottom: 12 }}><HomeSection k={k} bar /></div> : null}<V /></>; };
 const homeOnly = (k: string) => function HomeOnly() { return <HomeSection k={k} />; };
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: withSec("services", Services), schedule: Schedule, center: withSec("about", CenterForm), works: Works, testimonials: withSec("reviews", Testimonials), "h-hero": homeOnly("hero"), "h-stats": homeOnly("stats"), "h-why": homeOnly("why"), "h-how": homeOnly("how"), "h-faq": homeOnly("faq"), "h-cta": homeOnly("cta"), gallery: withSec("gallery", Gallery), specialists: withSec("team", Specialists), payments: Payments, staff: Staff, consults: Consults };
+const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: withSec("services", Services), schedule: Schedule, center: withSec("about", CenterForm), works: Works, testimonials: withSec("reviews", Testimonials), "h-hero": homeOnly("hero"), "h-stats": homeOnly("stats"), "h-why": homeOnly("why"), "h-how": homeOnly("how"), "h-faq": homeOnly("faq"), "h-cta": homeOnly("cta"), gallery: withSec("gallery", Gallery), specialists: withSec("team", Specialists), staff: Staff, consults: Consults };
 
 const GROUPS: [string, string[]][] = [
-  ["العمليات", ["bookings", "schedule", "consults", "payments"]],
+  ["العمليات", ["bookings", "schedule", "consults"]],
   ["المحتوى", ["h-hero", "h-stats", "services", "specialists", "h-why", "h-how", "works", "gallery", "testimonials", "h-faq", "h-cta"]],
   ["الإعدادات", ["center", "staff"]],
 ];
@@ -617,7 +535,6 @@ const DESC: Record<string, string> = {
   "h-hero": "عدّل العنوان والنص الأول في الصفحة الرئيسية.", "h-stats": "عدّل أرقام ونصوص الكروت الأربعة تحت أول الصفحة.", "h-why": "عدّل نص ونقاط قسم \"ليه تختارنا؟\" أو أخفِه.", "h-how": "عدّل خطوات الحجز في الصفحة الرئيسية أو أخفِها.", "h-faq": "عدّل الأسئلة الشائعة أو أخفِها.", "h-cta": "عدّل نص الدعوة للحجز في آخر الصفحة الرئيسية.",
   testimonials: "أضف وعدّل آراء العملاء اللي بتظهر في الصفحة الرئيسية.",
   specialists: "أدر ملفات المتخصصين وصورهم.",
-  payments: "راجع عمليات الدفع والاسترداد.",
   staff: "أضف أعضاء الفريق وحدد صلاحياتهم.",
   consults: "اقرأ استشارات العملاء ورد عليها.",
 };

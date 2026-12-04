@@ -17,8 +17,7 @@ const Platform = lazy(() => import("./pages/Platform"));
 const PlatformDoctor = lazy(() => import("./pages/PlatformDoctor"));
 const Later = ({ children }: { children: React.ReactNode }) => <ChunkBoundary><Suspense fallback={<div className="wrap"><div className="card sk" style={{ height: 160 }} /></div>}>{children}</Suspense></ChunkBoundary>;
 import Booking from "./pages/Booking";
-import { PayStub } from "./pages/Pay";
-import { BookingDetail, Bookings, ConfirmBooking, Done } from "./pages/Bookings";
+import { BookingDetail, Bookings, Done } from "./pages/Bookings";
 
 
 function NotFound() {
@@ -44,9 +43,7 @@ function Pages() {
         <Route path="works" element={<Works />} />
         <Route path="about" element={<About />} />
         <Route path="book" element={<Booking />} />
-        <Route path="pay/stub" element={<PayStub />} />
         <Route path="book/done" element={<Done />} />
-        <Route path="confirm-booking" element={<ConfirmBooking />} />
         <Route path="admin" element={<Later><Admin /></Later>} />
         <Route path="admin/:tab" element={<Later><Admin /></Later>} />
         <Route path="platform" element={<Later><Platform /></Later>} />

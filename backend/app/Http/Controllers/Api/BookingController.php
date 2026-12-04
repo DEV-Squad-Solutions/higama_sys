@@ -27,9 +27,6 @@ class BookingController extends Controller
             ? Booking::with(['user:id,name,phone,email,age,weight', 'therapySession', 'specialist:id,name,title'])
                      ->when($request->filled('date') && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date')), fn ($q) => $q->whereDate('appointment_date', $request->query('date')))   // one picked day
                      ->when($request->filled('status') && in_array($request->query('status'), ['pending', 'confirmed', 'completed', 'cancelled'], true), fn ($q) => $q->where('status', $request->query('status')))
-                     ->when($request->query('payment') === 'paid', fn ($q) => $q->where('payment_status', 'paid'))
-                     ->when($request->query('payment') === 'center', fn ($q) => $q->where('payment_method', 'center'))
-                     ->when($request->query('payment') === 'unpaid', fn ($q) => $q->where('payment_status', '!=', 'paid'))
                      ->when($search !== '', function ($q) use ($search) {   // client name, phone or booking ref
                          $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $search) . '%';
                          $q->where(function ($w) use ($like) {
@@ -56,11 +53,10 @@ class BookingController extends Controller
     // ── GET /api/my-bookings ──────────────────────────────
     public function myBookings(Request $request): JsonResponse
     {
-        Booking::sendDueConfirmReminders();
         $bookings = Booking::select([
                 'id', 'booking_ref', 'therapy_session_id',
                 'appointment_date', 'appointment_start', 'appointment_end',
-                'appointment_time', 'status', 'notes', 'created_at', 'specialist_id', 'confirm_expires_at', 'email_confirmed_at', 'proof_uploaded_at',
+                'appointment_time', 'status', 'notes', 'created_at', 'specialist_id', 'proof_uploaded_at',
             ])
             ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment'])
             ->ownedBy($request->user())
@@ -75,7 +71,6 @@ class BookingController extends Controller
 public function store(Request $request): JsonResponse
 {
 $user = auth('sanctum')->user();
-$staffMade = $user && $user->isBookingStaff() && $request->filled('guest_phone');   // staff booking for a client at the desk: no deposit
 // An admin or specialist adds a booking for a client by sending the client's name and phone: it is stored like a guest booking.
 if ($user && $user->isBookingStaff() && $request->filled('guest_phone')) $user = null;
 $request->merge([
@@ -92,7 +87,6 @@ $request->merge([
     $data = $request->validate([
         'guest_name'         => $guest ? 'required|string|min:2|max:255' : 'prohibited',
         'guest_phone'        => $guest ? ['required', 'string', 'max:20', new \App\Rules\EgyptianPhone()] : 'prohibited',
-        'guest_email'        => $guest ? 'nullable|email|max:190' : 'prohibited',
         'therapy_session_id' => ['required', \Illuminate\Validation\Rule::exists('therapy_sessions', 'id')->where('center_id', app(\App\Support\CurrentCenter::class)->id() ?? \App\Models\Center::default()->id)],
         'appointment_date'   => 'required|date|after_or_equal:today',
         'appointment_start'  => 'required|date_format:H:i',
@@ -108,10 +102,7 @@ $request->merge([
         'gender'             => 'required|in:male,female',
         'rehab_timing'       => 'nullable|in:before,after',
         'blood_thinner'      => 'required|boolean',
-        'payment_method'     => 'nullable|in:center,online',
-        'return_base'        => 'nullable|string|max:300',
         'specialist_id'      => 'nullable|integer',
-        'payment_channel'    => 'nullable|required_if:payment_method,online|in:card,wallet,instapay',
     ], [
         'therapy_session_id.required' => 'جلسة العلاج مطلوبة.',
         'therapy_session_id.exists'   => 'جلسة العلاج غير موجودة.',
@@ -136,35 +127,7 @@ $request->merge([
     ]);
 
 
-    \App\Models\Booking::releaseExpiredPayments();
     $session = \App\Models\TherapySession::findOrFail($data['therapy_session_id']);
-    $online = ($data['payment_method'] ?? 'center') === 'online';
-    $channel = $data['payment_channel'] ?? null;
-    // A center with a booking deposit takes the deposit by wallet (Vodafone Cash) before the booking counts. Not skippable by API clients.
-    $depositSet = \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id);
-    $depAmt = $depositSet->depositFor($session);
-    $isDeposit = ! $staffMade && $depositSet->depositActive() && $depAmt > 0;
-    $payAmount = $session->price;
-    if ($isDeposit) {
-        $online = true; $channel = 'wallet';
-        $payAmount = $depAmt;
-    }
-    $returnBase = $data['return_base'] ?? null;
-    unset($data['payment_method'], $data['payment_channel'], $data['return_base']);
-    $pay = null;
-    if ($online) {
-        $center = app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default();
-        $pay = \App\Models\CenterPaymentSetting::forCenter($center->id);
-        if (! in_array($channel, $pay->onlineChannels(), true)) {
-            return response()->json(['message' => 'طريقة الدفع دي مش متاحة في المركز ده.', 'error' => 'PAYMENT_METHOD_UNAVAILABLE'], 422);
-        }
-        if (! $isDeposit && (float) $session->price <= 0) {
-            return response()->json(['message' => 'الخدمة دي سعرها مش محدد، ادفع في المركز.', 'error' => 'NO_PRICE'], 422);
-        }
-    } elseif (! \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id)->pay_at_center
-        && \App\Models\CenterPaymentSetting::forCenter((app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->id)->onlineChannels()) {
-        return response()->json(['message' => 'المركز ده بيقبل الدفع الأونلاين بس.', 'error' => 'ONLINE_ONLY'], 422);
-    }
     $audience = $this->scheduleService->audienceFor($data['appointment_date']);
     if (! $this->scheduleService->allowsGender($data['appointment_date'], $data['gender'])) {
         return response()->json([
@@ -207,14 +170,9 @@ $request->merge([
     }
 
     $guestToken = $guest ? \Illuminate\Support\Str::random(40) : null;
-    // Email confirmation: the client must press the link we email before the booking counts. Only when the email is set up
-    // and we have an address. Desk bookings and deposit-paid bookings are exempt (a person or a payment already vouches for them).
-    $confirmTo = null; $confirmToken = null; $holdMin = (int) config('bookings.email_hold_minutes', 60);
-    if (! $staffMade && \App\Support\MailSettings::configured()) {
-        $confirmTo = $guest ? ($data['guest_email'] ?? null) : ($user->email ?? null);
-        if ($online) $holdMin = min($holdMin, (int) config('payments.hold_minutes'));   // deposit bookings: email must come within the payment hold
-    }
-    $booking = DB::transaction(function () use (&$confirmToken, $confirmTo, $holdMin, $data, $request, $user, $guestToken, $online, $channel, $session, $payAmount, $isDeposit) {
+    // What the customer is asked to send by Vodafone Cash, fixed at booking time from the centre's one setting.
+    $due = (app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default())->amountDue((float) $session->price);
+    $booking = DB::transaction(function () use ($data, $user, $guestToken, $due) {
         $exists = Booking::whereIn('status', ['pending', 'confirmed'])
             ->when($data['specialist_id'] ?? null, fn ($q, $sp) => $q->where(fn ($w) => $w->whereNull('specialist_id')->orWhere('specialist_id', $sp)))
             ->whereDate('appointment_date', $data['appointment_date'])
@@ -232,19 +190,7 @@ $request->merge([
         }
 
         $b = new Booking([...$data, 'user_id' => $user?->id, 'status' => 'pending']);
-        if ($confirmTo) {
-            $confirmToken = \Illuminate\Support\Str::random(40);
-            $b->forceFill(['confirm_token_hash' => hash('sha256', $confirmToken), 'confirm_expires_at' => now()->addMinutes($holdMin)]);
-        }
-        $b->save();
-        if ($guestToken) {
-            $b->forceFill(['guest_token_hash' => hash('sha256', $guestToken)]);
-        }
-        $b->forceFill(['payment_method' => 'center', 'payment_status' => 'unpaid']);
-        if ($online) {
-            $b->forceFill(['payment_method' => 'online', 'payment_channel' => $channel, 'payment_status' => 'pending', 'payment_amount' => $payAmount, 'is_deposit' => $isDeposit,
-                'payment_session' => \Illuminate\Support\Str::random(40), 'payment_expires_at' => now()->addMinutes(config('payments.hold_minutes'))]);
-        }
+        $b->forceFill(['payment_amount' => $due] + ($guestToken ? ['guest_token_hash' => hash('sha256', $guestToken)] : []));
         $b->save();
         return $b;
     });
@@ -253,61 +199,11 @@ $request->merge([
         return $booking;
     }
 
-    $extra = [];
-    $center = app(\App\Support\CurrentCenter::class)->get() ?? \App\Models\Center::default();
-    if ($confirmTo) {
-        try {
-            if (! \App\Support\MailSettings::delivers()) throw new \RuntimeException('mail cannot be delivered');
-            \App\Support\MailSettings::send($confirmTo, new \App\Mail\BookingConfirmMail($booking, $confirmToken, $center->slug ?? null, $holdMin));
-            $extra['confirm_email_sent'] = true;
-            $booking->notifyClientConfirm();   // their own devices get a generic nudge; the email carries the details
-        } catch (\Throwable $e) {
-            // No email, no hold: the booking falls back to the old flow (the center confirms it) and the admins are told now.
-            report($e);
-            $booking->forceFill(['confirm_token_hash' => null, 'confirm_expires_at' => null])->save();
-            $booking->notifyAdmins();
-            $extra['confirm_email_failed'] = true;   // the page tells the client plainly that no email went; the booking itself stands
-        }
-    }
-    if ($online) {
-        $front = rtrim(config('app.frontend_url'), '/') . ($center->slug ? '/c/' . rawurlencode($center->slug) : '');
-        // Send the customer back to the page they came from (guest tokens are kept per page base). Only our own site is accepted.
-        if ($returnBase && str_starts_with($returnBase, rtrim(config('app.frontend_url'), '/')) && ! str_contains($returnBase, '@')) {
-            $front = rtrim($returnBase, '/');
-        }
-        try {
-            $extra['payment_url'] = app(\App\Services\KashierGateway::class)->createCheckout($booking, $pay, $channel, $front . '/bookings', $front);
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Payment checkout failed: ' . $e->getMessage());
-            $booking->forceFill(['status' => 'cancelled', 'payment_status' => 'failed'])->save();
-            return response()->json(['message' => 'تعذر فتح صفحة الدفع. جرّب تاني أو ادفع في المركز.', 'error' => 'PAYMENT_UNAVAILABLE'], 502);
-        }
-    }
-
     return response()->json(
-        $booking->load(['therapySession', 'specialist:id,name,title'])->toArray() + ($guestToken ? ['guest_token' => $guestToken] : []) + $extra,
+        $booking->load(['therapySession', 'specialist:id,name,title'])->toArray() + ($guestToken ? ['guest_token' => $guestToken] : []),
         201
     );
 }
-
-    // ── POST /api/bookings/confirm-email (public: the link in the email) ──
-    public function confirmEmail(Request $request): JsonResponse
-    {
-        $d = $request->validate(['b' => 'required|integer', 't' => 'required|string|max:80']);
-        Booking::releaseExpiredPayments();
-        $b = Booking::withoutGlobalScopes()->find($d['b']);
-        if (! $b || ! $b->confirm_token_hash || ! hash_equals($b->confirm_token_hash, hash('sha256', $d['t']))) {
-            return response()->json(['message' => 'الرابط غلط أو اتستخدم قبل كده.', 'error' => 'BAD_LINK'], 404);
-        }
-        if ($b->email_confirmed_at) return response()->json(['ok' => true, 'already' => true, 'booking_ref' => $b->booking_ref, 'confirmed' => $b->status === 'confirmed']);
-        if ($b->status !== 'pending') {
-            return response()->json(['message' => 'الحجز ده اتلغى لأن مدة التأكيد خلصت. احجز موعد جديد.', 'error' => 'EXPIRED'], 410);
-        }
-        // The email alone only proves the client's address. A deposit booking also needs the payment before it is confirmed.
-        $b->forceFill(['email_confirmed_at' => now(), 'confirm_expires_at' => null])->save();
-        $done = $b->settle();
-        return response()->json(['ok' => true, 'booking_ref' => $b->booking_ref, 'confirmed' => $done, 'needs_payment' => ! $done && $b->payment_method === 'online' && $b->payment_status !== 'paid']);
-    }
 
     // ── GET /api/bookings/{id} ────────────────────────────
     public function show(Request $request, Booking $booking): JsonResponse
@@ -386,7 +282,6 @@ $request->merge([
 
     public function guestBookings(Request $request): JsonResponse
     {
-        Booking::sendDueConfirmReminders();
         return response()->json($this->guestBooking($request)
             ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment'])
             ->orderByDesc('appointment_date')->orderByDesc('appointment_time')->get());
@@ -408,7 +303,7 @@ $request->merge([
         $b->load(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment']);
         $start = Carbon::parse($b->appointment_date->format('Y-m-d') . ' ' . ($b->appointment_start ?? $b->appointment_time));
         $live = in_array($b->status, ['pending', 'confirmed'], true) && $start->isFuture();
-        return $b->only(['id', 'booking_ref', 'status', 'proof_uploaded_at', 'awaiting_email', 'confirm_expires_at', 'appointment_date', 'appointment_start', 'appointment_end', 'notes', 'complaints', 'conditions', 'goals', 'pain_level', 'injury_location', 'rehab_timing', 'blood_thinner', 'gender', 'guest_name', 'guest_phone', 'payment_method', 'payment_status', 'payment_amount', 'is_deposit', 'created_at'])
+        return $b->only(['id', 'booking_ref', 'status', 'proof_uploaded_at', 'appointment_date', 'appointment_start', 'appointment_end', 'notes', 'complaints', 'conditions', 'goals', 'pain_level', 'injury_location', 'rehab_timing', 'blood_thinner', 'gender', 'guest_name', 'guest_phone', 'payment_amount', 'created_at'])
             + ['therapy_session' => $b->therapySession, 'specialist' => $b->specialist, 'feedback' => $b->feedback, 'editable' => $live, 'cancellable' => $live];
     }
 
@@ -443,10 +338,6 @@ $request->merge([
 
     public function mineShow(Request $request, int $booking): JsonResponse { return response()->json($this->detail($this->mine($request, $booking))); }
 
-    // ── the client's own "أكّد حجزك" button: the same effect as the link in the email ──
-    // A signed-in owner, or the browser that made the booking (its guest token), already proves it is the client.
-    public function mineConfirm(Request $request, int $booking): JsonResponse { return $this->confirmAs($this->mine($request, $booking)); }
-    public function guestConfirm(Request $request, int $booking): JsonResponse { return $this->confirmAs($this->guestBooking($request, $booking)); }
     // ── Vodafone Cash screenshot: the customer uploads it, the admin looks at it and confirms ──
     public function mineProof(Request $request, int $booking): JsonResponse { return $this->storeProof($request, $this->mine($request, $booking)); }
     public function guestProof(Request $request, int $booking): JsonResponse { return $this->storeProof($request, $this->guestBooking($request, $booking)); }
@@ -475,64 +366,6 @@ $request->merge([
         return \Illuminate\Support\Facades\Storage::disk('local')->response($b->proof_path, null, ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }
 
-    public function mineResend(Request $request, int $booking): JsonResponse { return $this->resendAs($this->mine($request, $booking)); }
-    public function guestResend(Request $request, int $booking): JsonResponse { return $this->resendAs($this->guestBooking($request, $booking)); }
-
-    private function confirmAs(Booking $b): JsonResponse
-    {
-        Booking::releaseExpiredPayments();
-        $b->refresh();
-        if ($b->email_confirmed_at) {
-            return response()->json(['ok' => true, 'already' => true, 'booking_ref' => $b->booking_ref, 'confirmed' => $b->status === 'confirmed']);
-        }
-        if ($b->status !== 'pending' || ! $b->awaiting_email) {
-            return response()->json(['message' => 'الحجز ده مش بانتظار تأكيد. لو المدة خلصت احجز موعد جديد.', 'error' => 'EXPIRED'], 410);
-        }
-        $b->forceFill(['email_confirmed_at' => now(), 'confirm_expires_at' => null])->save();
-        $done = $b->settle();
-        return response()->json([
-            'ok' => true, 'booking_ref' => $b->booking_ref, 'confirmed' => $done,
-            'needs_payment' => ! $done && $b->payment_method === 'online' && $b->payment_status !== 'paid',
-        ]);
-    }
-
-    /** Send the confirmation email again and restart the hold, so an expired link is never a dead end. */
-    private function resendAs(Booking $b): JsonResponse
-    {
-        Booking::releaseExpiredPayments();
-        $b->refresh();
-        if (! $b->awaiting_email) {
-            return response()->json(['message' => 'الحجز مش محتاج تأكيد دلوقتي.', 'error' => 'NOT_AWAITING'], 422);
-        }
-        if (! \App\Support\MailSettings::delivers()) {
-            return response()->json(['message' => 'إرسال الإيميل مش متظبط في المركز ده. كلّم المركز على واتساب.', 'error' => 'MAIL_OFF'], 422);
-        }
-        $to = $b->user_id ? ($b->user?->email) : $b->guest_email;
-        if (! $to) {
-            return response()->json(['message' => 'مفيش إيميل محفوظ للحجز ده.', 'error' => 'NO_EMAIL'], 422);
-        }
-        $hold = (int) config('bookings.email_hold_minutes', 60);
-        if ($b->payment_method === 'online') $hold = min($hold, (int) config('payments.hold_minutes'));
-        $token = \Illuminate\Support\Str::random(40);
-        $b->forceFill(['confirm_token_hash' => hash('sha256', $token), 'confirm_expires_at' => now()->addMinutes($hold)])->save();
-        $slug = \App\Models\Center::withoutGlobalScopes()->whereKey($b->center_id)->value('slug');
-        try {
-            \App\Support\MailSettings::send($to, new \App\Mail\BookingConfirmMail($b, $token, $slug, $hold));
-        } catch (\Throwable $e) {
-            report($e);
-            return response()->json(['message' => 'الإيميل مخرجش. جرّب تاني بعد شوية أو كلّم المركز على واتساب.', 'error' => 'MAIL_FAILED'], 502);
-        }
-        return response()->json([
-            'ok' => true, 'sent_to' => $this->maskEmail($to), 'expires_at' => $b->confirm_expires_at?->toIso8601String(), 'minutes' => $hold,
-        ]);
-    }
-
-    private function maskEmail(string $e): string
-    {
-        [$name, $domain] = array_pad(explode('@', $e, 2), 2, '');
-        $keep = mb_substr($name, 0, 2);
-        return $keep . str_repeat('•', max(2, mb_strlen($name) - 2)) . ($domain ? '@' . $domain : '');
-    }
     public function mineUpdate(Request $request, int $booking): JsonResponse { return $this->clientUpdate($request, $this->mine($request, $booking)); }
     public function guestShow(Request $request, int $booking): JsonResponse { return response()->json($this->detail($this->guestBooking($request, $booking))); }
     public function guestUpdate(Request $request, int $booking): JsonResponse { return $this->clientUpdate($request, $this->guestBooking($request, $booking)); }
