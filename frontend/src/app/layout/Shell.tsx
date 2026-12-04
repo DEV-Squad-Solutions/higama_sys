@@ -16,6 +16,15 @@ export function Logo({ size = 44 }: { size?: number }) {
     : <span className="lmark" style={{ width: size, height: size }}><span>{(center?.name || "?")[0]}</span></span>;
 }
 
+/** Back in the header on the profile page: returns to the page the user came from (browser history), or to the area's home when the page was opened directly. */
+function HeaderBack({ fallback }: { fallback: string }) {
+  const nav = useNavigate();
+  const loc = useLocation();
+  if (!/\/profile\/?$/.test(loc.pathname)) return null;
+  const canPop = typeof window !== "undefined" && ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0;
+  return <button type="button" className="mode-btn hdr-back" aria-label="رجوع" title="رجوع" onClick={() => (canPop ? nav(-1) : nav(fallback, { replace: true }))}><I n="arrow-right" /></button>;
+}
+
 function Header() {
   const { center, link } = useCenter();
   const { user } = useAuth();
@@ -25,6 +34,7 @@ function Header() {
   const onLogin = /\/login\/?$/.test(loc.pathname);   // on the login page the header button submits the form
   if (user?.role === "super_admin" && !/^\/c\//.test(loc.pathname)) return (
     <header className="hdr"><div className="wrap in">
+      <HeaderBack fallback="/platform" />
       <Link className="logo" to="/platform"><span><b>المنصة</b><small>إدارة المراكز والمستخدمين</small></span></Link>
       <nav className="nav" aria-label="التنقل الرئيسي"><NavLink to="/platform">المنصة</NavLink><a href={firstSlug ? `/c/${firstSlug}` : "/"} target="_blank" rel="noopener noreferrer">واجهة العميل <I n="arrow-up-right-from-square" /></a></nav>
       <div className="acc">
@@ -34,6 +44,7 @@ function Header() {
   );
   return (
     <header className="hdr"><div className="wrap in">
+      <HeaderBack fallback={user ? link(homeFor(user)) : link("/")} />
       <Link className="logo" to={link("/")}><Logo /><span><b dir="ltr">{center?.name}</b>{center?.name_ar ? <small>{center.name_ar}</small> : null}</span></Link>
       <nav className="nav" aria-label="التنقل الرئيسي">
         <NavLink to={link("/")} end>الرئيسية</NavLink>
