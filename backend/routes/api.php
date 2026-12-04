@@ -53,6 +53,8 @@ Route::delete('/guest/bookings/{booking}', [BookingController::class, 'guestCanc
 Route::get('/guest/bookings/{booking}', [BookingController::class, 'guestShow'])->whereNumber('booking')->middleware('slide:60,60');
 Route::put('/guest/bookings/{booking}', [BookingController::class, 'guestUpdate'])->whereNumber('booking')->middleware('slide:20,60');
 Route::post('/guest/bookings/{booking}/feedback', [BookingController::class, 'guestFeedback'])->middleware('slide:20,60');
+Route::post('/guest/bookings/{booking}/confirm', [BookingController::class, 'guestConfirm'])->middleware('slide:10,60');
+Route::post('/guest/bookings/{booking}/resend-confirmation', [BookingController::class, 'guestResend'])->middleware('slide:3,60');
 Route::get('/sessions',      [TherapySessionController::class, 'index']);
 Route::get('/slots',         [SlotController::class, 'index']);
 Route::post('/slots/batch',  [SlotController::class, 'batch'])->middleware('slide:30,60');
@@ -96,6 +98,8 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
     Route::get('/my-bookings',          [BookingController::class, 'myBookings']);
     Route::get('/my-bookings/{booking}', [BookingController::class, 'mineShow'])->whereNumber('booking');
     Route::put('/my-bookings/{booking}', [BookingController::class, 'mineUpdate'])->whereNumber('booking');
+    Route::post('/my-bookings/{booking}/confirm', [BookingController::class, 'mineConfirm'])->whereNumber('booking')->middleware('slide:10,60');
+    Route::post('/my-bookings/{booking}/resend-confirmation', [BookingController::class, 'mineResend'])->whereNumber('booking')->middleware('slide:3,60');
     Route::apiResource('/bookings',      BookingController::class);
     Route::post('/consultations', [ConsultationController::class, 'store']);
     Route::get('/consultations', [ConsultationController::class, 'index']);

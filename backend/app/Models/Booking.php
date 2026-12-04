@@ -65,6 +65,42 @@ class Booking extends Model
         } catch (\Throwable $e) { report($e); }
     }
 
+    /** The client's own devices get a generic nudge that a booking still waits for their OK (no details on the lock screen). */
+    public function notifyClientConfirm(): void
+    {
+        if (! $this->user_id) return;
+        try {
+            $slug = \App\Models\Center::withoutGlobalScopes()->whereKey($this->center_id)->value('slug') ?: '';
+            \App\Support\WebPush::notifyUser($this->user_id, [
+                'title' => 'حجزك محتاج تأكيد',
+                'body' => 'افتح التطبيق وأكّد الحجز قبل ما المدة تخلص.',
+                'url' => '/c/' . $slug . '/bookings',
+            ]);
+        } catch (\Throwable $e) { report($e); }
+    }
+
+    /**
+     * A reminder while the confirmation window is closing. Runs on ordinary traffic (no cron needed),
+     * at most once every few minutes, and marks each booking so it is reminded only once.
+     */
+    public static function sendDueConfirmReminders(int $withinMinutes = 15): void
+    {
+        try {
+            if (! \Illuminate\Support\Facades\Cache::add('booking-confirm-reminders', 1, 300)) return;
+            $due = static::withoutGlobalScopes()
+                ->where('status', 'pending')->whereNull('email_confirmed_at')->whereNull('confirm_reminded_at')
+                ->whereNotNull('confirm_expires_at')
+                ->where('confirm_expires_at', '<=', now()->addMinutes($withinMinutes))
+                ->where('confirm_expires_at', '>', now())
+                ->where('payment_status', '!=', 'paid')
+                ->limit(50)->get();
+            foreach ($due as $b) {
+                $b->forceFill(['confirm_reminded_at' => now()])->save();
+                $b->notifyClientConfirm();
+            }
+        } catch (\Throwable $e) { report($e); }
+    }
+
     /**
      * The single place a pending booking becomes confirmed. Both conditions must hold:
      *  - paid, when the booking is an online/deposit one;
@@ -99,6 +135,9 @@ class Booking extends Model
         'appointment_date' => 'date',
         'blood_thinner' => 'boolean',
         'is_deposit' => 'boolean',
+        'confirm_expires_at' => 'datetime',
+        'email_confirmed_at' => 'datetime',
+        'confirm_reminded_at' => 'datetime',
 
     ];
 

@@ -88,6 +88,21 @@ class WebPush
     }
 
     /** Push to every device of the center's admins. Never throws; dead subscriptions are removed. */
+    /** A message to one client's own devices (their booking confirmation nudge). Generic text only. */
+    public static function notifyUser(?int $userId, array $message): void
+    {
+        if (! $userId) return;
+        try {
+            $subs = DB::table('push_subscriptions')->where('user_id', $userId)->select('push_subscriptions.*')->get();
+            foreach ($subs as $s) {
+                $st = self::send($s, $message);
+                if (in_array($st, [404, 410], true)) DB::table('push_subscriptions')->where('id', $s->id)->delete();
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
     public static function notifyAdmins(?int $centerId, array $message): void
     {
         try {

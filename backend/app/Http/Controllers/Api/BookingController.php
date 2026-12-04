@@ -56,6 +56,7 @@ class BookingController extends Controller
     // ── GET /api/my-bookings ──────────────────────────────
     public function myBookings(Request $request): JsonResponse
     {
+        Booking::sendDueConfirmReminders();
         $bookings = Booking::select([
                 'id', 'booking_ref', 'therapy_session_id',
                 'appointment_date', 'appointment_start', 'appointment_end',
@@ -258,6 +259,7 @@ $request->merge([
         try {
             \App\Support\MailSettings::send($confirmTo, new \App\Mail\BookingConfirmMail($booking, $confirmToken, $center->slug ?? null, $holdMin));
             $extra['confirm_email_sent'] = true;
+            $booking->notifyClientConfirm();   // their own devices get a generic nudge; the email carries the details
         } catch (\Throwable $e) {
             // No email, no hold: the booking falls back to the old flow (the center confirms it) and the admins are told now.
             report($e);
@@ -382,6 +384,7 @@ $request->merge([
 
     public function guestBookings(Request $request): JsonResponse
     {
+        Booking::sendDueConfirmReminders();
         return response()->json($this->guestBooking($request)
             ->with(['therapySession:id,name,name_ar,price,duration_minutes', 'specialist:id,name,title', 'feedback:id,booking_id,rating,comment'])
             ->orderByDesc('appointment_date')->orderByDesc('appointment_time')->get());
@@ -437,6 +440,69 @@ $request->merge([
     }
 
     public function mineShow(Request $request, int $booking): JsonResponse { return response()->json($this->detail($this->mine($request, $booking))); }
+
+    // ── the client's own "أكّد حجزك" button: the same effect as the link in the email ──
+    // A signed-in owner, or the browser that made the booking (its guest token), already proves it is the client.
+    public function mineConfirm(Request $request, int $booking): JsonResponse { return $this->confirmAs($this->mine($request, $booking)); }
+    public function guestConfirm(Request $request, int $booking): JsonResponse { return $this->confirmAs($this->guestBooking($request, $booking)); }
+    public function mineResend(Request $request, int $booking): JsonResponse { return $this->resendAs($this->mine($request, $booking)); }
+    public function guestResend(Request $request, int $booking): JsonResponse { return $this->resendAs($this->guestBooking($request, $booking)); }
+
+    private function confirmAs(Booking $b): JsonResponse
+    {
+        Booking::releaseExpiredPayments();
+        $b->refresh();
+        if ($b->email_confirmed_at) {
+            return response()->json(['ok' => true, 'already' => true, 'booking_ref' => $b->booking_ref, 'confirmed' => $b->status === 'confirmed']);
+        }
+        if ($b->status !== 'pending' || ! $b->awaiting_email) {
+            return response()->json(['message' => 'الحجز ده مش بانتظار تأكيد. لو المدة خلصت احجز موعد جديد.', 'error' => 'EXPIRED'], 410);
+        }
+        $b->forceFill(['email_confirmed_at' => now(), 'confirm_expires_at' => null])->save();
+        $done = $b->settle();
+        return response()->json([
+            'ok' => true, 'booking_ref' => $b->booking_ref, 'confirmed' => $done,
+            'needs_payment' => ! $done && $b->payment_method === 'online' && $b->payment_status !== 'paid',
+        ]);
+    }
+
+    /** Send the confirmation email again and restart the hold, so an expired link is never a dead end. */
+    private function resendAs(Booking $b): JsonResponse
+    {
+        Booking::releaseExpiredPayments();
+        $b->refresh();
+        if (! $b->awaiting_email) {
+            return response()->json(['message' => 'الحجز مش محتاج تأكيد دلوقتي.', 'error' => 'NOT_AWAITING'], 422);
+        }
+        if (! \App\Support\MailSettings::configured()) {
+            return response()->json(['message' => 'إرسال الإيميل مش متظبط في المركز ده. كلّم المركز على واتساب.', 'error' => 'MAIL_OFF'], 422);
+        }
+        $to = $b->user_id ? ($b->user?->email) : $b->guest_email;
+        if (! $to) {
+            return response()->json(['message' => 'مفيش إيميل محفوظ للحجز ده.', 'error' => 'NO_EMAIL'], 422);
+        }
+        $hold = (int) config('bookings.email_hold_minutes', 60);
+        if ($b->payment_method === 'online') $hold = min($hold, (int) config('payments.hold_minutes'));
+        $token = \Illuminate\Support\Str::random(40);
+        $b->forceFill(['confirm_token_hash' => hash('sha256', $token), 'confirm_expires_at' => now()->addMinutes($hold)])->save();
+        $slug = \App\Models\Center::withoutGlobalScopes()->whereKey($b->center_id)->value('slug');
+        try {
+            \App\Support\MailSettings::send($to, new \App\Mail\BookingConfirmMail($b, $token, $slug, $hold));
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['message' => 'الإيميل مخرجش. جرّب تاني بعد شوية أو كلّم المركز على واتساب.', 'error' => 'MAIL_FAILED'], 502);
+        }
+        return response()->json([
+            'ok' => true, 'sent_to' => $this->maskEmail($to), 'expires_at' => $b->confirm_expires_at?->toIso8601String(), 'minutes' => $hold,
+        ]);
+    }
+
+    private function maskEmail(string $e): string
+    {
+        [$name, $domain] = array_pad(explode('@', $e, 2), 2, '');
+        $keep = mb_substr($name, 0, 2);
+        return $keep . str_repeat('•', max(2, mb_strlen($name) - 2)) . ($domain ? '@' . $domain : '');
+    }
     public function mineUpdate(Request $request, int $booking): JsonResponse { return $this->clientUpdate($request, $this->mine($request, $booking)); }
     public function guestShow(Request $request, int $booking): JsonResponse { return response()->json($this->detail($this->guestBooking($request, $booking))); }
     public function guestUpdate(Request $request, int $booking): JsonResponse { return $this->clientUpdate($request, $this->guestBooking($request, $booking)); }
