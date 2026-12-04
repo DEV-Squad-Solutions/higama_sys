@@ -56,7 +56,7 @@ class VodafoneProofTest extends ApiTestCase
         $up = $this->post("/api/guest/bookings/$id/proof", ['proof' => $this->png()], $tok + ['Accept' => 'application/json'])->assertOk();
         $this->assertNotNull($up->json('proof_uploaded_at'));
         $b = Booking::withoutGlobalScopes()->find($id);
-        $this->assertMatchesRegularExpression('#^proofs/[A-Za-z0-9]{40}\.(png|jpg|jpeg)$#', $b->proof_path);
+        $this->assertMatchesRegularExpression('#^proofs/[A-Za-z0-9]{40}\.(png|jpg|jpeg|webp)$#', $b->proof_path);
         $this->assertStringNotContainsString($b->booking_ref, $b->proof_path);
         Storage::disk('local')->assertExists($b->proof_path);
         // never in an API body

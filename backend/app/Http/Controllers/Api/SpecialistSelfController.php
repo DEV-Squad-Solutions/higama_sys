@@ -65,8 +65,8 @@ class SpecialistSelfController extends Controller
         $r->validate(['photo' => 'required|file|mimes:jpg,jpeg,png,webp|max:3072'], ['photo.max' => 'الصورة أكبر من 3 ميجا.', 'photo.mimes' => 'الصورة لازم تكون JPG أو PNG أو WebP.']);
         $sp = $this->mine($r);
         $disk = \Illuminate\Support\Facades\Storage::disk('public');
-        $path = $r->file('photo')->storeAs('centers/' . $sp->center_id, 'doc-' . $sp->id . '-' . \Illuminate\Support\Str::random(10) . '.' . $r->file('photo')->extension(), 'public');
-        if ($sp->photo_path) $disk->delete($sp->photo_path);
+        try { $path = app(\App\Media\MediaService::class)->storeImage($r->file('photo'), 'avatar', 'centers/' . $sp->center_id, $sp->center_id, $r->user()->id)['path']; } catch (\App\Media\MediaException $e) { abort(422, $e->getMessage()); }
+        if ($sp->photo_path) app(\App\Media\MediaService::class)->delete($sp->photo_path, 'public');
         $sp->photo_path = $path;
         $sp->save();
         return $this->show($r);

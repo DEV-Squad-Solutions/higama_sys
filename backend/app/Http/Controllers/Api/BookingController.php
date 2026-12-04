@@ -348,12 +348,10 @@ $request->merge([
         $request->validate(['proof' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144']], [
             'proof.required' => 'اختار صورة التحويل.', 'proof.image' => 'لازم تكون صورة.', 'proof.mimes' => 'الصورة لازم تكون JPG أو PNG أو WEBP.', 'proof.max' => 'الصورة أكبر من 6 ميجا. صغّرها وجرّب تاني.', 'proof.uploaded' => 'الصورة ما اترفعتش. جرّب تاني.',
         ]);
-        $f = $request->file('proof');
-        $path = $f->storeAs('proofs', \Illuminate\Support\Str::random(40) . '.' . ($f->guessExtension() ?: 'jpg'), 'local');
-        abort_unless($path, 500, 'تعذر حفظ الصورة.');
+        try { $path = app(\App\Media\MediaService::class)->storeImage($request->file('proof'), 'proof', 'proofs', $b->center_id ?? null, $request->user()?->id)['path']; } catch (\App\Media\MediaException $e) { abort(422, $e->getMessage()); }
         $old = $b->proof_path;
         $b->forceFill(['proof_path' => $path, 'proof_uploaded_at' => now()])->save();
-        if ($old) \Illuminate\Support\Facades\Storage::disk('local')->delete($old);
+        if ($old) app(\App\Media\MediaService::class)->delete($old, 'local');
         try { $b->notifyAdmins(); } catch (\Throwable $e) { report($e); }
         return response()->json(['ok' => true, 'proof_uploaded_at' => $b->proof_uploaded_at, 'status' => $b->status]);
     }

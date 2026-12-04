@@ -95,8 +95,8 @@ public function avatar(Request $request)
     $request->validate(['photo' => 'required|file|mimes:jpg,jpeg,png,webp|max:3072'], ['photo.max' => 'الصورة أكبر من 3 ميجا.', 'photo.mimes' => 'الصورة لازم تكون JPG أو PNG أو WebP.']);
     $user = $request->user();
     $disk = \Illuminate\Support\Facades\Storage::disk('public');
-    $path = $request->file('photo')->storeAs('avatars', $user->id . '-' . \Illuminate\Support\Str::random(12) . '.' . $request->file('photo')->extension(), 'public');
-    if ($user->avatar_path) $disk->delete($user->avatar_path);
+    try { $path = app(\App\Media\MediaService::class)->storeImage($request->file('photo'), 'avatar', 'avatars', null, $user->id)['path']; } catch (\App\Media\MediaException $e) { abort(422, $e->getMessage()); }
+    if ($user->avatar_path) app(\App\Media\MediaService::class)->delete($user->avatar_path, 'public');
     $user->forceFill(['avatar_path' => $path])->save();
     return response()->json(['user' => $user->fresh()->toSelf()]);
 }
@@ -104,7 +104,7 @@ public function avatar(Request $request)
 public function removeAvatar(Request $request)
 {
     $user = $request->user();
-    if ($user->avatar_path) \Illuminate\Support\Facades\Storage::disk('public')->delete($user->avatar_path);
+    if ($user->avatar_path) app(\App\Media\MediaService::class)->delete($user->avatar_path, 'public');
     $user->forceFill(['avatar_path' => null])->save();
     return response()->json(['user' => $user->fresh()->toSelf()]);
 }
