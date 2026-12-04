@@ -48,4 +48,50 @@ class ProofOwnershipTest extends ApiTestCase
         $this->assertNotNull($b->fresh()->proof_uploaded_at);
         $this->post("/api/admin/bookings/{$b->id}/proof", ['proof' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')], ['Accept' => 'application/json'])->assertStatus(422);
     }
+
+    /** The transfer screenshot is private: no public URL comes back, the file sits on the private disk, and only staff of its own centre can stream it. */
+    public function test_proof_is_private_and_has_no_public_url(): void
+    {
+        Storage::fake('local');
+        Storage::fake('public');
+        $u = $this->makeUser('customer');
+        $b = $this->booking($u);
+        Sanctum::actingAs($u);
+        $r = $this->post("/api/my-bookings/{$b->id}/proof", ['proof' => UploadedFile::fake()->image('p.png', 300, 300)], ['Accept' => 'application/json'])->assertOk();
+        $this->assertArrayNotHasKey('url', $r->json());
+        $this->assertArrayNotHasKey('proof_url', $r->json());
+        $path = $b->fresh()->proof_path;
+        $this->assertNotEmpty($path);
+        Storage::disk('local')->assertExists($path);
+        Storage::disk('public')->assertMissing($path);
+        $this->assertStringNotContainsString('/storage/', $r->getContent());
+
+        $admin = $this->makeUser('admin');
+        Sanctum::actingAs($admin);
+        $this->get("/api/admin/bookings/{$b->id}/proof", ['Accept' => 'application/json'])->assertOk();
+    }
+
+    /** Another centre's staff never reach the booking or its screenshot: the centre scope hides the row. */
+    public function test_staff_of_another_centre_cannot_reach_the_proof(): void
+    {
+        Storage::fake('local');
+        $home = \App\Models\Center::default();
+        $other = \App\Models\Center::create(['name' => 'Other', 'slug' => 'other-proof']);
+        $u = $this->makeUser('customer');
+        $b = $this->booking($u);
+        Sanctum::actingAs($u);
+        $this->post("/api/my-bookings/{$b->id}/proof", ['proof' => UploadedFile::fake()->image('p.png', 300, 300)], ['Accept' => 'application/json'])->assertOk();
+
+        // staff of the other centre: their own centre is fixed by the middleware, so the booking is simply not there
+        $outsider = $this->makeUser('admin', ['center_id' => $other->id]);
+        Sanctum::actingAs($outsider);
+        $this->get("/api/admin/bookings/{$b->id}/proof", ['Accept' => 'application/json'])->assertStatus(404);
+        $this->post("/api/admin/bookings/{$b->id}/proof", ['proof' => UploadedFile::fake()->image('p2.png', 300, 300)], ['Accept' => 'application/json'])->assertStatus(404);
+        $this->get("/api/bookings/{$b->id}", ['Accept' => 'application/json'])->assertStatus(404);
+
+        // staff of the booking's own centre: yes
+        $insider = $this->makeUser('admin', ['center_id' => $home->id]);
+        Sanctum::actingAs($insider);
+        $this->get("/api/admin/bookings/{$b->id}/proof", ['Accept' => 'application/json'])->assertOk();
+    }
 }
