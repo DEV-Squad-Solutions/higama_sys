@@ -61,11 +61,11 @@ export function SvcCard({ s }: { s: Service }) {
           <SvcImg s={s} size={64} />
         </div>
         <div className="svc-id">
-          <h3>
+          <h2>
             <Link to={link(`/service/${s.id}`)}>
               {clean(s.name_ar || s.name)}
             </Link>
-          </h3>
+          </h2>
           <div className="meta">
             <span className="tag mute">{catName(s.category)}</span>
             <span>
