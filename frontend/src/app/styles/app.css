@@ -1819,3 +1819,6 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
 /* dark mode: --accent-soft is the navy surface itself, so the active pill needs
    a light accent for text: #41C4CC on #083337 = 6.5:1 (was 2.68:1). */
 [data-mode="dark"] .nav a.active,[data-mode="dark"] .nav a[aria-current]{color:var(--lime)}
+/* dark mode: the bottom tabbar sits on a dark surface, so its current tab needs
+   the light accent too (13px text, 3.2:1 -> 7.8:1). */
+[data-mode="dark"] .tabbar a.active,[data-mode="dark"] .tabbar a[aria-current]{color:var(--lime)}
