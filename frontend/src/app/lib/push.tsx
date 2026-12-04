@@ -36,14 +36,15 @@ export function PushToggle() {
     } catch { setMsg("حصلت مشكلة. جرّب تاني."); }
   };
   const test = async () => { try { const { data } = await api.post<{ sent: number }>("/push/test"); setMsg(data.sent ? "بعتنا إشعار تجربة." : "مفيش جهاز متسجل."); } catch { setMsg("فشلت التجربة."); } };
-  if (st === "loading" || user?.role !== "admin") return null;
+  const doc = user?.role === "specialist";
+  if (st === "loading" || !(user?.role === "admin" || doc)) return null;
   if (st === "unsupported") return <p className="muted" style={{ fontSize: 12, padding: "0 12px" }}>الإشعارات مش مدعومة في المتصفح ده. على الآيفون: افتح الموقع من Safari ثم "إضافة إلى الشاشة الرئيسية" وافتحه منها.</p>;
   if (st === "denied") return <p className="muted" style={{ fontSize: 12, padding: "0 12px" }}>الإشعارات محظورة للموقع ده. فعّلها من إعدادات المتصفح.</p>;
   return (
     <div style={{ display: "grid", gap: 4 }}>
       {st === "on"
-        ? <><button className="adx-link" onClick={off}><I n="bell-slash" /><span>إيقاف إشعارات الحجز</span></button><button className="adx-link" onClick={test}><I n="paper-plane" /><span>إشعار تجربة</span></button></>
-        : <button className="adx-link" onClick={on}><I n="bell" /><span>إشعارات الحجز على الموبايل</span></button>}
+        ? <><button className="adx-link" onClick={off}><I n="bell-slash" /><span>إيقاف {doc ? "إشعارات حجوزاتي" : "إشعارات الحجز"}</span></button><button className="adx-link" onClick={test}><I n="paper-plane" /><span>إشعار تجربة</span></button></>
+        : <button className="adx-link" onClick={on}><I n="bell" /><span>{doc ? "إشعارات حجوزاتي على الموبايل" : "إشعارات الحجز على الموبايل"}</span></button>}
       {msg ? <small className="muted" style={{ padding: "0 12px" }}>{msg}</small> : null}
     </div>
   );

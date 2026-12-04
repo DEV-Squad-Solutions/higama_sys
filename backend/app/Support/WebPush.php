@@ -103,13 +103,14 @@ class WebPush
         }
     }
 
-    public static function notifyAdmins(?int $centerId, array $message): void
+    /** Push to every device of the given roles in one center (admins today, and doctors). Never throws; dead subscriptions are removed. */
+    public static function notifyRoles(?int $centerId, array $roles, array $message): void
     {
         try {
             $subs = DB::table('push_subscriptions')
                 ->join('users', 'users.id', '=', 'push_subscriptions.user_id')
-                ->where('users.role', 'admin')
-                ->where('users.center_id', $centerId)            // the admin must still belong to this center today
+                ->whereIn('users.role', $roles)
+                ->where('users.center_id', $centerId)            // the account must still belong to this center today
                 ->where('push_subscriptions.center_id', $centerId)
                 ->select('push_subscriptions.*')->get();
             foreach ($subs as $s) {
@@ -119,5 +120,10 @@ class WebPush
         } catch (\Throwable $e) {
             report($e);
         }
+    }
+
+    public static function notifyAdmins(?int $centerId, array $message): void
+    {
+        self::notifyRoles($centerId, ['admin'], $message);
     }
 }

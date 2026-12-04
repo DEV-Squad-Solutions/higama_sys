@@ -352,7 +352,7 @@ $request->merge([
         $old = $b->proof_path;
         $b->forceFill(['proof_path' => $path, 'proof_uploaded_at' => now()])->save();
         if ($old) app(\App\Media\MediaService::class)->delete($old, 'local');
-        try { $b->notifyAdmins(); } catch (\Throwable $e) { report($e); }
+        try { $b->notifyAdminsOfProof(); } catch (\Throwable $e) { report($e); }
         return response()->json(['ok' => true, 'proof_uploaded_at' => $b->proof_uploaded_at, 'status' => $b->status]);
     }
 

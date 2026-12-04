@@ -72,8 +72,39 @@ export function Bookings() {
             {b.status === "pending" ? <p className="muted" style={{ margin: "8px 0 0", fontSize: 14 }} data-testid="proof-state"><I n={b.proof_uploaded_at ? "circle-check" : "camera"} /> {b.proof_uploaded_at ? "صورة التحويل وصلت، المركز بيراجعها." : "لسه محتاج ترفع صورة تحويل فودافون كاش (افتح الحجز)."}</p> : null}
             <div className="act">{act && !past ? <button className="btn sm ghost" onClick={(e) => { e.stopPropagation(); cancel(b); }}><I n="xmark" />إلغاء</button> : null}
               {b.status === "completed" ? <button className="btn sm sec" onClick={(e) => { e.stopPropagation(); setRate(b); }}><I n="star" />{b.feedback ? "تعديل تقييمك" : "قيّم الجلسة"}</button> : null}</div></article>); })}</div>}
+      <MyConsults />
       <Instructions title="تعليمات الجلسة" />
       {rate ? <Rate b={rate} guest={!user} gt={gt} onClose={() => setRate(null)} onSaved={() => { setRate(null); load(); }} /> : null}
+    </div>
+  );
+}
+
+interface K { id: number; type: string; message: string | null; doctor_reply: string | null; status: string; created_at: string }
+const KIND: Record<string, string> = { voice: "مكالمة صوتية", chat: "محادثة", video: "مكالمة فيديو" };
+
+/** The client's own consultation requests and the doctor's reply. Hidden when the centre switched the section off. */
+function MyConsults() {
+  const { user } = useAuth();
+  const { center } = useCenter();
+  const [rows, setRows] = useState<K[] | null>(null);
+  const [off, setOff] = useState(false);
+  const hidden: string[] = (((center?.content as Record<string, unknown> | null)?.home as { hidden?: string[] } | undefined)?.hidden) || [];
+  const on = !hidden.includes("consults");
+  useEffect(() => {
+    if (!user || !on) { setRows(null); return; }
+    let live = true;
+    api.get<K[]>("/consultations/my").then((r) => { if (live) setRows(r.data); }).catch(() => { if (live) { setRows([]); setOff(true); } });
+    return () => { live = false; };
+  }, [user, on]);
+  if (!user || !on || off || !rows || !rows.length) return null;
+  return (
+    <div className="card" style={{ marginTop: 14 }}>
+      <h3 style={{ marginBottom: 8 }}>استشاراتي</h3>
+      <div className="bk">{rows.map((c) => <article key={c.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 10 }}>
+        <div className="h"><b>{KIND[c.type] || c.type}</b><span className={`tag ${c.doctor_reply ? "ok" : "warn"}`}>{c.doctor_reply ? "اترد عليها" : "مستنية الرد"}</span></div>
+        {c.message ? <p className="muted" style={{ margin: "6px 0" }}>{c.message}</p> : null}
+        {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : null}
+      </article>)}</div>
     </div>
   );
 }

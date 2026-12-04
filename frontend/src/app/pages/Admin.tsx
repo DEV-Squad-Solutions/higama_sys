@@ -504,10 +504,30 @@ function Staff() {
 }
 
 function Consults() {
+  const ask = useConfirm();
   const { d, err, load } = useLoad<{ id: number; name: string; phone: string | null; message: string | null; type: string; doctor_reply: string | null }[]>("/consultations");
+  const { d: center, load: reloadCenter } = useLoad<Center>("/admin/center");
   const [r, setR] = useState<Record<number, string>>({});
+  const [e, setE] = useState("");
+  const home = ((center?.content as Record<string, unknown> | null)?.home || {}) as Record<string, unknown>;
+  const hidden: string[] = Array.isArray(home.hidden) ? (home.hidden as string[]) : [];
+  const on = !hidden.includes("consults");
+  // The switch hides the whole section from client accounts; the API refuses client reads and new requests while it is off.
+  const toggle = async () => {
+    setE("");
+    const next = { ...home, hidden: on ? [...hidden, "consults"] : hidden.filter((x) => x !== "consults") };
+    try { await api.put("/admin/center", { content: { home: next } }); reloadCenter(); } catch (x) { setE(errorText(x)); }
+  };
+  const del = async (id: number) => {
+    if (!(await ask({ title: "حذف الاستشارة؟", body: "هتتشال خالص من عند الأدمن ومن حساب العميل، ومش هينفع ترجعها.", confirmText: "حذف", danger: true }))) return;
+    setE("");
+    try { await api.delete(`/consultations/${id}`); load(); } catch (x) { setE(errorText(x)); }
+  };
   if (err) return <Msg err={err} />; if (!d) return <div className="card sk" style={{ height: 160 }} />;
-  return (<div className="bk">{!d.length ? <div className="state"><span className="ic"><I n="comments" /></span><h3>مفيش استشارات</h3></div> : d.map((c) => <article className="card" key={c.id}><b>{c.name}</b> <span className="tag mute">{c.type}</span><p>{c.message}</p>
+  return (<div className="bk">
+    <div className="card"><Msg err={e} />
+      <button type="button" className="sw" role="switch" aria-checked={on} onClick={toggle}><span><b>قسم الاستشارات في حساب العميل</b><small className="muted">{on ? "ظاهر للعملاء — بيقدروا يبعتوا ويشوفوا ردودهم" : "متوقف — القسم مخفي والطلبات الجديدة مرفوضة"}</small></span></button></div>
+    {!d.length ? <div className="state"><span className="ic"><I n="comments" /></span><h3>مفيش استشارات</h3></div> : d.map((c) => <article className="card" key={c.id}><div className="h"><b>{c.name}</b> <span className="tag mute">{c.type}</span><button className="btn sm ghost ic" aria-label="حذف الاستشارة" onClick={() => del(c.id)}><I n="trash" /></button></div><p>{c.message}</p>
     {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : <><textarea className="inp" placeholder="الرد" value={r[c.id] || ""} onChange={(x) => setR({ ...r, [c.id]: x.target.value })} /><button className="btn sm" disabled={!r[c.id]} onClick={async () => { await api.put(`/consultations/${c.id}`, { doctor_reply: r[c.id] }); load(); }}>إرسال الرد</button></>}</article>)}</div>);
 }
 
