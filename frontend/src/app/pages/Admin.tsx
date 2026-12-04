@@ -78,7 +78,14 @@ function pendingAge(iso?: string): string {
 }
 
 function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => void; act: (id: number, s: string) => void }) {
+  const [upAt, setUpAt] = useState<string | null>(null); const [upBusy, setUpBusy] = useState(false); const [upErr, setUpErr] = useState("");
   if (!b) return null;
+  const proofAt = upAt || b.proof_uploaded_at || null;
+  const attach = async (file: File | undefined) => {
+    if (!file) return; setUpErr(""); setUpBusy(true);
+    try { const fd = new FormData(); fd.append("proof", file); const r = await api.post(`/admin/bookings/${b.id}/proof`, fd); setUpAt(r.data.proof_uploaded_at || new Date().toISOString()); }
+    catch (x) { setUpErr(errorText(x)); } finally { setUpBusy(false); }
+  };
   const amt = Number(b.payment_amount || 0) || Number(b.therapy_session?.price || 0);
   const conds = list(b.conditions), goals = list(b.goals);
   const tone: Record<string, string> = { pending: "warn", confirmed: "ok", completed: "mute", cancelled: "danger" };
@@ -87,7 +94,12 @@ function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => 
       <h3 className="sh-name">{b.user?.name || b.guest_name}</h3>
       <p className="muted" style={{ margin: "0 0 12px" }} dir="ltr"><bdi>{b.booking_ref}</bdi></p>
       {b.status === "pending" && amt ? <div className="notice" style={{ marginBottom: 12 }}><I n="wallet" /><span><b>المطلوب تحويله {moneyL(amt)}</b><br /><span style={{ fontSize: 14 }}>فودافون كاش. راجع الصورة وأكّد الحجز.</span></span></div> : null}
-      {b.proof_uploaded_at ? <div style={{ marginBottom: 12 }} data-testid="proof-box"><p className="muted" style={{ margin: "0 0 6px" }}><I n="image" /> صورة التحويل (اترفعت {fmtDateL(b.proof_uploaded_at.slice(0, 10))})</p><ProofImage id={b.id} at={b.proof_uploaded_at} /></div> : b.status === "pending" ? <p className="notice" style={{ marginBottom: 12 }}><I n="hourglass-half" /> لسه العميل ما رفعش صورة التحويل.</p> : null}
+      {proofAt ? <div style={{ marginBottom: 12 }} data-testid="proof-box"><p className="muted" style={{ margin: "0 0 6px" }}><I n="image" /> صورة التحويل (اترفعت {fmtDateL(proofAt!.slice(0, 10))})</p><ProofImage id={b.id} at={proofAt!} /></div> : b.status === "pending" ? <p className="notice" style={{ marginBottom: 12 }}><I n="hourglass-half" /> لسه العميل ما رفعش صورة التحويل.</p> : null}
+      {b.status === "pending" || b.status === "confirmed" ? <div style={{ marginBottom: 12 }} data-testid="attach-proof">
+        <label className="btn sm ghost" style={{ cursor: upBusy ? "wait" : "pointer" }}><I n="upload" /> {upBusy ? "بترفع..." : proofAt ? "غيّر صورة التحويل" : "أرفق صورة التحويل للعميل"}
+          <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={upBusy} data-testid="attach-proof-input" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; attach(f); }} /></label>
+        {upErr ? <p className="notice danger" role="alert" style={{ marginTop: 8 }}>{upErr}</p> : null}
+      </div> : null}
       {row("الخدمة", clean(b.therapy_session?.name_ar))}
       {row("الميعاد", <span>{fmtDateL(b.appointment_date.slice(0, 10))} · <bdi>{fmtTimeL(b.appointment_start.slice(0, 5))}</bdi></span>)}
       {row("الدكتور", b.specialist?.name)}

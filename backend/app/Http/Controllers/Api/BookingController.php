@@ -358,6 +358,9 @@ $request->merge([
         return response()->json(['ok' => true, 'proof_uploaded_at' => $b->proof_uploaded_at, 'status' => $b->status]);
     }
 
+    /** Staff attach the customer's transfer screenshot for a booking they took on the customer's behalf. Same validation and private storage as the customer path. */
+    public function adminProof(Request $request, int $booking): JsonResponse { return $this->storeProof($request, Booking::findOrFail($booking)); }
+
     /** Admin only: streams the screenshot. The file is never reachable by a public URL. */
     public function proof(int $booking)
     {
