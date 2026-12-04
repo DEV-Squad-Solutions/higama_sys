@@ -163,6 +163,21 @@ class WebPushTest extends ApiTestCase
         $this->assertCount(1, $hits);
     }
 
+    /** An admin who is also the booked doctor gets one push, not two. */
+    public function test_an_admin_who_is_also_the_doctor_is_pinged_once(): void
+    {
+        $this->openWeek();
+        $adm = $this->makeUser('admin');
+        $sp = \App\Models\Specialist::create(['name' => 'د. مالك', 'is_active' => true]);
+        $sp->forceFill(['user_id' => $adm->id])->save();
+        Sanctum::actingAs($adm);
+        [, $uaPub] = $this->uaKeys();
+        $this->postJson('/api/push/subscribe', ['endpoint' => 'https://push.example.com/send/both', 'keys' => ['p256dh' => WebPush::b64u($uaPub), 'auth' => WebPush::b64u(random_bytes(16))]])->assertCreated();
+        Http::fake(['push.example.com/*' => Http::response('', 201)]);
+        $this->booking($this->makeUser('customer'), null, ['specialist_id' => $sp->id]);
+        $this->assertCount(1, collect(Http::recorded())->filter(fn ($pair) => $pair[0]->url() === 'https://push.example.com/send/both'));
+    }
+
     /** The desk hears about a transfer screenshot with its own wording, not "new booking". */
     public function test_a_proof_upload_pushes_the_desk_with_the_proof_message(): void
     {
