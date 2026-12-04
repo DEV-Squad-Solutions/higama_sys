@@ -9,7 +9,7 @@ class Center extends Model
 {
     protected $fillable = [
         'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp', 'email',
-        'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content', 'is_active',
+        'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content', 'is_active', 'vodafone_number', 'payment_note',
     ];
 
     protected function casts(): array
@@ -21,7 +21,7 @@ class Center extends Model
     public function toPublic(): array
     {
         $out = $this->only(['id', 'slug', 'name', 'name_ar', 'tagline', 'description', 'phone', 'whatsapp',
-            'email', 'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content']);
+            'email', 'address', 'city', 'lat', 'lng', 'map_url', 'logo_path', 'theme', 'socials', 'content', 'vodafone_number', 'payment_note']);
         // A chosen preset is expanded into its colors so the browser needs no list of its own.
         if ($t = \App\Support\Themes::find($out['theme']['preset'] ?? null)) {
             $out['theme'] = ['preset' => $t['id'], 'color' => $t['primary'], 'bg' => $t['bg'], 'navy' => $t['navy']];
