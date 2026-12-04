@@ -1800,3 +1800,11 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
   .hero .row>.btn{min-width:0;white-space:nowrap}
   .hero .row>.btn:first-child{grid-column:1/-1;justify-content:center}
 }
+
+/* Stats strip: the branches card only exists when branches are recorded, so the strip has to
+   read as a full row at three cards as well as four — no empty cell, no half-width orphan. */
+.stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+@media(max-width:559px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stats>.stat:nth-child(3):last-child{grid-column:1/-1}
+}
