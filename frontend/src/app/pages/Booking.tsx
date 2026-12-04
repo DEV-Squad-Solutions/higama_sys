@@ -8,7 +8,7 @@ import { scrollBehavior } from "../lib/motion";
 import { SvcImg, useServices } from "./Public";
 import { amountDue } from "../lib/payProof";
 
-interface Slot { audience?: "all" | "men" | "women"; start_time: string; end_time: string; is_available: boolean; specialist_id?: number | null; specialist_name?: string | null }
+interface Slot { audience?: "all" | "men" | "women"; start_time: string; end_time: string; is_available: boolean; specialist_id?: number | null; specialist_name?: string | null; specialists?: { id: number; name: string }[] }
 const COMPLAINTS = ["آلام الظهر", "آلام الرقبة", "الصداع والشقيقة", "الإرهاق وضعف المناعة", "ضعف الدورة الدموية", "مشاكل النوم", "التوتر والقلق", "مشاكل الهضم"];
 const CONDITIONS = ["ضغط دم", "سكر", "أمراض قلب", "أنيميا", "لا يوجد"];
 const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -35,6 +35,7 @@ export default function Booking() {
   const [date, setDate] = useState(iso(days[0]));
   const [slots, setSlots] = useState<Record<string, Slot[]>>({});
   const [time, setTime] = useState<string | null>(null);
+  const [doc, setDoc] = useState<number | null>(null);   // the doctor the customer picked when several are free at the chosen time
   const [f, setF] = useState({ name: "", phone: "", gender: "", thinner: false, notes: "", pain: "", place: "" });
   const [complaints, setComplaints] = useState<string[]>([]);
   const [conditions, setConditions] = useState<string[]>([]);
@@ -68,7 +69,7 @@ export default function Booking() {
     try {
       const r = await api.post("/bookings" + (user ? "" : "/guest"), {
         ...(!asGuest ? {} : { guest_name: f.name.trim(), guest_phone: f.phone }),
-        therapy_session_id: s.id, appointment_date: date, appointment_start: time,
+        therapy_session_id: s.id, appointment_date: date, appointment_start: time, ...(doc && chosen?.specialists?.some((d) => d.id === doc) ? { specialist_id: doc } : {}),
         gender: f.gender === "m" ? "male" : "female", blood_thinner: f.thinner,
         complaints, conditions: conditions.length ? conditions : ["لا يوجد"], goals: complaints.length ? complaints : ["عام"],
         pain_level: f.pain || undefined, injury_location: f.place || undefined, notes: f.notes || undefined,
@@ -123,7 +124,7 @@ export default function Booking() {
         </div>
         {!dayData(date) ? <div className="card sk" style={{ height: 140 }} /> : blocked(date) ? <div className="state"><h3>اليوم ده {aud(date) === "men" ? "للرجال" : "للسيدات"} فقط</h3><p className="muted">اختر يوم تاني.</p></div> : !today.length
           ? <div className="state"><span className="ic"><I n="calendar-xmark" /></span><h3>لا مواعيد في اليوم ده</h3><p className="muted">جرّب يوم تاني.</p></div>
-          : <div className="slots">{today.map((x) => <button key={x.start_time} className="slot" disabled={!x.is_available} aria-pressed={time === x.start_time} onClick={() => { setTime(x.start_time); if (!f.gender && aud(date) !== "all") setF({ ...f, gender: aud(date) === "men" ? "m" : "f" }); }}>{fmtTime(x.start_time)}{x.specialist_name ? <small className="who">{x.specialist_name}</small> : null}</button>)}</div>}
+          : <div className="slots">{today.map((x) => <button key={x.start_time} className="slot" disabled={!x.is_available} aria-pressed={time === x.start_time} onClick={() => { setTime(x.start_time); setDoc(null); if (!f.gender && aud(date) !== "all") setF({ ...f, gender: aud(date) === "men" ? "m" : "f" }); }}>{fmtTime(x.start_time)}{x.specialist_name ? <small className="who">{x.specialist_name}</small> : null}</button>)}</div>}
         <div style={{ height: 100 }} />
         <div className="sticky-act"><div className="in"><div className="sum">{ok ? <><b>{fmtDate(date)} · <bdi>{fmtTime(time!)}</bdi></b><span className="muted">{clean(s.name_ar)}</span></> : <span className="muted">اختر وقتاً متاحاً للمتابعة</span>}</div>
           <button className="btn" disabled={!ok} onClick={() => setStep(3)}>التالي <I n="arrow-left" /></button></div></div></div>
@@ -137,7 +138,8 @@ export default function Booking() {
       {errs.form ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{errs.form}</span></div> : null}
       <div className="card"><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div>
         <div className="sumline"><span>الموعد</span><b>{fmtDate(date)} · <bdi>{fmtTime(time || "00:00")}</bdi> <button className="muted" style={{ fontWeight: 400, fontSize: 13 }} onClick={() => setStep(2)}>(تغيير)</button></b></div>
-        {chosen?.specialist_name ? <div className="sumline"><span>المتخصص</span><b>{chosen.specialist_name}</b></div> : null}
+        {(chosen?.specialists?.length || 0) > 1 ? <div className="sumline" style={{ flexWrap: "wrap", gap: 8 }}><span>اختر الدكتور</span><div className="slots" role="radiogroup" aria-label="اختر الدكتور">{chosen!.specialists!.map((d) => <button key={d.id} type="button" className="slot" role="radio" aria-checked={(doc ?? chosen!.specialist_id) === d.id} aria-pressed={(doc ?? chosen!.specialist_id) === d.id} onClick={() => setDoc(d.id)}>{d.name}</button>)}</div></div>
+          : chosen?.specialist_name ? <div className="sumline"><span>المتخصص</span><b>{chosen.specialist_name}</b></div> : null}
         <div className="sumline"><span>الجنس</span><b>{f.gender === "m" ? "ذكر" : "أنثى"} <button className="muted" style={{ fontWeight: 400, fontSize: 13 }} onClick={() => setStep(1)}>(تغيير)</button></b></div>
         {user && !onBehalf ? <div className="sumline"><span>باسم</span><b>{user.name}</b></div> : null}</div>
       {asGuest ? <div className="card" style={{ marginTop: 12 }}><h3 style={{ margin: "0 0 4px" }}>{onBehalf ? "بيانات العميل" : "بياناتك"}</h3>

@@ -84,6 +84,22 @@ class SpecialistsTest extends ApiTestCase
         $this->assertSame($a->id, $slot()['specialist_id']);
     }
 
+    public function test_both_free_doctors_are_offered_and_the_customers_pick_is_honoured(): void
+    {
+        $this->openWeek();
+        $s = $this->therapy();
+        $a = $this->mk(['name' => 'د. أحمد']);
+        $b = $this->mk(['name' => 'د. منى']);
+        $date = now()->addDays(2)->toDateString();
+        $slot = fn () => collect($this->getJson("/api/slots?date=$date")->json('slots'))->firstWhere('start_time', '10:00');
+
+        $this->assertSame([$a->id, $b->id], array_column($slot()['specialists'], 'id'));
+        $r = $this->book($s->id, ['specialist_id' => $b->id])->assertCreated();   // picked the second doctor
+        $this->assertSame($b->id, $r->json('specialist_id'));
+        $this->assertSame([$a->id], array_column($slot()['specialists'], 'id'));   // only the free one is offered now
+        $this->book($s->id, ['specialist_id' => $b->id, 'guest_name' => 'Omar', 'guest_phone' => '01088888888'])->assertStatus(422);   // his pick is taken: no silent swap
+    }
+
     public function test_each_specialist_has_own_hours(): void
     {
         $this->openWeek();

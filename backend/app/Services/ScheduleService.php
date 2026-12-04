@@ -74,10 +74,12 @@ class ScheduleService
     private function merge($specialists, callable $get): array
     {
         $out = [];
+        $opts = [];
         foreach ($specialists as $sp) {
             foreach ($get($this->forSpecialist($sp->id)) as $date => $slots) {
                 foreach ($slots as $slot) {
                     $k = $slot['start_time'];
+                    if ($slot['is_available']) { $opts[$date][$k][] = ['id' => $sp->id, 'name' => $sp->name]; }   // everyone free at this time, so the customer may choose
                     $cur = $out[$date][$k] ?? null;
                     if (! $cur) {
                         $out[$date][$k] = $slot + ['specialist_id' => $slot['is_available'] ? $sp->id : null, 'specialist_name' => $slot['is_available'] ? $sp->name : null];
@@ -88,6 +90,8 @@ class ScheduleService
             }
         }
         foreach ($out as $date => $m) {
+            foreach ($m as $k => $slot) { $out[$date][$k]['specialists'] = $opts[$date][$k] ?? []; }
+            $m = $out[$date];
             ksort($m);
             $out[$date] = array_values($m);
         }
