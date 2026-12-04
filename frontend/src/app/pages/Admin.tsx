@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api, errorText, type Center, type Service } from "../lib/api";
+import { postImage } from "../lib/upload";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
 import { I, moneyL, clean, numL, ymLabel, arCount, dateL, fmtDateL, fmtTimeL, BottomSheet, CAT, FilePick } from "../lib/ui";
@@ -26,28 +27,8 @@ export const Msg = ({ ok, err }: { ok?: string; err?: string }) => err ? <div cl
 export const Fld = ({ id, label, v, set, ...x }: { id: string; label: string; v: string; set: (s: string) => void } & Record<string, unknown>) =>
   <div className="fld"><label htmlFor={id}>{label}</label><input id={id} className="inp" value={v} onChange={(e) => set(e.target.value)} {...x} /></div>;
 
-/** Downscale and re-encode photos (JPEG/HEIC only; PNG and WebP are sent untouched so transparency survives) before uploading: iPhone shots arrive huge (and sometimes HEIC), and the public site shows them as JPEG anyway. Falls back to the original file when the browser can't decode it. */
-async function prepareImage(file: File): Promise<File> {
-  if (!file.type.startsWith("image/")) return file;
-  // PNG/WebP can carry transparency (a cut-out photo): JPEG has none and would turn it into a black or checkered box. Never convert those.
-  if (file.type === "image/png" || file.type === "image/webp") return file;
-  try {
-    const img = await createImageBitmap(file);
-    const scale = Math.min(1, 2048 / Math.max(img.width, img.height));
-    const cv = document.createElement("canvas");
-    cv.width = Math.max(1, Math.round(img.width * scale));
-    cv.height = Math.max(1, Math.round(img.height * scale));
-    cv.getContext("2d")!.drawImage(img, 0, 0, cv.width, cv.height);
-    img.close();
-    const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/jpeg", 0.85));
-    if (blob && blob.size < file.size) return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
-  } catch { /* undecodable here: send it as is */ }
-  return file;
-}
-
 async function upload(file: File): Promise<string> {
-  const fd = new FormData(); fd.append("file", await prepareImage(file));
-  return (await api.post<{ path: string }>("/admin/upload", fd)).data.path;
+  return (await postImage<{ path: string }>("/admin/upload", "file", file, { maxMb: 12 })).data.path;
 }
 
 interface BK { proof_uploaded_at?: string | null; created_at?: string; id: number; booking_ref: string; status: string; appointment_date: string; appointment_start: string; guest_name: string | null; guest_phone: string | null; gender?: string | null; notes?: string | null; conditions?: string[] | string | null; goals?: string[] | string | null; blood_thinner?: boolean | number | null; specialist?: { name: string } | null; payment_amount?: string | null; user: { name: string; phone: string | null; email?: string | null; age?: number | null; weight?: number | null } | null; therapy_session: { name_ar: string; price?: number | string; duration_minutes?: number } | null }
@@ -83,7 +64,7 @@ function BookingDetail({ b, onClose, act }: { b: BK | undefined; onClose: () => 
   const proofAt = upAt || b.proof_uploaded_at || null;
   const attach = async (file: File | undefined) => {
     if (!file) return; setUpErr(""); setUpBusy(true);
-    try { const fd = new FormData(); fd.append("proof", file); const r = await api.post(`/admin/bookings/${b.id}/proof`, fd); setUpAt(r.data.proof_uploaded_at || new Date().toISOString()); }
+    try { const r = await postImage<{ proof_uploaded_at?: string }>(`/admin/bookings/${b.id}/proof`, "proof", file); setUpAt(r.data.proof_uploaded_at || new Date().toISOString()); }
     catch (x) { setUpErr(errorText(x)); } finally { setUpBusy(false); }
   };
   const amt = Number(b.payment_amount || 0) || Number(b.therapy_session?.price || 0);
@@ -269,7 +250,7 @@ function CenterEdit({ onDone }: { onDone: () => void }) {
     {t("phone", "التليفون", { dir: "ltr" })}{t("whatsapp", "واتساب", { dir: "ltr" })}{t("email", "الإيميل", { dir: "ltr", autoComplete: "off", type: "text", inputMode: "email" })}{t("vodafone_number", "رقم فودافون كاش (بيظهر للعميل بعد الحجز)", { dir: "ltr", inputMode: "tel" })}<div className="fld"><label htmlFor="c-pm">اللي العميل بيحوّله</label><select id="c-pm" className="inp" value={f.pay_mode || "full"} onChange={(x) => setF({ ...f, pay_mode: x.target.value })}><option value="full">سعر الجلسة كامل</option><option value="fixed">عربون بمبلغ ثابت</option></select></div>{(f.pay_mode || "full") === "fixed" ? t("pay_deposit", "مبلغ العربون (ج.م)", { dir: "ltr", inputMode: "decimal" }) : null}{t("payment_note", "نص تعليمات الدفع (اختياري). اكتب {number} مكان الرقم و{amount} مكان المبلغ. لو فاضي بيظهر: ادفع {amount} فودافون كاش على الرقم {number} عشان نأكد حجزك، وارفع صورة التحويل هنا.")}{t("city", "المدينة")}{t("address", "العنوان")}{t("map_url", "رابط الخريطة", { dir: "ltr" })}
     <div className="fld"><span className="flbl">صورة الصفحة الرئيسية (بنفس الشكل والستايل)</span>
       {own(heroUrl) ? <span className="hero-prev"><img src={own(heroUrl)!} alt="" /></span> : <p className="muted" style={{ fontSize: 14 }}>مفيش صورة. بتظهر الصورة الافتراضية.</p>}
-      <label className="btn sec fpick-btn" style={{ cursor: "pointer", justifySelf: "start" }}><I n="image" />{hero ? "غيّر الصورة" : "اختيار صورة"}<input type="file" accept="image/*" hidden aria-label="صورة الصفحة الرئيسية" onChange={async (x) => { const fl = x.target.files?.[0]; if (!fl) return; setE(""); try { const r = await api.post<{ path: string; url: string }>("/admin/upload", (() => { const fd = new FormData(); fd.append("file", fl); return fd; })()); setHero(r.data.path); setHeroUrl(r.data.url); setM("اضغط حفظ عشان الصورة تظهر."); } catch (er) { setE(errorText(er)); } x.target.value = ""; }} /></label>
+      <label className="btn sec fpick-btn" style={{ cursor: "pointer", justifySelf: "start" }}><I n="image" />{hero ? "غيّر الصورة" : "اختيار صورة"}<input type="file" accept="image/*" hidden aria-label="صورة الصفحة الرئيسية" onChange={async (x) => { const fl = x.target.files?.[0]; if (!fl) return; setE(""); try { const r = await postImage<{ path: string; url: string }>("/admin/upload", "file", fl, { maxMb: 12 }); setHero(r.data.path); setHeroUrl(r.data.url); setM("اضغط حفظ عشان الصورة تظهر."); } catch (er) { setE(errorText(er)); } x.target.value = ""; }} /></label>
       {hero ? <button type="button" className="btn sm ghost" onClick={() => { setHero(null); setHeroUrl(null); setM("اضغط حفظ."); }}><I n="trash" />إزالة الصورة</button> : null}</div>
     <div className="soc-ed"><span className="flbl">روابط التواصل (بتظهر في أسفل الموقع)</span>
       {socials.map((x, i) => <div className="soc-row" key={i}>

@@ -2,6 +2,7 @@ import { waLink } from "../lib/wa";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { api, errorText } from "../lib/api";
+import { postImage } from "../lib/upload";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
 import { BottomSheet, I } from "../lib/ui";
@@ -78,7 +79,7 @@ export function Profile() {
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   const photo = async (file: File | undefined) => {
     if (!file) return; setErr(""); setMsg(""); setBusy(true);
-    try { const fd = new FormData(); fd.append("photo", file); setUser((await api.post("/me/avatar", fd)).data.user); setMsg("تم تحديث الصورة."); } catch (x) { setErr(errorText(x)); } finally { setBusy(false); }
+    try { setUser((await postImage<{ user: Parameters<typeof setUser>[0] }>("/me/avatar", "photo", file, { maxMb: 6 })).data.user); setMsg("تم تحديث الصورة."); } catch (x) { setErr(errorText(x)); } finally { setBusy(false); }
   };
   const removePhoto = async () => { setErr(""); try { setUser((await api.delete("/me/avatar")).data.user); setMsg("تم حذف الصورة."); } catch (x) { setErr(errorText(x)); } };
   const save = async (e: FormEvent) => {
@@ -153,7 +154,7 @@ function DoctorCard() {
   useEffect(() => { api.get("/specialist/me").then((r) => setD(r.data)).catch(() => undefined); }, []);
   if (!d) return null;
   const save = async (ev: FormEvent) => { ev.preventDefault(); setM(""); setE(""); try { setD((await api.put("/specialist/me", { name: d.name, title: d.title || null, bio: d.bio || null })).data); setM("تم حفظ بطاقة الدكتور."); } catch (x) { setE(errorText(x)); } };
-  const photo = async (f: File | undefined) => { if (!f) return; setBusy(true); setM(""); setE(""); try { const fd = new FormData(); fd.append("photo", f); setD((await api.post("/specialist/me/photo", fd)).data); setM("تم تحديث صورة الدكتور."); } catch (x) { setE(errorText(x)); } finally { setBusy(false); } };
+  const photo = async (f: File | undefined) => { if (!f) return; setBusy(true); setM(""); setE(""); try { setD((await postImage("/specialist/me/photo", "photo", f, { maxMb: 6 })).data as typeof d); setM("تم تحديث صورة الدكتور."); } catch (x) { setE(errorText(x)); } finally { setBusy(false); } };
   const src = d.photo_url ? new URL(d.photo_url, location.origin).pathname : null;
   return (<form className="card" onSubmit={save} style={{ marginTop: 16 }}><h2 style={{ fontSize: 20, marginBottom: 4 }}><I n="user-doctor" /> بطاقتي كدكتور</h2><p className="muted" style={{ marginBottom: 12 }}>دي اللي بتظهر للعملاء في صفحة فريق المركز.</p>
     {m ? <div className="notice ok" role="status"><I n="circle-check" /><span>{m}</span></div> : null}{e ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{e}</span></div> : null}
