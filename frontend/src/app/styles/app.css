@@ -1837,3 +1837,5 @@ input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px soli
 /* form fields: the ring must not depend on the :focus-visible heuristic, because
    `input:focus{outline:none}` above resets it whenever the heuristic does not match */
 input:focus,select:focus,textarea:focus{outline:3px solid var(--focus);outline-offset:2px}
+/* .inp:focus (0,2,0) outranks input:focus, so the ring needs the class selector too */
+.inp:focus,.inp:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
