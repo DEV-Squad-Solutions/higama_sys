@@ -110,7 +110,7 @@ curl -X POST https://DOMAIN/v2/api/setup \
 | اسم المركز، الصور، واتساب، العنوان | لوحة الإدارة → بيانات المركز |
 | البريد (استعادة كلمة السر) | `.env`: `MAIL_MAILER=smtp` + بيانات SMTP، بعدها `php artisan config:cache` |
 | تسجيل الدخول بجوجل | `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URL` |
-| الدفع الإلكتروني (Kashier) | لوحة الإدارة → الدفع (مفاتيح كل مركز) |
+| الدفع | فودافون كاش يدوي: رقم المحفظة وطريقة المبلغ من إعدادات المركز في لوحة الإدارة |
 | الأسعار والخدمات والمواعيد | لوحة الإدارة |
 
 ## تحديث الموقع لاحقاً
@@ -159,3 +159,6 @@ php artisan config:cache
 - `APP_DEBUG=false` و`.env` بصلاحية `600` (السكربت بيعملهم).
 - لا ترفع `.env` ولا `database/*.sqlite` ولا `storage/app/public` على git.
 - غيّر باسورد الأدمن الافتراضي فوراً، وفعّل Force HTTPS.
+
+
+> لو `db:seed` اتشغّل على سيرفر عليه `config:cache`، لازم `php artisan config:clear` الأول.

@@ -31,7 +31,7 @@ All images are generated from the real app on demo data, light and dark, phone a
 | API | Laravel 12, PHP 8.2+, Sanctum tokens |
 | Database | SQLite (default, works on any host) or MySQL/MariaDB |
 | Web app | React + TypeScript + Vite + Tailwind, Font Awesome (bundled locally), Arabic RTL |
-| Payments | Test-mode stub by default. Kashier driver exists but has **never been run with real keys** |
+| Payments | No online gateway. Customers pay by Vodafone Cash and upload a screenshot; the admin confirms the booking. The number and amount mode are admin settings |
 | Email | `log` driver by default. Real SMTP is a setting, **not tested with a real provider yet** |
 
 No Redis and no queue worker are needed. Rate limiting uses the normal cache.
@@ -137,6 +137,6 @@ The super admin picks each center's theme on the **Platform** page (8 presets). 
 
 ## Status and known limits
 
-- Real Kashier payments, real SMTP email and Google login keys have not been exercised yet.
+- Real SMTP email and Google login keys have not been exercised yet.
 - Tested on SQLite and MariaDB 11.4. Not tested on Postgres.
 - The screenshots use demo data (no real customers).
