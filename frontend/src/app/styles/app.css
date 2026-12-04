@@ -1830,3 +1830,7 @@ img.img-fallback{object-fit:contain;padding:18%;opacity:.55;background:var(--sur
    --focus is set at runtime by lib/brand.ts (lifted for dark), so this only
    restores a real ring on form fields, which had outline:none and an 18% halo. */
 input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+/* option buttons (service / slot pickers): make the focus ring explicit so it
+   does not depend on the :focus-visible heuristic for a large custom control */
+.opt:focus-visible,.opts .opt:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
