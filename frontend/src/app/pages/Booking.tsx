@@ -39,7 +39,7 @@ export default function Booking() {
   const [conditions, setConditions] = useState<string[]>([]);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
-  const [popts, setPopts] = useState<{ pay_at_center: boolean; online: string[]; refund_fee_percent?: number; deposit?: { mode: string; amount: number; channel: string; services: Record<string, number> } | null }>({ pay_at_center: true, online: [] });
+  const [popts, setPopts] = useState<{ pay_at_center: boolean; online: string[]; email_ok?: boolean; refund_fee_percent?: number; deposit?: { mode: string; amount: number; channel: string; services: Record<string, number> } | null }>({ pay_at_center: true, online: [] });
   const [pay, setPay] = useState<string>("center");
   useEffect(() => { api.get("/payments/options").then((r) => { setPopts(r.data); setPay(r.data.pay_at_center ? "center" : r.data.online[0] || "center"); }).catch(() => {}); }, []);
   const s: Service | undefined = list?.find((x) => x.id === sid);
@@ -161,6 +161,7 @@ export default function Booking() {
       {dep > 0 ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">عربون جدية الحجز</span><p className="muted" style={{ fontSize: 15 }}><b>العربون إجباري:</b> لازم تدفع <b>{money(dep)}</b> أونلاين من خلال بوابة دفع آمنة (فودافون كاش / محفظة موبايل) عشان الحجز يتأكد، والباقي بتدفعه في المركز. العربون بيروح مباشرة لحساب المركز، ومفيش حجز من غير الدفع. بياناتك المالية بتتكتب في صفحة البوابة مش عندنا. الحجز بيتأكد أوتوماتيك أول ما الدفع ينجح. لو اتلغى بعد الدفع بيتم رد العربون بعد خصم {popts.refund_fee_percent ?? 10}%.</p></div> : popts.online.length && !onBehalf ? <div className="fld" style={{ marginTop: 14 }}><span className="flbl">طريقة الدفع</span>
         <div className="chips" role="radiogroup">{[...(popts.pay_at_center ? [["center", "الدفع في المركز"]] : []), ...popts.online.map((c) => [c, { card: "كارت", wallet: "محفظة موبايل", instapay: "إنستا باي" }[c] || c])].map(([v, l]) =>
           <button key={v} type="button" role="radio" className="cb" aria-checked={pay === v} aria-pressed={pay === v} onClick={() => setPay(v)}>{l}</button>)}</div>
+        {(pay !== "center" || dep > 0) && popts.email_ok === false ? <p className="notice err" role="note">تنبيه قبل الدفع: خدمة الإيميل واقفة دلوقتي، يعني مش هيوصلك إيميل تأكيد. الحجز بيتأكد بعد نجاح الدفع، وبتلاقيه في «حجوزاتي».</p> : null}
         {pay !== "center" ? <p className="muted" style={{ fontSize: 14 }}>هتتحول لصفحة الدفع الآمنة لدفع {money(s.price)} كاملة، والحجز بيتأكد بعد الدفع. لو اتلغى بعد الدفع بيتم رد المبلغ بعد خصم {popts.refund_fee_percent ?? 10}%.</p> : null}</div> : null}
       <div style={{ height: 100 }} />
       <div className="sticky-act"><div className="in"><div className="sum"><span className="muted">{dep > 0 ? "العربون الآن" : "الإجمالي"}</span><b>{money(dep > 0 ? dep : s.price)}</b></div>
