@@ -225,7 +225,8 @@ body{background-image:none;background-color:var(--bg)}
   box-shadow:0 26px 60px -26px rgba(0,0,0,.65);
 }
 @media(min-width:900px){
-  .hero.has-person .hero-in{grid-template-columns:1.05fr .95fr}
+  .hero.has-person>.wrap{max-width:1180px}
+  .hero.has-person .hero-in{grid-template-columns:1.15fr .85fr;gap:clamp(24px,3vw,56px)}
   .hero.has-person .hero-copy{justify-items:start;text-align:start}
   .hero.has-person .hero .row,.hero.has-person .row{justify-content:flex-start}
   .hero.has-person .hero-badges{justify-content:flex-start}
@@ -237,7 +238,7 @@ body{background-image:none;background-color:var(--bg)}
 
 /* ── أزرار الهيرو: ترتيب مقصود بدل ما تتكسر ── */
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
-.hero-cta .btn{flex:0 0 auto;white-space:nowrap;padding-inline:20px}
+.hero-cta .btn{flex:0 0 auto;white-space:nowrap;padding-inline:18px}
 @media(min-width:900px){
   .hero.has-person .hero-cta{justify-content:flex-start}
 }
