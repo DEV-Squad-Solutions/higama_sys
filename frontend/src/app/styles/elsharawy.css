@@ -228,8 +228,9 @@ body{background-image:none;background-color:var(--bg)}
   display:block;width:auto;height:auto;max-width:100%;
   max-height:min(46vh,400px);
   object-fit:contain;object-position:center;
-  border-radius:20px;border:3px solid rgba(255,255,255,.18);background:#fff;
-  box-shadow:0 22px 50px -24px rgba(0,0,0,.65);
+  /* الصورة cutout بخلفية شفافة: تظهر على خلفية الهيرو مباشرة من غير كارت أبيض */
+  background:transparent;border:0;border-radius:0;
+  filter:drop-shadow(0 24px 44px rgba(3,18,44,.55));
 }
 /* الهيرو بعمود واحد في النص (زي الموقع الحي) وصورة الشخص تحته على الديسكتوب وفوقه على الموبايل */
 .hero.has-person .hero-in{grid-template-columns:1fr;justify-items:center;text-align:center;gap:clamp(16px,2.5vw,28px)}
