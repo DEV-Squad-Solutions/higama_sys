@@ -244,7 +244,8 @@ body{background-image:none;background-color:var(--bg)}
   .hero-person img{max-height:260px;max-width:230px}
 }
 @media(min-width:900px){
-  .hero-person img{max-width:340px;max-height:380px}
+  /* ارتفاع الكارت يسمح للمحتوى كله (نص + صورة) يبان جوه أول شاشة على لابتوب 1440x900 */
+  .hero-person img{max-width:300px;max-height:330px}
 }
 
 /* ── أزرار الهيرو: ترتيب مقصود بدل ما تتكسر ── */
