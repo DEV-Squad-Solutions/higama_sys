@@ -1,0 +1,199 @@
+/* ═══════════════════════════════════════════════════════════════
+   DESIGN V6 — هوية موقع ELSHARAWY RECOVERY الحي
+   أحمد طلب (ديسمبر 2026) إن التصميم يبقى بنفس تقسيم وستايل موقع
+   الشعراوي: هيدر أبيض وناف بار أزرار، هيرو صورة كاملة بتغطية كحلي،
+   أقسام بعناوين في النص، كروت خدمات بيضاء بزر كحلي بعرض الكارت،
+   شريط دعوة كحلي، فوتر 4 أعمدة، وصفحات داخلية بعمود ضيق من الكروت.
+   طبقة مضافة فوق كل ما سبق: مفيش أي تنسيق قديم اتشال.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── الخلفية: مسطحة فاتحة زي الموقع الحي (بدون هالات) ── */
+body{background-image:none;background-color:var(--bg)}
+
+/* ── الهيدر: بار أبيض، ناف على شكل أزرار، والدخول/إنشاء حساب على الشمال ── */
+.hdr{
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+  box-shadow:0 1px 0 rgba(14,42,86,.03);
+  backdrop-filter:none;
+}
+.hdr .in{height:70px;gap:var(--s4)}
+.hdr .logo b{font-family:var(--font-display);font-weight:800;color:var(--navy);font-size:16px}
+.hdr .logo small{color:var(--text-muted);font-size:12px}
+.hdr .nav{gap:6px;margin-inline:auto}
+.hdr .nav a{
+  padding:9px 18px;border-radius:9px;
+  font-weight:700;font-size:15px;color:#46608A;
+  transition:background var(--dur-2) var(--ease-out),color var(--dur-2) var(--ease-out);
+}
+.hdr .nav a:hover{background:var(--accent-soft);color:var(--primary)}
+.hdr .nav a.active,.hdr .nav a[aria-current="page"]{background:var(--primary);color:#fff}
+.hdr .acc{gap:8px}
+@media(min-width:860px){.hdr .acc .btn{display:inline-flex}}
+
+/* ── الأزرار: مستطيل بحواف صغيرة زي الموقع الحي ── */
+.btn{border-radius:10px;font-weight:700;min-height:46px;padding:0 22px;box-shadow:none}
+.btn:hover{transform:none;box-shadow:0 8px 18px -12px rgba(14,42,86,.5)}
+.btn.sec{border:1.5px solid var(--primary);color:var(--primary);background:var(--surface)}
+.btn.sec:hover{background:var(--accent-soft);color:var(--primary)}
+.btn.ghost{color:var(--primary);background:var(--accent-soft)}
+.btn.sm{min-height:42px;border-radius:9px}
+
+/* ── الهيرو: صورة كاملة بتغطية كحلي ونص في النص ── */
+.hero{
+  display:grid;place-items:center;text-align:center;
+  min-height:min(78vh,720px);
+  margin:0;padding:clamp(56px,9vw,110px) 0;
+  border:0;border-radius:0;box-shadow:none;
+  background-color:#0B2148;
+  background-image:
+    linear-gradient(180deg,rgba(6,26,60,.82) 0%,rgba(8,32,72,.62) 45%,rgba(6,26,60,.88) 100%),
+    var(--hero-img,linear-gradient(160deg,#123C74,#061A3C));
+  background-size:cover;background-position:center;
+  color:#fff;
+}
+.hero::before,.hero::after{display:none}
+.hero>.wrap{max-width:900px;padding-inline:22px}
+.hero .hero-photo{display:none}
+.hero .hero-word{
+  font-family:var(--font-display);font-weight:900;letter-spacing:.02em;
+  font-size:clamp(22px,3.4vw,38px);line-height:1.2;
+  color:#fff;text-shadow:0 2px 18px rgba(0,0,0,.35);
+  margin-bottom:6px;
+}
+.hero .hero-word span{color:#9CC4EA}
+.hero h1{
+  font-family:var(--font-display);font-weight:800;
+  font-size:clamp(26px,3.6vw,42px);line-height:1.35;
+  background:none;-webkit-text-fill-color:#fff;color:#fff;
+  margin:6px 0 10px;text-shadow:0 2px 16px rgba(0,0,0,.3);
+}
+.hero p.lead{color:rgba(255,255,255,.9);font-size:clamp(14px,1.5vw,17px);max-width:52ch;margin:0 auto 24px}
+.hero .eyebrow{
+  background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#EAF2FC;
+}
+.hero .eyebrow::before{background:#9CC4EA;box-shadow:0 0 0 4px rgba(156,196,234,.25)}
+.hero .row{justify-content:center;gap:12px}
+.hero .row .btn{background:var(--primary);color:#fff;box-shadow:0 12px 28px -14px rgba(0,0,0,.6)}
+.hero .row .btn.sec{background:rgba(255,255,255,.10);color:#fff;border-color:rgba(255,255,255,.55)}
+.hero .row .btn.sec:hover{background:rgba(255,255,255,.2)}
+.hero-badges{justify-content:center;margin-top:22px}
+.hero-badges span{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.22);color:#EAF2FC}
+.hero-badges i{color:#9CC4EA}
+
+/* ── شريط الأرقام تحت الهيرو ── */
+.stats-strip{background:var(--surface);border-bottom:1px solid var(--line);padding:18px 0}
+.stats-strip .stats{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat{background:transparent;border:0;box-shadow:none;padding:8px 4px;justify-content:center;text-align:start}
+.stat .si{background:var(--accent-soft);color:var(--primary)}
+.stat b{color:var(--navy)}
+@media(min-width:860px){.stats-strip .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+  .stat+.stat{border-inline-start:1px solid var(--line)}}
+
+/* ── الأقسام: عناوين في النص زي الموقع الحي ── */
+.sect{padding:clamp(40px,6vw,72px) 0}
+.sect .sh{flex-direction:column;align-items:center;text-align:center;gap:6px;margin-bottom:clamp(22px,3vw,34px)}
+.sect .sh>div{display:grid;justify-items:center;gap:4px}
+.sect h2{font-family:var(--font-display);font-weight:800;font-size:clamp(24px,3vw,34px);color:var(--navy);margin:0}
+.sect h2::after{display:none}
+.sect .sh .muted{margin:0;font-size:15px;max-width:60ch}
+.sect .sh .btn{background:transparent;color:var(--primary);box-shadow:none;font-size:14px}
+.sect .sh .btn:hover{background:var(--accent-soft)}
+
+/* ── الكروت ── */
+.card{border-radius:16px;border:1px solid #E3EAF4;box-shadow:0 6px 22px rgba(14,42,86,.06)}
+
+/* ── كارت الخدمة: زي الموقع الحي (عنوان، وصف، سعر+مدة، زر كحلي بعرض الكارت) ── */
+.svc{padding:24px 22px;gap:14px}
+.svc .svc-top{align-items:flex-start}
+.svc .svc-id h3,.svc .svc-id h2{font-family:var(--font-display);font-size:19px;font-weight:800;color:var(--navy);margin:0}
+.svc .meta{color:var(--text-muted);font-size:13.5px;gap:10px}
+.svc .meta .tag{background:var(--accent-soft);color:var(--primary);border:0}
+.svc-d{font-size:14px;line-height:1.85;min-height:52px}
+.svc-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+.svc-meta .price{font-family:var(--font-display);font-weight:800;font-size:18px;color:var(--navy)}
+.svc-meta .dur{display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13.5px}
+.svc .btn{width:100%;margin-top:12px;background:var(--primary)}
+.svc .btn:hover{background:var(--cta-hover)}
+
+/* ── شريط الدعوة: كحلي من الحافة للحافة زي الموقع الحي ── */
+.cta-band{
+  margin-inline:calc(50% - 50vw);
+  padding-inline:calc(50vw - 50%);
+  border-radius:0;
+  margin-block:clamp(28px,4vw,48px) 0;
+  background:linear-gradient(135deg,#123C74 0%,#1D4E89 55%,#0B2148 100%);
+  box-shadow:none;
+  text-align:center;justify-items:center;gap:8px;
+  padding-block:clamp(38px,6vw,68px);
+}
+.cta-band::before,.cta-band::after{display:none}
+.cta-band h2{font-family:var(--font-display);font-weight:800;font-size:clamp(24px,3.4vw,38px)}
+.cta-band p{margin-inline:auto}
+.cta-band .row{justify-content:center;margin-top:10px}
+.cta-band .btn{background:#fff;color:var(--primary)}
+.cta-band .btn.sec{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+
+/* ── قسم الاستشارة ── */
+.consult-sec{background:var(--bg)}
+.consult-card{
+  max-width:640px;margin-inline:auto;text-align:center;
+  padding:clamp(24px,4vw,40px);border-radius:16px;
+  background:var(--surface);border:1px solid #E3EAF4;box-shadow:0 10px 30px rgba(14,42,86,.08);
+}
+.consult-card .lock{font-size:30px;color:var(--primary);margin-bottom:10px}
+.consult-card h3{font-family:var(--font-display);font-size:19px;font-weight:800;color:var(--navy);margin:0 0 6px}
+.consult-card p{color:var(--text-muted);font-size:14.5px;margin:0 0 16px}
+.consult-pill{
+  display:inline-flex;align-items:center;gap:7px;margin-bottom:10px;
+  padding:5px 14px;border-radius:999px;border:1px solid var(--line);
+  font-size:12.5px;font-weight:700;color:var(--primary);background:var(--surface);
+}
+.consult-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:#22A06B}
+
+/* ── الفوتر: 4 أعمدة زي الموقع الحي ── */
+.site-foot{background:#E8EFF8;border-top:1px solid var(--line);margin-top:0;padding:clamp(32px,5vw,52px) 0 0}
+.site-foot::before{display:none}
+.site-foot .fgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s6) var(--s5)}
+@media(min-width:860px){.site-foot .fgrid{grid-template-columns:1.4fr 1fr 1fr 1.2fr}}
+.site-foot h2{font-family:var(--font-display);font-size:15px;font-weight:800;color:var(--navy);margin:0 0 12px;padding:0}
+.site-foot h2::after{display:none}
+.site-foot li a,.site-foot .fcol li{color:#4A6082;font-size:14px}
+.site-foot li a:hover{color:var(--primary)}
+.site-foot .ftag,.site-foot .fabout{color:#4A6082;font-size:14px;line-height:1.85}
+.site-foot .fcol li{padding:5px 0}
+.site-foot .socials a{background:transparent;color:#4A6082}
+.site-foot .socials a:hover{background:var(--primary);color:#fff}
+.site-foot .fcopy{margin-top:clamp(24px,4vw,38px);border-top:1px solid #D5E1EF;color:#5B6E88;font-size:13px;justify-content:center;text-align:center}
+
+/* ── الصفحات الداخلية: عمود ضيق من كروت بيضاء بحرف كحلي ── */
+.page-h{text-align:center;padding:clamp(26px,4vw,44px) 0 14px}
+.page-h h1{font-family:var(--font-display);font-weight:800;color:var(--navy)}
+.narrow{max-width:760px}
+.narrow .card{
+  border-radius:14px;border:1px solid #E3EAF4;
+  border-inline-start:3px solid var(--primary);
+  box-shadow:0 4px 16px rgba(14,42,86,.05);
+  padding:22px 24px;
+}
+.narrow .card h3,.narrow .card h2{font-family:var(--font-display);font-weight:800;color:var(--navy);margin:0 0 8px}
+.narrow .card p{color:#3C5375;line-height:1.95}
+
+/* ── دليل الحجامة ── */
+.guide-list{margin:8px 0 0;padding-inline-start:18px;color:#3C5375;line-height:2.05}
+.guide-list li{padding:2px 0}
+.guide-note{
+  margin-top:12px;padding:12px 16px;border-radius:10px;
+  background:#FDF3D8;border:1px solid #F2DFA6;color:#7A5A08;font-size:13.5px;font-weight:600;
+}
+
+/* ── الموبايل: هيرو أقصر ونصوص أصغر ── */
+@media(max-width:767px){
+  .hdr .in{height:62px}
+  .hdr .nav{display:none}
+  .hero{min-height:auto;padding:44px 0 52px}
+  .hero h1{font-size:clamp(22px,6vw,30px)}
+  .cta-band{margin-inline:calc(50% - 50vw)}
+  .svc-d{min-height:0}
+  .narrow .card{padding:18px}
+}

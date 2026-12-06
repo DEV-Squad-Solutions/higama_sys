@@ -16,7 +16,7 @@ class ThemesTest extends ApiTestCase
     {
         $c = $this->center();
         Sanctum::actingAs($this->makeUser('super_admin', ['center_id' => null]));
-        $this->getJson('/api/platform/themes')->assertOk()->assertJsonCount(8);
+        $this->getJson('/api/platform/themes')->assertOk()->assertJsonCount(9);
         $this->putJson('/api/platform/centers/' . $c->id, ['theme_preset' => 'rose'])->assertOk();
         $this->getJson('/api/centers/' . $c->slug)->assertOk()->assertJsonPath('theme.preset', 'rose')->assertJsonPath('theme.color', '#B23A64');
         $this->putJson('/api/platform/centers/' . $c->id, ['theme_preset' => 'neon'])->assertStatus(422);

@@ -22,6 +22,7 @@ import "./app/styles/tokens.css";
 import "./app/styles/app.css";
 import "./app/styles/bars.css";
 import "./app/styles/motion.css";
+import "./app/styles/elsharawy.css";
 import Root from "./app/Root";
 
 createRoot(document.getElementById("root")!).render(<StrictMode><Root /></StrictMode>);
