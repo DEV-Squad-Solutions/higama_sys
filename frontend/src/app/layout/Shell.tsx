@@ -5,7 +5,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react
 import { useCenter } from "../lib/center";
 import { useAuth, homeFor } from "../lib/auth";
 import { setMode, useMode } from "../lib/brand";
-import { I } from "../lib/ui";
+import { I, clean } from "../lib/ui";
 import "../lib/bars.js";
 
 export function Logo({ size = 44 }: { size?: number }) {
@@ -49,15 +49,17 @@ function Header() {
       <nav className="nav" aria-label="التنقل الرئيسي">
         <NavLink to={link("/")} end>الرئيسية</NavLink>
         <NavLink to={link("/services")}>الخدمات</NavLink>
-        <NavLink to={link("/gallery")}>معرض الأعمال</NavLink>
-        <NavLink to={link("/works")}>سابقة الأعمال</NavLink>
+        <NavLink to={link("/consult")}>استشارة</NavLink>
+        <NavLink to={link("/guide")}>دليل الحجامة</NavLink>
         <NavLink to={link("/bookings")}>حجوزاتي</NavLink>
       </nav>
       <div className="acc">
         {user ? null : <ModeButton />}
-        <Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك الآن</Link>
         {user && user.role !== "customer" ? <Link className="mode-btn" to={link(homeFor(user))} aria-label={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"} title={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"}><I n="gauge-high" /></Link> : null}
-        {user ? <AccountMenu /> : onLogin ? <button type="submit" form="login-form" className="btn sm sec login-btn login-submit"><I n="right-to-bracket" /><span className="login-label">دخول</span></button> : <Link className="btn sm sec login-btn" to={link("/login")}><I n="right-to-bracket" /><span className="login-label">دخول</span></Link>}
+        {user ? <AccountMenu /> : <>
+          {onLogin ? <button type="submit" form="login-form" className="btn sm sec login-btn login-submit"><I n="right-to-bracket" /><span className="login-label">تسجيل الدخول</span></button> : <Link className="btn sm sec login-btn" to={link("/login")}><I n="right-to-bracket" /><span className="login-label">تسجيل الدخول</span></Link>}
+          <Link className="btn sm" to={link("/signup")}><I n="user-plus" /><span className="signup-label">إنشاء حساب</span></Link>
+        </>}
       </div>
     </div></header>
   );
@@ -117,7 +119,14 @@ function TabBar() {
 }
 
 function Footer() {
-  const { center, link } = useCenter();
+  const { center, link, slug } = useCenter();
+  const [footServices, setFootServices] = useState<{ id: number; name: string; name_ar: string | null }[] | null>(null);
+  useEffect(() => {
+    api.get("/sessions").then((r) => {
+      const d = Array.isArray(r.data) ? r.data : r.data?.data;
+      if (Array.isArray(d)) setFootServices((d as { id: number; name: string; name_ar: string | null }[]).slice(0, 8));
+    }).catch(() => undefined);
+  }, [slug]);
   if (!center) return null;
   const wa = waLink(center.whatsapp);
   const soc: Record<string, string> = { facebook: "facebook-f", tiktok: "tiktok", instagram: "instagram", youtube: "youtube", x: "x-twitter" };
@@ -128,8 +137,16 @@ function Footer() {
           {center.tagline ? <p className="ftag">{center.tagline}</p> : null}
           {center.content?.footer_about ? <p className="fabout">{center.content.footer_about}</p> : null}
           <div className="row fcta"><Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك</Link>{wa ? <a className="btn sm sec" href={wa} target="_blank" rel="noopener noreferrer"><I n="comments" />كلمنا واتساب</a> : null}</div></div>
+        <nav className="fcol" aria-label="الخدمات"><h2>الخدمات</h2><ul>
+          {(footServices || []).slice(0, 8).map((x) => <li key={x.id}><Link to={link(`/service/${x.id}`)}>{clean(x.name_ar || x.name)}</Link></li>)}
+          {footServices && footServices.length ? <li><Link to={link("/services")}>كل الخدمات</Link></li> : null}
+        </ul></nav>
         <nav className="fcol" aria-label="روابط مهمة"><h2>روابط مهمة</h2><ul>
-          <li><Link to={link("/about")}>من نحن</Link></li><li><Link to={link("/gallery")}>معرض الأعمال</Link></li><li><Link to={link("/works")}>سابقة الأعمال</Link></li></ul></nav>
+          <li><Link to={link("/about")}>من نحن</Link></li>
+          <li><Link to={link("/guide")}>دليل الحجامة</Link></li>
+          <li><Link to={link("/consult")}>استشارة</Link></li>
+          <li><Link to={link("/gallery")}>معرض الأعمال</Link></li>
+          <li><Link to={link("/works")}>سابقة الأعمال</Link></li></ul></nav>
         <address className="fcol" style={{ fontStyle: "normal" }}><h2>تواصل معنا</h2><ul>
           {center.phone ? <li><a href={`tel:${center.phone}`}><i className="fa-solid fa-phone" /><span dir="ltr">{center.phone}</span></a></li> : null}
           {center.map_url ? <li><a href={center.map_url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-map-location-dot" /><span>الموقع على الخريطة</span></a></li> : null}

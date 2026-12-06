@@ -78,17 +78,11 @@ export function SvcCard({ s, level = 3 }: { s: Service; level?: 2 | 3 }) {
       <p className="muted clamp svc-d">
         {(s.description || "").split("\n")[0]}
       </p>
-      <div className="svc-foot">
+      <div className="svc-meta">
         <span className="price">{money(s.price)}</span>
-        <div className="row">
-          <Link className="btn sm ghost" to={link(`/service/${s.id}`)}>
-            التفاصيل
-          </Link>
-          <Link className="btn sm" to={link(`/book?s=${s.id}`)}>
-            احجز الآن
-          </Link>
-        </div>
+        <span className="dur"><I n="clock" /> {num(s.duration_minutes)} دقيقة</span>
       </div>
+      <Link className="btn" to={link(`/book?s=${s.id}`)}>احجز الآن</Link>
     </article>
   );
 }
@@ -287,7 +281,7 @@ function Feedback({ onSaved }: { onSaved: () => void }) {
 }
 
 export function Home() {
-  const { center, link, slug } = useCenter();
+  const { center, link } = useCenter();
   const { list, err } = useServices();
   const specialists = useSpecialists();
   const gallery = useGalleryItems();
@@ -312,9 +306,18 @@ export function Home() {
   const years = Math.max(1, Number(center.content?.years_experience) || 12);
 
   return (
-    <div className="wrap">
-      <section className="hero">
-        <div>
+    <>
+      <section
+        className="hero"
+        style={{
+          backgroundImage: `linear-gradient(180deg,rgba(6,26,60,.82) 0%,rgba(8,32,72,.62) 45%,rgba(6,26,60,.88) 100%), url(${own(heroImg) || "/assets/team-photo.webp"})`,
+        }}
+      >
+        <div className="wrap">
+          <div className="hero-word">
+            {(center.name || "").split(" ").slice(0, -1).join(" ")}{" "}
+            <span>{(center.name || "").split(" ").slice(-1)[0]}</span>
+          </div>
           {center.tagline ? (
             <div className="eyebrow">{center.tagline}</div>
           ) : null}
@@ -359,31 +362,11 @@ export function Home() {
             </span>
           </div>
         </div>
-        {heroImg || !slug ? (
-          <div className="hero-photo">
-            <div
-              className={`hp-arch ${center.content?.hero_image_url ? "up" : ""}`}
-            >
-              <img
-                src={own(heroImg) || "/assets/team-photo.webp"}
-                alt={center.name_ar || center.name}
-                width={615}
-                height={1100}
-                fetchPriority="high"
-              />
-            </div>
-            {!slug ? (
-              <img
-                className="hp-logo"
-                src="/assets/logo-er.webp"
-                alt=""
-                width={120}
-                height={120}
-              />
-            ) : null}
-          </div>
-        ) : null}
-        <div className="stats" aria-label="أرقام سريعة">
+      </section>
+
+      <section className="stats-strip">
+        <div className="wrap">
+          <div className="stats" aria-label="أرقام سريعة">
           <div className="stat">
             <span className="si">
               <I n="spa" />
@@ -422,9 +405,11 @@ export function Home() {
               <span>{stl(3, "سنة خبرة")}</span>
             </div>
           </div>
+          </div>
         </div>
       </section>
 
+      <div className="wrap">
       {show("services") ? <section className="sect" id="services">
         <div className="sh">
           <div>
@@ -458,6 +443,33 @@ export function Home() {
           </div>
         )}
       </section> : null}
+
+      <section className="sect consult-sec" id="consult">
+        <div className="sh">
+          <span className="consult-pill">متاح الآن</span>
+          <div>
+            <h2>استشارة متخصصة</h2>
+            <p className="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p>
+          </div>
+        </div>
+        <div className="consult-card">
+          {user ? (
+            <>
+              <div className="lock"><I n="comments" /></div>
+              <h3>استشاراتك معانا</h3>
+              <p>ابعت استشارتك وفريق المركز يرد عليك في أقرب وقت.</p>
+              <Link className="btn" to={link("/consult")}><I n="paper-plane" /> اكتب استشارتك</Link>
+            </>
+          ) : (
+            <>
+              <div className="lock"><I n="lock" /></div>
+              <h3>يجب تسجيل الدخول أولاً</h3>
+              <p>لإرسال استشارة أو متابعة ردودك</p>
+              <Link className="btn" to={link("/login")}><I n="right-to-bracket" /> تسجيل الدخول</Link>
+            </>
+          )}
+        </div>
+      </section>
 
       {show("why") ? <section className="sect" id="why">
         <div className="sh">
@@ -680,7 +692,8 @@ export function Home() {
           ) : null}
         </div>
       </section> : null}
-    </div>
+      </div>
+    </>
   );
 }
 

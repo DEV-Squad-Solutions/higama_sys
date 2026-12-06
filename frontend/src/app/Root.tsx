@@ -10,7 +10,7 @@ import Shell from "./layout/Shell";
 import { I } from "./lib/ui";
 import { Home, Services, ServiceDetail } from "./pages/Public";
 import { ForgotPassword, Login, ResetPassword, Signup, VerifyEmail } from "./pages/Auth";
-import { About, Gallery, Profile, Works } from "./pages/Content";
+import { About, Consult, Gallery, Guide, Profile, Works } from "./pages/Content";
 // Staff-only screens load on demand so the public site does not download them.
 const Admin = lazy(() => import("./pages/Admin"));
 const Platform = lazy(() => import("./pages/Platform"));
@@ -42,6 +42,8 @@ function Pages() {
         <Route path="gallery" element={<Gallery />} />
         <Route path="works" element={<Works />} />
         <Route path="about" element={<About />} />
+        <Route path="guide" element={<Guide />} />
+        <Route path="consult" element={<Consult />} />
         <Route path="book" element={<Booking />} />
         <Route path="book/done" element={<Done />} />
         <Route path="admin" element={<Later><Admin /></Later>} />

@@ -8,11 +8,12 @@ namespace App\Support;
  */
 class Themes
 {
-    public const DEFAULT = 'teal';
+    public const DEFAULT = 'elsharawy';
 
     public static function all(): array
     {
         return [
+            ['id' => 'elsharawy', 'name_ar' => 'كحلي الشعراوي', 'primary' => '#1D4E89', 'bg' => '#EFF4FA', 'navy' => '#0E2A56'],
             ['id' => 'teal',    'name_ar' => 'تركواز (الأصلي)', 'primary' => '#0B7A83', 'bg' => '#F3F6F6', 'navy' => '#1F2A36'],
             ['id' => 'emerald', 'name_ar' => 'أخضر زمردي',      'primary' => '#1B7F4B', 'bg' => '#F2F7F3', 'navy' => '#1C2B24'],
             ['id' => 'ocean',   'name_ar' => 'أزرق المحيط',     'primary' => '#1D5FA8', 'bg' => '#F1F5FA', 'navy' => '#1B2838'],
