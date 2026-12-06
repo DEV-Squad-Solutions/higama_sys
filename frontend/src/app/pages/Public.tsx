@@ -329,7 +329,7 @@ export function Home() {
           <p className="lead">
             {pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
           </p>
-          <div className="row">
+          <div className="row hero-cta">
             <Link className="btn" to={link("/book")}>
               <I n="calendar-check" />
               احجز جلستك الآن
