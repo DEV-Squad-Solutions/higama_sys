@@ -35,6 +35,8 @@ export const errorText = (err: unknown): string => {
   const e = err as AxiosError<{ message?: string; errors?: Record<string, string[]> }>;
   const first = e.response?.data?.errors && Object.values(e.response.data.errors)[0]?.[0];
   const raw = first || e.response?.data?.message || "";
+  // A file check we run in the browser throws a plain Error with the message the customer should read.
+  if (!raw && !e.response && err instanceof Error && err.message && !/Network Error|Failed to fetch|timeout/i.test(err.message)) return err.message;
   // A framework or database sentence is for developers: the customer gets a plain message instead.
   if (!raw || /No query results|App\\Models|SQLSTATE|could not be found|Call to |Undefined |Trying to /i.test(raw)) return "حصلت مشكلة غير متوقعة، جرّب تاني.";
   return raw;

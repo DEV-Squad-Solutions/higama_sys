@@ -4,28 +4,28 @@
    أو عدّل القيم هنا. باقي الـ CSS مفيهوش أي لون مكتوب.
    ────────────────────────────────────────────────────────────── */
 :root, [data-skin="wellness"] {
-  /* brand: sampled from the ER logo: slate #2A343F + teal #109BA5 (darkened for AA text) */
-  --navy: #1F2A36;          /* logo slate: headings, depth */
-  --primary: #0B7A83;       /* logo teal, AA-darkened: links, selected, nav */
-  --green: #13A3AE;         /* logo teal bright: decoration, rings */
-  --lime: #41C4CC;          /* teal highlight: decoration only, never text */
-  --cta: #0A7C86;           /* teal AA with white text: main actions */
-  --cta-hover: #08666E;
+  /* brand: من موقع ELSHARAWY RECOVERY الحي — كحلي #0E2A56 + أزرق #1D4E89 على خلفية #EFF4FA */
+  --navy: #0E2A56;          /* كحلي العناوين والنصوص الأساسية */
+  --primary: #1D4E89;       /* أزرق الروابط والعناصر المختارة والزراير */
+  --green: #2F6FB2;         /* أزرق أفتح للتدرجات والزينة */
+  --lime: #8FB6DD;          /* أزرق فاتح: زينة بس، مش نص */
+  --cta: #1D4E89;           /* أزرق غامق مع نص أبيض: الأكشن الأساسي */
+  --cta-hover: #163C6E;
   /* color */
-  --bg: #F3F6F6;           /* warm paper */
-  --surface: #FFFEFB;
-  --surface-2: #E7EEF0;
-  --line: #D5DFE1;
-  --text: #1B2630;
-  --text-muted: #4A5866;
+  --bg: #EFF4FA;           /* خلفية الموقع الحي */
+  --surface: #FFFFFF;
+  --surface-2: #E8EFF8;
+  --line: #D9E4F1;
+  --text: #0E2A56;
+  --text-muted: #5B6E88;
   --accent: var(--primary);
-  --accent-hover: #0E8C96;
+  --accent-hover: #163C6E;
   --on-accent: #FFFFFF;
-  --accent-soft: #DDF1F2;
+  --accent-soft: #E4EDF9;
   --ok: #1F6B34;   --ok-soft: #E2F2E5;
   --warn: #8A5A00; --warn-soft: #FBEBC8;
   --danger: #B3261E; --danger-soft: #FADAD7;
-  --focus: #0B7A83;
+  --focus: #1D4E89;
   /* type: Cairo (geometric, matches the logo lettering) for display, Tajawal for body */
   --font-body: 'Tajawal', 'Cairo', system-ui, sans-serif;
   --font-display: 'Cairo', 'Tajawal', sans-serif;

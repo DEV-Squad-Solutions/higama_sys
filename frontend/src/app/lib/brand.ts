@@ -6,7 +6,7 @@ export type Mode = "auto" | "light" | "dark";
 const hexRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (h: string, o: string, t: number) => "#" + hexRgb(h).map((v, i) => Math.round(v + (hexRgb(o)[i] - v) * t).toString(16).padStart(2, "0")).join("");
 const VARS = ["--primary", "--focus", "--cta", "--cta-hover", "--accent", "--accent-hover", "--green", "--lime", "--accent-soft", "--bg", "--navy", "--surface", "--surface-2", "--line", "--text", "--text-muted", "--on-accent", "--shadow", "--shadow-sm", "--ok", "--ok-soft", "--warn", "--warn-soft", "--danger", "--danger-soft"];
-const DEFAULT_TEAL = "#0B7A83";
+const DEFAULT_TEAL = "#1D4E89";
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const KEY = "er_mode";
 

@@ -78,17 +78,11 @@ export function SvcCard({ s, level = 3 }: { s: Service; level?: 2 | 3 }) {
       <p className="muted clamp svc-d">
         {(s.description || "").split("\n")[0]}
       </p>
-      <div className="svc-foot">
+      <div className="svc-meta">
         <span className="price">{money(s.price)}</span>
-        <div className="row">
-          <Link className="btn sm ghost" to={link(`/service/${s.id}`)}>
-            التفاصيل
-          </Link>
-          <Link className="btn sm" to={link(`/book?s=${s.id}`)}>
-            احجز الآن
-          </Link>
-        </div>
+        <span className="dur"><I n="clock" /> {num(s.duration_minutes)} دقيقة</span>
       </div>
+      <Link className="btn" to={link(`/book?s=${s.id}`)}>احجز الآن</Link>
     </article>
   );
 }
@@ -287,7 +281,7 @@ function Feedback({ onSaved }: { onSaved: () => void }) {
 }
 
 export function Home() {
-  const { center, link, slug } = useCenter();
+  const { center, link } = useCenter();
   const { list, err } = useServices();
   const specialists = useSpecialists();
   const gallery = useGalleryItems();
@@ -307,14 +301,25 @@ export function Home() {
   const whyItems = H("why").items?.length ? (H("why").items as { i?: string; t: string; d: string }[]) : HOME_WHY;
   const stepItems = H("how").items?.length ? (H("how").items as { t: string; d: string }[]) : HOME_STEPS;
   const faqItems = H("faq").items?.length ? (H("faq").items as { q: string; a: string }[]) : HOME_FAQ;
-  const heroImg = contentImg(center.content, "hero_image_url", "hero_image");
+  const heroImg = contentImg(center.content, "hero_bg_url", "hero_bg") || "/images/hero-bg.webp";
+  const heroPerson = own(contentImg(center.content, "hero_image_url", "hero_image"));
   const wa = waLink(center.whatsapp);
   const years = Math.max(1, Number(center.content?.years_experience) || 12);
 
   return (
-    <div className="wrap">
-      <section className="hero">
-        <div>
+    <>
+      <section
+        className={`hero${heroPerson ? " has-person" : ""}`}
+        style={{
+          backgroundImage: `linear-gradient(180deg,rgba(6,26,60,.80) 0%,rgba(8,32,72,.58) 45%,rgba(6,26,60,.86) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
+        }}
+      >
+        <div className="wrap hero-in">
+          <div className="hero-copy">
+          <div className="hero-word">
+            {(center.name || "").split(" ").slice(0, -1).join(" ")}{" "}
+            <span>{(center.name || "").split(" ").slice(-1)[0]}</span>
+          </div>
           {center.tagline ? (
             <div className="eyebrow">{center.tagline}</div>
           ) : null}
@@ -324,7 +329,7 @@ export function Home() {
           <p className="lead">
             {pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
           </p>
-          <div className="row">
+          <div className="row hero-cta">
             <Link className="btn" to={link("/book")}>
               <I n="calendar-check" />
               احجز جلستك الآن
@@ -358,32 +363,18 @@ export function Home() {
               <I n="clock" /> مواعيد مرنة
             </span>
           </div>
-        </div>
-        {heroImg || !slug ? (
-          <div className="hero-photo">
-            <div
-              className={`hp-arch ${center.content?.hero_image_url ? "up" : ""}`}
-            >
-              <img
-                src={own(heroImg) || "/assets/team-photo.webp"}
-                alt={center.name_ar || center.name}
-                width={615}
-                height={1100}
-                fetchPriority="high"
-              />
-            </div>
-            {!slug ? (
-              <img
-                className="hp-logo"
-                src="/assets/logo-er.webp"
-                alt=""
-                width={120}
-                height={120}
-              />
-            ) : null}
           </div>
-        ) : null}
-        <div className="stats" aria-label="أرقام سريعة">
+          {heroPerson ? (
+            <div className="hero-person">
+              <img src={heroPerson} alt={center.name_ar || center.name} width={615} height={1100} fetchPriority="high" />
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="stats-strip">
+        <div className="wrap">
+          <div className="stats" aria-label="أرقام سريعة">
           <div className="stat">
             <span className="si">
               <I n="spa" />
@@ -422,9 +413,11 @@ export function Home() {
               <span>{stl(3, "سنة خبرة")}</span>
             </div>
           </div>
+          </div>
         </div>
       </section>
 
+      <div className="wrap">
       {show("services") ? <section className="sect" id="services">
         <div className="sh">
           <div>
@@ -451,13 +444,40 @@ export function Home() {
             text="بنجهز خدمات جديدة، وكلّمنا لو حابب تستفسر."
           />
         ) : (
-          <div className="grid c2">
-            {list.slice(0, 4).map((s) => (
+          <div className="grid c2 svc-grid">
+            {list.slice(0, 9).map((s) => (
               <SvcCard key={s.id} s={s} />
             ))}
           </div>
         )}
       </section> : null}
+
+      <section className="sect consult-sec" id="consult">
+        <div className="sh">
+          <span className="consult-pill">متاح الآن</span>
+          <div>
+            <h2>استشارة متخصصة</h2>
+            <p className="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p>
+          </div>
+        </div>
+        <div className="consult-card">
+          {user ? (
+            <>
+              <div className="lock"><I n="comments" /></div>
+              <h3>استشاراتك معانا</h3>
+              <p>ابعت استشارتك وفريق المركز يرد عليك في أقرب وقت.</p>
+              <Link className="btn" to={link("/consult")}><I n="paper-plane" /> اكتب استشارتك</Link>
+            </>
+          ) : (
+            <>
+              <div className="lock"><I n="lock" /></div>
+              <h3>يجب تسجيل الدخول أولاً</h3>
+              <p>لإرسال استشارة أو متابعة ردودك</p>
+              <Link className="btn" to={link("/login")}><I n="right-to-bracket" /> تسجيل الدخول</Link>
+            </>
+          )}
+        </div>
+      </section>
 
       {show("why") ? <section className="sect" id="why">
         <div className="sh">
@@ -680,7 +700,8 @@ export function Home() {
           ) : null}
         </div>
       </section> : null}
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -728,7 +749,7 @@ export function Services() {
               ),
             )}
           </div>
-          <div className="grid c2">
+          <div className="grid c2 svc-grid">
             {shown.map((s) => (
               <SvcCard key={s.id} s={s} level={2} />
             ))}

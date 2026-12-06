@@ -28,7 +28,10 @@ export function About() {
   if (!center) return null;
   return (
     <div className="narrow"><div className="page-h"><h1>من نحن</h1>{center.tagline ? <p className="muted">{center.tagline}</p> : null}</div>
-      <div className="card"><p style={{ whiteSpace: "pre-line", fontSize: 17 }}>{center.description || "لسه ما اتكتبش تعريف عن المركز."}</p></div>
+      <div className="card" style={{ marginBottom: 14 }}><h3>من نحن</h3><p style={{ whiteSpace: "pre-line" }}>{center.description || "مركز متخصص في الحجامة العلاجية، المساج العلاجي والاسترخائي، الريكافري الرياضي، والتأهيل الحركي."}</p></div>
+      <div className="card" style={{ marginBottom: 14 }}><h3>رسالتنا</h3><p>تقديم خدمات علاجية احترافية تساعد على تحسين الصحة، تخفيف الألم، واستعادة النشاط والحيوية من خلال تقييم دقيق وخطة علاجية مخصصة لكل حالة، بدون مبالغة أو وعود غير واقعية.</p></div>
+      <div className="card" style={{ marginBottom: 14 }}><h3>هدفنا</h3><p>توفير تجربة علاجية متكاملة تعتمد على المتابعة المستمرة والاهتمام بالتفاصيل، لتحقيق أفضل نتيجة ممكنة لكل عميل وفق احتياجاته الفردية.</p></div>
+      <div className="card" style={{ marginBottom: 14 }}><h3>قيمنا</h3><ul className="guide-list"><li>الشفافية والوضوح بدون تجميل</li><li>النظافة والمعايير المهنية العالية</li><li>احترام احتياجات كل عميل</li><li>الدمج بين التراث والعلم الحديث</li></ul></div>
       <div className="card" style={{ marginTop: 12, display: "grid", gap: 10 }}><h3>تواصل معنا</h3>
         {center.phone ? <a className="sumline" href={`tel:${center.phone}`}><span><I n="phone" /> تليفون</span><b dir="ltr">{center.phone}</b></a> : null}
         {center.whatsapp ? <a className="sumline" href={waLink(center.whatsapp) || undefined}><span><I n="whatsapp" brand /> واتساب</span><b dir="ltr">{center.whatsapp}</b></a> : null}
@@ -166,3 +169,136 @@ function DoctorCard() {
     <div className="row" style={{ marginTop: 12 }}><button className="btn" type="submit">حفظ البطاقة</button></div></form>);
 }
 
+/* ───────── دليل الحجامة — نفس تقسيم صفحة الموقع الحي ───────── */
+const GUIDE = [
+  {
+    t: "ما هي الحجامة",
+    p: "الحجامة تقنية علاجية قديمة تعتمد على تحسين الدورة الدموية عبر سحب دم بكميات بسيطة لتنشيط الجسم.",
+  },
+  {
+    t: "كيفية عمل الحجامة",
+    list: ["تعقيم شامل للأدوات", "وضع الكؤوس لخلق شفط قوي", "خدوش سطحية دقيقة", "سحب الدم بكميات صغيرة", "تنظيف وتعقيم بعد الانتهاء"],
+    note: "لا تُجرى إلا على يد مختص محترف.",
+  },
+  { t: "قبل الحجامة", list: ["تجنب الأكل الثقيل", "شرب الماء بكثرة", "تجنب مميعات الدم", "الراحة النفسية"] },
+  { t: "بعد الحجامة", list: ["راحة 24 ساعة", "تجنب الرياضة", "شرب سوائل كثيرة", "تجنب الماء الساخن"] },
+];
+
+export function Guide() {
+  const { link } = useCenter();
+  return (
+    <div className="narrow">
+      <div className="page-h">
+        <h1>دليل الحجامة</h1>
+        <p className="muted">قبل - أثناء - بعد الحجامة</p>
+      </div>
+      {GUIDE.map((g) => (
+        <div className="card" key={g.t} style={{ marginBottom: 14 }}>
+          <h3>{g.t}</h3>
+          {g.p ? <p>{g.p}</p> : null}
+          {g.list ? (
+            <ul className="guide-list">
+              {g.list.map((li) => <li key={li}>{li}</li>)}
+            </ul>
+          ) : null}
+          {g.note ? <div className="guide-note"><I n="triangle-exclamation" /> {g.note}</div> : null}
+        </div>
+      ))}
+      <div className="row" style={{ justifyContent: "center", marginTop: 18 }}>
+        <Link className="btn" to={link("/book")}><I n="calendar-check" /> احجز جلستك</Link>
+      </div>
+    </div>
+  );
+}
+
+/* ───────── استشارة — نفس مكانها في الموقع الحي (قسم قبل الفوتر) ───────── */
+interface KC { id: number; type: string; message: string | null; doctor_reply: string | null; status: string; created_at: string }
+const KINDS: [string, string, string][] = [["chat", "محادثة", "comments"], ["voice", "مكالمة صوتية", "phone"], ["video", "مكالمة فيديو", "video"]];
+const KIND_NAME: Record<string, string> = { voice: "مكالمة صوتية", chat: "محادثة", video: "مكالمة فيديو" };
+
+export function Consult() {
+  const { user } = useAuth();
+  const { link } = useCenter();
+  const [type, setType] = useState("chat");
+  const [name, setName] = useState(user?.name || "");
+  const [phone, setPhone] = useState((user as { phone?: string | null } | null)?.phone || "");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [ok, setOk] = useState("");
+  const [rows, setRows] = useState<KC[] | null>(null);
+
+  const load = () => {
+    if (!user) { setRows(null); return; }
+    api.get<KC[]>("/consultations/my").then((r) => setRows(r.data)).catch(() => setRows([]));
+  };
+  useEffect(load, [user?.id]);
+
+  if (!user) {
+    return (
+      <div className="narrow">
+        <div className="page-h">
+          <h1>استشارة متخصصة</h1>
+          <p className="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p>
+        </div>
+        <div className="consult-card">
+          <div className="lock"><I n="lock" /></div>
+          <h3>يجب تسجيل الدخول أولاً</h3>
+          <p>لإرسال استشارة أو متابعة ردودك</p>
+          <Link className="btn" to={link("/login")}><I n="right-to-bracket" /> تسجيل الدخول</Link>
+        </div>
+      </div>
+    );
+  }
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(""); setOk("");
+    if (!name.trim()) { setErr("اكتب اسمك."); return; }
+    setBusy(true);
+    try {
+      await api.post("/consultations", { type, name: name.trim(), phone: phone.trim() || null, message: msg.trim() || null });
+      setOk("تم إرسال استشارتك، وفريق المركز هيرد عليك في أقرب وقت.");
+      setMsg("");
+      load();
+    } catch (x) { setErr(errorText(x)); }
+    setBusy(false);
+  };
+
+  return (
+    <div className="narrow">
+      <div className="page-h">
+        <h1>استشارة متخصصة</h1>
+        <p className="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p>
+      </div>
+      <form className="card" onSubmit={send}>
+        <h3>استشارة جديدة</h3>
+        <div className="seg" role="radiogroup" aria-label="نوع الاستشارة" style={{ display: "flex", gap: 8, margin: "10px 0 14px", flexWrap: "wrap" }}>
+          {KINDS.map(([v, l, ic]) => (
+            <button key={v} type="button" role="radio" aria-checked={type === v} className={`btn sm ${type === v ? "" : "sec"}`} onClick={() => setType(v)}>
+              <I n={ic} /> {l}
+            </button>
+          ))}
+        </div>
+        <label className="fld"><span>الاسم</span><input className="inp" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></label>
+        <label className="fld" style={{ marginTop: 10 }}><span>الموبايل (اختياري)</span><input className="inp" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} /></label>
+        <label className="fld" style={{ marginTop: 10 }}><span>رسالتك</span><textarea className="inp" rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} maxLength={2000} placeholder="اكتب استشارتك بالتفصيل" /></label>
+        {err ? <div className="notice err" role="alert" style={{ marginTop: 10 }}><I n="circle-exclamation" /><span>{err}</span></div> : null}
+        {ok ? <div className="notice ok" style={{ marginTop: 10 }}><I n="circle-check" /><span>{ok}</span></div> : null}
+        <button className="btn block" style={{ marginTop: 12 }} disabled={busy}>{busy ? "بيتبعت..." : "إرسال الاستشارة"}</button>
+      </form>
+      {rows && rows.length ? (
+        <div className="card" style={{ marginTop: 14 }}>
+          <h3>استشاراتي</h3>
+          {rows.map((c) => (
+            <article key={c.id} style={{ borderTop: "1px solid var(--line)", paddingTop: 10, marginTop: 10 }}>
+              <div className="h"><b>{KIND_NAME[c.type] || c.type}</b><span className={`tag ${c.doctor_reply ? "ok" : "warn"}`}>{c.doctor_reply ? "اترد عليها" : "مستنية الرد"}</span></div>
+              {c.message ? <p className="muted" style={{ margin: "6px 0" }}>{c.message}</p> : null}
+              {c.doctor_reply ? <div className="notice ok">{c.doctor_reply}</div> : null}
+            </article>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
