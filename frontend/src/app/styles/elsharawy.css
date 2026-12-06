@@ -18,7 +18,9 @@ body{background-image:none;background-color:var(--bg)}
   backdrop-filter:none;
 }
 .hdr .in{height:70px;gap:var(--s4)}
-.hdr .logo b{font-family:var(--font-display);font-weight:800;color:var(--navy);font-size:16px;white-space:nowrap}
+.hdr .logo span{min-width:0;overflow:hidden}
+.hdr .logo b{font-family:var(--font-display);font-weight:800;color:var(--navy);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+@media(max-width:1599px){.hdr .logo b{font-size:14px}.hdr .logo small{font-size:11px}}
 .hdr .logo small{color:var(--text-muted);font-size:12px}
 .hdr .nav{gap:6px;margin-inline:auto}
 .hdr .nav a{
