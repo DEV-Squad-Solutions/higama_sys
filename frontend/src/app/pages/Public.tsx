@@ -809,9 +809,11 @@ export function ServiceDetail() {
           </div>
         </div>
       </div>
-      <div className="card" style={{ marginTop: 16 }}>
-        <p style={{ whiteSpace: "pre-line" }}>{s.description}</p>
-      </div>
+      {String(s.description || "").trim() ? (
+        <div className="card" style={{ marginTop: 16 }}>
+          <p style={{ whiteSpace: "pre-line" }}>{s.description}</p>
+        </div>
+      ) : null}
       <div
         className="card row"
         style={{ justifyContent: "space-between", marginTop: 12 }}
