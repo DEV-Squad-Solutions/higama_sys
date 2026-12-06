@@ -255,5 +255,5 @@ body{background-image:none;background-color:var(--bg)}
 @media(max-width:767px){
   .hdr .logo{min-width:0}
   .hdr .logo b{display:none}
-  .hdr .logo small{display:block;font-size:14px;font-weight:800;color:var(--navy);white-space:nowrap}
+  .hdr .logo small{display:block;font-size:12px;font-weight:800;color:var(--navy);white-space:nowrap;letter-spacing:0}
 }
