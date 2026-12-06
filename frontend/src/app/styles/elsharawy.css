@@ -247,3 +247,6 @@ body{background-image:none;background-color:var(--bg)}
   .hero-cta .btn:first-child{grid-column:1/-1}
   .hero-cta .btn{justify-content:center;width:100%;padding-inline:12px}
 }
+
+/* ── زر اختيار الصورة في لوحة التحكم: ما يتمدّدش بعرض الفورم ── */
+.fpick-btn{display:inline-flex;align-items:center;gap:8px;justify-self:start;width:auto;max-width:fit-content;padding-inline:16px}
