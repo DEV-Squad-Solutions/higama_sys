@@ -741,7 +741,7 @@ export function Services() {
               ),
             )}
           </div>
-          <div className="grid c2">
+          <div className="grid c2 svc-grid">
             {shown.map((s) => (
               <SvcCard key={s.id} s={s} level={2} />
             ))}
