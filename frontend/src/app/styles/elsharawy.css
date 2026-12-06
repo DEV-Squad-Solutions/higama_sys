@@ -224,23 +224,27 @@ body{background-image:none;background-color:var(--bg)}
   border-radius:24px;border:3px solid rgba(255,255,255,.18);
   box-shadow:0 26px 60px -26px rgba(0,0,0,.65);
 }
-@media(min-width:900px){
-  .hero.has-person>.wrap{max-width:1180px}
-  .hero.has-person .hero-in{grid-template-columns:1.15fr .85fr;gap:clamp(24px,3vw,56px)}
-  .hero.has-person .hero-copy{justify-items:start;text-align:start}
-  .hero.has-person .hero .row,.hero.has-person .row{justify-content:flex-start}
-  .hero.has-person .hero-badges{justify-content:flex-start}
-  .hero.has-person p.lead{margin-inline:0}
-}
+/* الهيرو بعمود واحد في النص (زي الموقع الحي) وصورة الشخص تحته على الديسكتوب وفوقه على الموبايل */
+.hero.has-person .hero-in{grid-template-columns:1fr;justify-items:center;text-align:center;gap:clamp(16px,2.5vw,28px)}
+.hero.has-person>.wrap{max-width:900px}
+.hero.has-person .hero-copy{justify-items:center;text-align:center}
+.hero.has-person .hero-cta{justify-content:center}
+.hero.has-person .hero-badges{justify-content:center}
+.hero.has-person p.lead{margin-inline:auto}
+.hero.has-person .hero-person{order:2}
 @media(max-width:899px){
-  .hero-person img{max-height:300px;max-width:280px}
+  .hero.has-person .hero-person{order:-1}
+  .hero-person img{max-height:260px;max-width:230px}
+}
+@media(min-width:900px){
+  .hero-person img{max-width:340px;max-height:380px}
 }
 
 /* ── أزرار الهيرو: ترتيب مقصود بدل ما تتكسر ── */
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
 .hero-cta .btn{flex:0 0 auto;white-space:nowrap;padding-inline:18px}
 @media(min-width:900px){
-  .hero.has-person .hero-cta{justify-content:flex-start}
+  .hero.has-person .hero-cta{justify-content:center}
 }
 @media(max-width:899px){
   .hero-cta{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}

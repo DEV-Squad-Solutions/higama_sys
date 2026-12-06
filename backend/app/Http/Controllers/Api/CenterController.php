@@ -100,8 +100,9 @@ class CenterController extends Controller
             'content.home.*.items.*.a' => ['nullable', 'string', 'max:900'],
             'content.home.*.items.*.i' => ['nullable', 'string', 'max:40', 'regex:/^[a-z0-9-]+$/'],
             'content.hero_image' => ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) $c->id . '/[A-Za-z0-9._-]+$#'],
+            'content.hero_bg' => ['nullable', 'string', 'max:255', 'regex:#^centers/' . (int) $c->id . '/[A-Za-z0-9._-]+$#'],
         ]));
-        unset($data['content']['hero_image_url']);   // computed, never stored
+        unset($data['content']['hero_image_url'], $data['content']['hero_bg_url']);   // computed, never stored
         // "show everything again" sends hidden: []; validated() drops an empty array, so put it back or the section stays hidden
         if (is_array($request->input('content.home.hidden')) && ! $request->input('content.home.hidden')) $data['content']['home']['hidden'] = [];
         if (isset($data['content'])) $data['content'] = array_merge($c->content ?? [], $data['content']);   // keys not sent (e.g. a demo hero image path) stay as they are
