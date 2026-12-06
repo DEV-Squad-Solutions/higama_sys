@@ -436,8 +436,8 @@ export function Home() {
             text="بنجهز خدمات جديدة، وكلّمنا لو حابب تستفسر."
           />
         ) : (
-          <div className="grid c2">
-            {list.slice(0, 4).map((s) => (
+          <div className="grid c2 svc-grid">
+            {list.slice(0, 9).map((s) => (
               <SvcCard key={s.id} s={s} />
             ))}
           </div>
