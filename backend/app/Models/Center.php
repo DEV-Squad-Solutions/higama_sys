@@ -30,6 +30,10 @@ class Center extends Model
         if (! empty($out['content']['hero_image'])) {
             $out['content']['hero_image_url'] = \Illuminate\Support\Facades\Storage::disk('public')->url($out['content']['hero_image']);
         }
+        // The hero cover photo the admin uploaded (falls back to the built-in one on the page).
+        if (! empty($out['content']['hero_bg'])) {
+            $out['content']['hero_bg_url'] = \Illuminate\Support\Facades\Storage::disk('public')->url($out['content']['hero_bg']);
+        }
         return $out;
     }
 
