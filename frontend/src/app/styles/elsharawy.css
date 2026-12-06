@@ -210,3 +210,27 @@ body{background-image:none;background-color:var(--bg)}
 @media(min-width:900px){
   .grid.c2.svc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* مسافة تحت شبكة الخدمات قبل الفوتر (كانت لازقة) */
+.svc-grid{margin-bottom:clamp(24px,4vw,44px)}
+
+
+/* ── الهيرو بعمودين: النص + صورة الشخص (زي ما أحمد طلب) ── */
+.hero-in{display:grid;gap:clamp(18px,3vw,40px);align-items:center}
+.hero-copy{display:grid;justify-items:center}
+.hero-person{display:grid;place-items:center}
+.hero-person img{
+  display:block;width:100%;max-width:440px;max-height:min(58vh,520px);
+  object-fit:cover;object-position:top center;
+  border-radius:24px;border:3px solid rgba(255,255,255,.18);
+  box-shadow:0 26px 60px -26px rgba(0,0,0,.65);
+}
+@media(min-width:900px){
+  .hero.has-person .hero-in{grid-template-columns:1.05fr .95fr}
+  .hero.has-person .hero-copy{justify-items:start;text-align:start}
+  .hero.has-person .hero .row,.hero.has-person .row{justify-content:flex-start}
+  .hero.has-person .hero-badges{justify-content:flex-start}
+  .hero.has-person p.lead{margin-inline:0}
+}
+@media(max-width:899px){
+  .hero-person img{max-height:300px;max-width:280px}
+}
