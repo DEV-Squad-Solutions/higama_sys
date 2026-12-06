@@ -250,3 +250,10 @@ body{background-image:none;background-color:var(--bg)}
 
 /* ── زر اختيار الصورة في لوحة التحكم: ما يتمدّدش بعرض الفورم ── */
 .fpick-btn{display:inline-flex;align-items:center;gap:8px;justify-self:start;width:auto;max-width:fit-content;padding-inline:16px}
+
+/* ── الموبايل: اسم المركز في الهيدر ما يتقصّش (بنعرض العربي بدل الإنجليزي) ── */
+@media(max-width:767px){
+  .hdr .logo{min-width:0}
+  .hdr .logo b{display:none}
+  .hdr .logo small{display:block;font-size:14px;font-weight:800;color:var(--navy);white-space:nowrap}
+}
