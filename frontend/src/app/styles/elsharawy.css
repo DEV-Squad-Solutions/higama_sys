@@ -210,3 +210,5 @@ body{background-image:none;background-color:var(--bg)}
 @media(min-width:900px){
   .grid.c2.svc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* مسافة تحت شبكة الخدمات قبل الفوتر (كانت لازقة) */
+.svc-grid{margin-bottom:clamp(24px,4vw,44px)}
