@@ -21,7 +21,7 @@ body{background-image:none;background-color:var(--bg)}
 .hdr .logo span{min-width:0;overflow:hidden}
 .hdr .logo b{font-family:var(--font-display);font-weight:800;color:var(--navy);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 /* الشاشات الضيقة (لابتوب 1440 وأقل): نعرض الاسم العربي بدل الإنجليزي بدل ما يتقصّ */
-@media(max-width:1599px){
+@media(min-width:900px) and (max-width:1599px){
   .hdr .logo b{display:none}
   .hdr .logo small{display:block;font-size:14px;font-weight:800;color:var(--navy);white-space:nowrap;letter-spacing:0}
 }
