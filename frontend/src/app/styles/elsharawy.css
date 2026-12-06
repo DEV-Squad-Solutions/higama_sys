@@ -115,7 +115,7 @@ body{background-image:none;background-color:var(--bg)}
 .svc .svc-id h3,.svc .svc-id h2{font-family:var(--font-display);font-size:19px;font-weight:800;color:var(--navy);margin:0}
 .svc .meta{color:var(--text-muted);font-size:13.5px;gap:10px}
 .svc .meta .tag{background:var(--accent-soft);color:var(--primary);border:0}
-.svc-d{font-size:14px;line-height:1.85;min-height:52px}
+.svc-d{font-size:14px;line-height:1.85;margin:0}
 .svc-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
 .svc-meta .price{font-family:var(--font-display);font-weight:800;font-size:18px;color:var(--navy)}
 .svc-meta .dur{display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-size:13.5px}
