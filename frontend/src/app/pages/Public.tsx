@@ -301,7 +301,7 @@ export function Home() {
   const whyItems = H("why").items?.length ? (H("why").items as { i?: string; t: string; d: string }[]) : HOME_WHY;
   const stepItems = H("how").items?.length ? (H("how").items as { t: string; d: string }[]) : HOME_STEPS;
   const faqItems = H("faq").items?.length ? (H("faq").items as { q: string; a: string }[]) : HOME_FAQ;
-  const heroImg = contentImg(center.content, "hero_image_url", "hero_image");
+  const heroImg = contentImg(center.content, "hero_bg_url", "hero_bg") || "/images/hero-bg.webp";
   const wa = waLink(center.whatsapp);
   const years = Math.max(1, Number(center.content?.years_experience) || 12);
 
@@ -310,7 +310,7 @@ export function Home() {
       <section
         className="hero"
         style={{
-          backgroundImage: `linear-gradient(180deg,rgba(6,26,60,.82) 0%,rgba(8,32,72,.62) 45%,rgba(6,26,60,.88) 100%), url(${own(heroImg) || "/assets/team-photo.webp"})`,
+          backgroundImage: `linear-gradient(180deg,rgba(6,26,60,.80) 0%,rgba(8,32,72,.58) 45%,rgba(6,26,60,.86) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
         }}
       >
         <div className="wrap">

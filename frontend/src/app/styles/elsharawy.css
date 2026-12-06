@@ -30,6 +30,12 @@ body{background-image:none;background-color:var(--bg)}
 .hdr .nav a.active,.hdr .nav a[aria-current="page"]{background:var(--primary);color:#fff}
 .hdr .acc{gap:8px}
 @media(min-width:860px){.hdr .acc .btn{display:inline-flex}}
+/* الدخول: إطار أزرق زي الموقع الحي. إنشاء حساب: أزرق مليان. */
+.hdr .acc .btn.login-btn,.hdr .acc .btn.login-submit{
+  background:var(--surface);color:var(--primary);border:1.5px solid var(--primary);box-shadow:none;
+}
+.hdr .acc .btn.login-btn:hover,.hdr .acc .btn.login-submit:hover{background:var(--accent-soft)}
+.hdr .acc .btn.signup-btn{background:var(--primary);color:#fff}
 
 /* ── الأزرار: مستطيل بحواف صغيرة زي الموقع الحي ── */
 .btn{border-radius:10px;font-weight:700;min-height:46px;padding:0 22px;box-shadow:none}

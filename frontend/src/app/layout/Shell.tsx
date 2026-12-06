@@ -10,7 +10,7 @@ import "../lib/bars.js";
 
 export function Logo({ size = 44 }: { size?: number }) {
   const { center, slug } = useCenter();
-  const src = center?.logo_path ? (center.logo_path.startsWith("http") || center.logo_path.startsWith("/") ? center.logo_path : `/v2/storage/${center.logo_path}`) : !slug ? "/assets/logo-er.webp" : null;
+  const src = center?.logo_path ? (center.logo_path.startsWith("http") || center.logo_path.startsWith("/") ? center.logo_path : `/v2/storage/${center.logo_path}`) : !slug || slug === "elsharawy-recovery" ? "/assets/logo-er.webp" : null;
   return src
     ? <img src={src} alt="" width={size} height={size} style={{ height: size, width: "auto" }} />
     : <span className="lmark" style={{ width: size, height: size }}><span>{(center?.name || "?")[0]}</span></span>;
@@ -58,7 +58,7 @@ function Header() {
         {user && user.role !== "customer" ? <Link className="mode-btn" to={link(homeFor(user))} aria-label={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"} title={user.role === "super_admin" ? "المنصة" : "لوحة التحكم"}><I n="gauge-high" /></Link> : null}
         {user ? <AccountMenu /> : <>
           {onLogin ? <button type="submit" form="login-form" className="btn sm sec login-btn login-submit"><I n="right-to-bracket" /><span className="login-label">تسجيل الدخول</span></button> : <Link className="btn sm sec login-btn" to={link("/login")}><I n="right-to-bracket" /><span className="login-label">تسجيل الدخول</span></Link>}
-          <Link className="btn sm" to={link("/signup")}><I n="user-plus" /><span className="signup-label">إنشاء حساب</span></Link>
+          <Link className="btn sm signup-btn" to={link("/signup")}><I n="user-plus" /><span className="signup-label">إنشاء حساب</span></Link>
         </>}
       </div>
     </div></header>
