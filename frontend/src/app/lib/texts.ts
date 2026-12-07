@@ -26,6 +26,13 @@ export const SITE_TEXTS: SiteText[] = [
 
 export const textDefault = (k: string) => SITE_TEXTS.find((x) => x.k === k)?.def || "";
 
+/** النص اللي الأدمن كتبه فعلًا، أو null لو الخانة فاضية (عشان الافتراضي يشتغل). */
+export function siteTextOverride(content: Record<string, unknown> | null | undefined, k: string): string | null {
+  const t = (content?.texts || {}) as Record<string, unknown>;
+  const v = t[k];
+  return typeof v === "string" && v.trim() ? v : null;
+}
+
 /** النص المحفوظ للمركز، وإلا الافتراضي. */
 export function siteText(content: Record<string, unknown> | null | undefined, k: string): string {
   const t = (content?.texts || {}) as Record<string, unknown>;

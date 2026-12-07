@@ -1,6 +1,6 @@
 import { waLink } from "../lib/wa";
 import { useEffect, useState } from "react";
-import { siteText } from "../lib/texts";
+import { siteTextOverride } from "../lib/texts";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, errorText, type Service } from "../lib/api";
 import { useCenter } from "../lib/center";
@@ -306,7 +306,7 @@ export function Home() {
   const heroPerson = own(contentImg(center.content, "hero_image_url", "hero_image"));
   const heroStyleRaw = center.content?.hero_style as string | undefined;
   const heroStyle = heroStyleRaw === "full" || heroStyleRaw === "cover" ? heroStyleRaw : "arch";   // القوس هو الافتراضي
-  const TX = (k: string) => siteText(center.content, k);   // نصوص قابلة للتعديل من الأدمن
+  const TXO = (k: string) => siteTextOverride(center.content, k);   // نص الأدمن لو موجود، وإلا الافتراضي بتاع القسم
   const wa = waLink(center.whatsapp);
   const years = Math.max(1, Number(center.content?.years_experience) || 12);
 
@@ -335,20 +335,20 @@ export function Home() {
             <div className="eyebrow">{center.tagline}</div>
           ) : null}
           <h1>
-            {TX("hero_title") || pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
+            {TXO("hero_title") || pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
           </h1>
           <p className="lead">
-            {TX("hero_sub")}
+            {TXO("hero_sub") || pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
           </p>
           <div className="row hero-cta">
             <Link className="btn" to={link("/book")}>
               <I n="calendar-check" />
-              {TX("btn_book")}
+              {TXO("btn_book") || "احجز جلستك الآن"}
             </Link>
             {center.phone ? (
               <a className="btn sec" href={`tel:${center.phone}`}>
                 <I n="phone" />
-                {TX("btn_call")}
+                {TXO("btn_call") || "تواصل معنا"}
               </a>
             ) : null}
             {wa ? (
@@ -359,19 +359,19 @@ export function Home() {
                 rel="noopener noreferrer"
               >
                 <I n="whatsapp" brand />
-                {TX("btn_wa")}
+                {TXO("btn_wa") || "واتساب"}
               </a>
             ) : null}
           </div>
           <div className="hero-badges">
             <span>
-              <I n="user-doctor" /> {TX("badge_1")}
+              <I n="user-doctor" /> {TXO("badge_1") || "أخصائيون معتمدون"}
             </span>
             <span>
-              <I n="shield-heart" /> {TX("badge_2")}
+              <I n="shield-heart" /> {TXO("badge_2") || "تعقيم وأمان"}
             </span>
             <span>
-              <I n="clock" /> {TX("badge_3")}
+              <I n="clock" /> {TXO("badge_3") || "مواعيد مرنة"}
             </span>
           </div>
               </div>
@@ -395,20 +395,20 @@ export function Home() {
             <div className="eyebrow">{center.tagline}</div>
           ) : null}
           <h1>
-            {TX("hero_title") || pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
+            {TXO("hero_title") || pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
           </h1>
           <p className="lead">
-            {TX("hero_sub")}
+            {TXO("hero_sub") || pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
           </p>
           <div className="row hero-cta">
             <Link className="btn" to={link("/book")}>
               <I n="calendar-check" />
-              {TX("btn_book")}
+              {TXO("btn_book") || "احجز جلستك الآن"}
             </Link>
             {center.phone ? (
               <a className="btn sec" href={`tel:${center.phone}`}>
                 <I n="phone" />
-                {TX("btn_call")}
+                {TXO("btn_call") || "تواصل معنا"}
               </a>
             ) : null}
             {wa ? (
@@ -419,19 +419,19 @@ export function Home() {
                 rel="noopener noreferrer"
               >
                 <I n="whatsapp" brand />
-                {TX("btn_wa")}
+                {TXO("btn_wa") || "واتساب"}
               </a>
             ) : null}
           </div>
           <div className="hero-badges">
             <span>
-              <I n="user-doctor" /> {TX("badge_1")}
+              <I n="user-doctor" /> {TXO("badge_1") || "أخصائيون معتمدون"}
             </span>
             <span>
-              <I n="shield-heart" /> {TX("badge_2")}
+              <I n="shield-heart" /> {TXO("badge_2") || "تعقيم وأمان"}
             </span>
             <span>
-              <I n="clock" /> {TX("badge_3")}
+              <I n="clock" /> {TXO("badge_3") || "مواعيد مرنة"}
             </span>
           </div>
             </div>
@@ -453,7 +453,7 @@ export function Home() {
             </span>
             <div>
               <b>{st(0, list ? `${num(list.length)}+` : "—")}</b>
-              <span>{stl(0, TX("stat_1"))}</span>
+              <span>{TXO("stat_1") || stl(0, "خدمة علاجية")}</span>
             </div>
           </div>
           <div className="stat">
@@ -462,7 +462,7 @@ export function Home() {
             </span>
             <div>
               <b>{st(1, specialists ? `${num(specialists.length)}+` : "—")}</b>
-              <span>{stl(1, TX("stat_2"))}</span>
+              <span>{TXO("stat_2") || stl(1, "أخصائي معتمد")}</span>
             </div>
           </div>
           {branchCount ? (
@@ -472,7 +472,7 @@ export function Home() {
               </span>
               <div>
                 <b>{st(2, num(branchCount))}</b>
-                <span>{stl(2, TX("stat_3"))}</span>
+                <span>{TXO("stat_3") || stl(2, "فرع لخدمتك")}</span>
               </div>
             </div>
           ) : null}
@@ -482,7 +482,7 @@ export function Home() {
             </span>
             <div>
               <b>{st(3, `${num(years)}+`)}</b>
-              <span>{stl(3, TX("stat_4"))}</span>
+              <span>{TXO("stat_4") || stl(3, "سنة خبرة")}</span>
             </div>
           </div>
           </div>
@@ -518,7 +518,7 @@ export function Home() {
         ) : (
           <div className="grid c2 svc-grid">
             {list.slice(0, 9).map((s) => (
-              <SvcCard key={s.id} s={s} bookLabel={TX("svc_btn")} />
+              <SvcCard key={s.id} s={s} bookLabel={TXO("svc_btn") || undefined} />
             ))}
           </div>
         )}
@@ -528,8 +528,8 @@ export function Home() {
         <div className="sh">
           <span className="consult-pill">متاح الآن</span>
           <div>
-            <h2>{TX("consult_title")}</h2>
-            <p className="muted">{TX("consult_sub")}</p>
+            <h2>{TXO("consult_title") || "استشارة متخصصة"}</h2>
+            <p className="muted">{TXO("consult_sub") || "تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير"}</p>
           </div>
         </div>
         <div className="consult-card">
@@ -753,12 +753,12 @@ export function Home() {
 
       {show("cta") ? <section className="cta-band" aria-labelledby="cta-title">
         <div>
-          <h2 id="cta-title">{TX("cta_title") || pick(H("cta").title, "جاهز تبدأ رحلة الاستشفاء؟")}</h2>
-          <p>{TX("cta_sub")}</p>
+          <h2 id="cta-title">{TXO("cta_title") || pick(H("cta").title, "جاهز تبدأ رحلة الاستشفاء؟")}</h2>
+          <p>{TXO("cta_sub") || pick(H("cta").sub, "احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد.")}</p>
         </div>
         <div className="row">
           <Link className="btn" to={link("/book")}>
-            <I n="calendar-check" /> {TX("cta_btn")}
+            <I n="calendar-check" /> {TXO("cta_btn") || "احجز الآن"}
           </Link>
           {wa ? (
             <a
@@ -767,7 +767,7 @@ export function Home() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <I n="whatsapp" brand /> {TX("cta_wa")}
+              <I n="whatsapp" brand /> {TXO("cta_wa") || "واتساب"}
             </a>
           ) : null}
         </div>
