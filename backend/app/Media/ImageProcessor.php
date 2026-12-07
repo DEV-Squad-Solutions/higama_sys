@@ -64,7 +64,7 @@ class ImageProcessor
      * صورة الشخص في الهيرو: تتحول دايمًا لإطار 3:4 بتقصّة cover من فوق (من غير فراغات ولا تشويه)،
      * ولو الخلفية فاتحة أو شطرنج محروق جوه الصورة بتتشال عشان خلفية القوس هي اللي تبان.
      *
-     * @return array{data:string,mime:string,ext:string,width:int,height:int,cutout:bool}
+     * @return array{data:string,mime:string,ext:string,width:int,height:int,cutout:bool,warn:?string}
      */
     public function heroPortrait(string $bytes, int $maxPx = 1200): array
     {
@@ -79,13 +79,18 @@ class ImageProcessor
             $r = imagescale($im, $nw, $nh, IMG_BICUBIC);
             if ($r) { $im = $r; $w = $nw; $h = $nh; imagealphablending($im, false); imagesavealpha($im, true); }
         }
+        $hadAlpha = $this->hasAlpha($im, 'image/png');
         $cutout = false;
-        if (! $this->hasAlpha($im, 'image/png')) $cutout = $this->stripLightBackdrop($im);
+        if (! $hadAlpha) $cutout = $this->stripLightBackdrop($im);
+        // لو مفيش شفافية ومنقدرناش نشيل الخلفية، بنقولها للمسؤول بدل ما تظهر خلفية مليانة تفاصيل جوه القوس
+        $warn = (! $hadAlpha && ! $cutout)
+            ? 'الصورة ملهاش خلفية شفافة ومنقدرناش نشيل الخلفية تلقائيًا. ارفع PNG بخلفية شفافة، أو صورة الشخص على خلفية سادة فاتحة، عشان القوس يبان نضيف.'
+            : null;
         $im = $this->cropTop($im, 3, 4);
         imagealphablending($im, false); imagesavealpha($im, true);
         $w = imagesx($im); $h = imagesy($im);
         [$data, $mime, $ext] = $this->encode($im, true, 'image/png');
-        return ['data' => $data, 'mime' => $mime, 'ext' => $ext, 'width' => $w, 'height' => $h, 'cutout' => $cutout];
+        return ['data' => $data, 'mime' => $mime, 'ext' => $ext, 'width' => $w, 'height' => $h, 'cutout' => $cutout, 'warn' => $warn];
     }
 
     /** يشيل الخلفية الفاتحة/الشطرنج المتصلة بحواف الصورة بس (مش أي أبيض جوه الصورة زي شعار على تيشيرت). */
@@ -93,34 +98,67 @@ class ImageProcessor
     {
         $w = imagesx($im); $h = imagesy($im);
         if ($w < 4 || $h < 4) return false;
-        $mw = 240; $mh = max(4, (int) round($h * $mw / $w));
+        // ماسك بدقة أعلى + تنعيم للحواف، عشان القصّة متطلعش مسننة على الشاشات الكبيرة
+        $mw = min($w, 360); $mh = max(4, (int) round($h * $mw / $w));
         $mask = imagecreatetruecolor($mw, $mh);
         imagecopyresampled($mask, $im, 0, 0, 0, 0, $mw, $mh, $w, $h);
-        $isLight = function (int $c): bool {
-            $r = ($c >> 16) & 255; $g = ($c >> 8) & 255; $b = $c & 255;
-            return (0.299 * $r + 0.587 * $g + 0.114 * $b) >= 200 && (max($r, $g, $b) - min($r, $g, $b)) <= 30;
+        // عتبة الإضاءة بتتظبط من حدود الصورة: خلفية بيضا أو شطرنج رمادي فاتح، من غير ما ناكل هدوم أو شعر غامق
+        $lum = function (int $c): float {
+            return 0.299 * (($c >> 16) & 255) + 0.587 * (($c >> 8) & 255) + 0.114 * ($c & 255);
         };
-        $seen = [];
+        $border = [];
+        for ($x = 0; $x < $mw; $x++) { $border[] = $lum(imagecolorat($mask, $x, 0)); $border[] = $lum(imagecolorat($mask, $x, $mh - 1)); }
+        for ($y = 1; $y < $mh - 1; $y++) { $border[] = $lum(imagecolorat($mask, 0, $y)); $border[] = $lum(imagecolorat($mask, $mw - 1, $y)); }
+        sort($border);
+        $lightFrac = count(array_filter($border, fn ($l) => $l >= 200)) / max(1, count($border));
+        $floor = 200.0;
+        if ($lightFrac >= 0.5) {
+            // حدود فاتحة = غالبًا خلفية شطرنج، فبننزل شوية تحت 200 عشان نغطي المربعات الرمادي
+            $p10 = $border[(int) floor(count($border) * 0.10)] ?? 200;
+            $floor = max(175.0, min(200.0, $p10 - 10));
+        }
+        $isLight = function (int $c) use ($lum, $floor): bool {
+            $r = ($c >> 16) & 255; $g = ($c >> 8) & 255; $b = $c & 255;
+            return $lum($c) >= $floor && (max($r, $g, $b) - min($r, $g, $b)) <= 30;
+        };
+        // visited كسلسلة بايتات وأرقام بكسل على الستاك: أخف بكتير من array من array
+        $seen = str_repeat("\0", $mw * $mh);
         $stack = [];
-        for ($x = 0; $x < $mw; $x++) { $stack[] = [$x, 0]; $stack[] = [$x, $mh - 1]; }
-        for ($y = 0; $y < $mh; $y++) { $stack[] = [0, $y]; $stack[] = [$mw - 1, $y]; }
+        for ($x = 0; $x < $mw; $x++) { $stack[] = $x; $stack[] = ($mh - 1) * $mw + $x; }
+        for ($y = 1; $y < $mh - 1; $y++) { $stack[] = $y * $mw; $stack[] = $y * $mw + $mw - 1; }
         $count = 0;
         while ($stack) {
-            [$x, $y] = array_pop($stack);
-            if ($x < 0 || $y < 0 || $x >= $mw || $y >= $mh) continue;
-            $k = $y * $mw + $x;
-            if (isset($seen[$k])) continue;
+            $k = array_pop($stack);
+            if ($seen[$k] !== "\0") continue;
+            $x = $k % $mw; $y = intdiv($k, $mw);
             if (! $isLight(imagecolorat($mask, $x, $y))) continue;
-            $seen[$k] = true; $count++;
-            $stack[] = [$x + 1, $y]; $stack[] = [$x - 1, $y]; $stack[] = [$x, $y + 1]; $stack[] = [$x, $y - 1];
+            $seen[$k] = "\1"; $count++;
+            if ($x + 1 < $mw) $stack[] = $k + 1;
+            if ($x > 0) $stack[] = $k - 1;
+            if ($y + 1 < $mh) $stack[] = $k + $mw;
+            if ($y > 0) $stack[] = $k - $mw;
         }
         if ($count < (int) round($mw * $mh * 0.06)) return false;
-        $sx = $mw / $w; $sy = $mh / $h;
-        $clear = imagecolorallocatealpha($im, 0, 0, 0, 127);
+        // ماسك أبيض/أسود بنفس مقاس الصورة، مكبّر بتداخل (مش أقرب جار) + تنعيم = شفافية متدرجة على الحواف
+        $bin = imagecreatetruecolor($mw, $mh);
+        $black = imagecolorallocate($bin, 0, 0, 0);
+        $white = imagecolorallocate($bin, 255, 255, 255);
+        imagefilledrectangle($bin, 0, 0, $mw, $mh, $black);
+        for ($k = 0, $n = $mw * $mh; $k < $n; $k++) {
+            if ($seen[$k] !== "\0") imagesetpixel($bin, $k % $mw, intdiv($k, $mw), $white);
+        }
+        $soft = imagecreatetruecolor($w, $h);
+        imagecopyresampled($soft, $bin, 0, 0, 0, 0, $w, $h, $mw, $mh);
+        imagefilter($soft, IMG_FILTER_GAUSSIAN_BLUR);
+        unset($seen);
+        imagealphablending($im, false);
+        imagesavealpha($im, true);
         for ($y = 0; $y < $h; $y++) {
-            $row = (int) min($mh - 1, $y * $sy) * $mw;
             for ($x = 0; $x < $w; $x++) {
-                if (isset($seen[$row + (int) min($mw - 1, $x * $sx)])) imagesetpixel($im, $x, $y, $clear);
+                $g = imagecolorat($soft, $x, $y) & 255;
+                if ($g === 0) continue;
+                $c = imagecolorat($im, $x, $y);
+                imagesetpixel($im, $x, $y, imagecolorallocatealpha($im, ($c >> 16) & 255, ($c >> 8) & 255, $c & 255, min(127, (int) round(127 * $g / 255))));
             }
         }
         return true;

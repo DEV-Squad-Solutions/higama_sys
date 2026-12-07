@@ -34,7 +34,7 @@ class ContentController extends Controller
         } catch (\App\Media\MediaException $e) {
             abort(422, $e->getMessage());
         }
-        return response()->json(['path' => $r['path'], 'url' => $r['url'], 'thumb_url' => $r['thumb_url'], 'mime' => $r['mime'], 'width' => $r['width'], 'height' => $r['height'], 'size' => $r['size']], 201);
+        return response()->json(['path' => $r['path'], 'url' => $r['url'], 'thumb_url' => $r['thumb_url'], 'mime' => $r['mime'], 'width' => $r['width'], 'height' => $r['height'], 'size' => $r['size'], 'warn' => $r['hero_warn'] ?? null], 201);
     }
 
     /** An uploaded path may only point inside this center's own folder. */
