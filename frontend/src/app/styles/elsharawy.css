@@ -306,3 +306,10 @@ body{background-image:none;background-color:var(--bg)}
   .hdr .logo b{display:none}
   .hdr .logo small{display:block;font-size:12px;font-weight:800;color:var(--navy);white-space:nowrap;letter-spacing:0}
 }
+
+
+/* ── شبكة نصوص الموقع في إعدادات المركز ── */
+.tx-grid{display:grid;gap:12px;grid-template-columns:1fr;margin-top:4px}
+.tx-fld{display:grid;gap:6px}
+.tx-fld label{font-size:13px;color:#42546E;font-weight:600}
+@media(min-width:760px){.tx-grid{grid-template-columns:1fr 1fr}}
