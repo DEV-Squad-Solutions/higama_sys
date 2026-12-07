@@ -95,11 +95,12 @@ body{background-image:none;background-color:var(--bg)}
 
 /* ── شريط الأرقام تحت الهيرو ── */
 .stats-strip{background:var(--surface);border-bottom:1px solid var(--line);padding:18px 0}
-.stats-strip .stats{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* الأرقام في سطر واحد دايمًا (3 أو 4)، والأعمدة بتتقسم بالتساوي */
+.stats-strip .stats{margin:0;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .stat{background:transparent;border:0;box-shadow:none;padding:8px 4px;justify-content:center;text-align:start}
 .stat .si{background:var(--accent-soft);color:var(--primary)}
 .stat b{color:var(--navy)}
-@media(min-width:860px){.stats-strip .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+@media(min-width:860px){.stats-strip .stats{gap:0}
   .stat+.stat{border-inline-start:1px solid var(--line)}}
 
 /* ── الأقسام: عناوين في النص زي الموقع الحي ── */
