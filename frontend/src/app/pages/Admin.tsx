@@ -12,7 +12,7 @@ import { useConfirm, useConfirmSave } from "../lib/confirm";
 import { PushToggle } from "../lib/push";
 
 const TABS: [string, string, string, string | null][] = [
-  ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
+  ["stats", "الإحصائيات", "chart-simple", "bookings"], ["bookings", "الحجوزات", "clipboard-list", "bookings"], ["services", "الخدمات", "list", "services"], ["schedule", "المواعيد", "clock", "admin"],
   ["center", "بيانات المركز", "building", "settings"], ["works", "سابقة الأعمال", "briefcase", "works"], ["gallery", "المعرض", "images", "gallery"], ["testimonials", "آراء العملاء", "comments", "works"], ["h-hero", "أول الصفحة (العنوان الرئيسي)", "star", "settings"], ["h-stats", "الأرقام السريعة", "chart-simple", "settings"], ["h-why", "ليه تختارنا؟", "thumbs-up", "settings"], ["h-how", "احجز في ٣ خطوات", "shoe-prints", "settings"], ["h-faq", "أسئلة شائعة", "circle-question", "settings"], ["h-cta", "الدعوة للحجز (آخر الصفحة)", "bullhorn", "settings"],
   ["specialists", "المتخصصين", "user-doctor", "admin"], ["staff", "الفريق", "user-shield", "admin"], ["consults", "الاستشارات", "comments", "admin"],
 ];
@@ -556,14 +556,113 @@ function Consults() {
 
 const withSec = (k: string, V: () => ReactNode) => function WithSec() { const { user } = useAuth(); return <>{user && can(user, "settings") ? <div className="bk" style={{ marginBottom: 12 }}><HomeSection k={k} bar /></div> : null}<V /></>; };
 const homeOnly = (k: string) => function HomeOnly() { return <HomeSection k={k} />; };
-const VIEW: Record<string, () => ReactNode> = { bookings: Bookings, services: withSec("services", Services), schedule: Schedule, center: withSec("about", CenterForm), works: Works, testimonials: withSec("reviews", Testimonials), "h-hero": homeOnly("hero"), "h-stats": homeOnly("stats"), "h-why": homeOnly("why"), "h-how": homeOnly("how"), "h-faq": homeOnly("faq"), "h-cta": homeOnly("cta"), gallery: withSec("gallery", Gallery), specialists: withSec("team", Specialists), staff: Staff, consults: Consults };
+type StatsData = {
+  clients: { with_account: number; guest: number; total: number };
+  bookings: { total: number; pending: number; confirmed: number; completed: number; cancelled: number };
+  upcoming: number; today: number;
+  month: { bookings: number; clients: number };
+  top_services: { id: number; name: string; bookings: number }[];
+  trend: { month: string; total: number; completed: number }[];
+};
+type ClientBooking = { id: number; ref: string; date: string | null; start: string; status: string; service: string | null; specialist: string | null };
+type ClientRow = { key: string; name: string; phone: string | null; registered: boolean; total: number; completed: number; last_date: string | null; bookings: ClientBooking[] };
+const B_STATUS: Record<string, string> = { pending: "بانتظار التأكيد", confirmed: "مؤكد", completed: "تمت", cancelled: "ملغي" };
+const monthShort = (ym: string) => {
+  const d = new Date(ym + "-01T12:00:00");
+  return isNaN(d.getTime()) ? ym : d.toLocaleDateString("ar-EG", { month: "short" });
+};
+
+/** إحصائيات المركز من الداتابيز: عملاء، جلسات تمت، حجوزات، أكثر الخدمات — وبحث عن عميل معين بكل حجوزاته. */
+function Stats() {
+  const { d, err } = useLoad<StatsData>("/admin/reports/dashboard");
+  const [q, setQ] = useState(""); const [rows, setRows] = useState<ClientRow[] | null>(null);
+  const [qe, setQe] = useState(""); const [busy, setBusy] = useState(false); const [open, setOpen] = useState<string | null>(null);
+  const search = useCallback(async (term: string) => {
+    setBusy(true); setQe("");
+    try { const r = await api.get<{ clients: ClientRow[] }>("/admin/reports/clients", { params: { q: term } }); setRows(r.data.clients); }
+    catch (x) { setQe(errorText(x)); } finally { setBusy(false); }
+  }, []);
+  useEffect(() => { search(""); }, [search]);
+  if (err) return <Msg err={err} />;
+  if (!d) return <div className="card sk" style={{ height: 180 }} />;
+
+  const cards = [
+    { label: "إجمالي العملاء", value: d.clients.total, icon: "user-doctor", tone: "navy" },
+    { label: "جلسات تمت", value: d.bookings.completed, icon: "circle-check", tone: "green" },
+    { label: "حجوزات قادمة", value: d.upcoming, icon: "calendar-day", tone: "teal" },
+    { label: "حجوزات النهارده", value: d.today, icon: "calendar-days", tone: "amber" },
+  ];
+  const maxTrend = Math.max(1, ...d.trend.map((t) => t.total));
+  const maxSvc = Math.max(1, ...d.top_services.map((t) => t.bookings));
+  return (<div className="bk">
+    <div className="adx-stats">{cards.map((c) => <div className="adx-stat" data-tone={c.tone} key={c.label}><span className="adx-stat-ic"><I n={c.icon} /></span><div><b>{numL(c.value)}</b><small>{c.label}</small></div></div>)}</div>
+
+    <div className="adx-sec"><h2>الحجوزات</h2></div>
+    <div className="card st-list">
+      <div className="st-row"><span>إجمالي الحجوزات</span><b>{numL(d.bookings.total)}</b></div>
+      <div className="st-row"><span>بانتظار التأكيد</span><b>{numL(d.bookings.pending)}</b></div>
+      <div className="st-row"><span>مؤكدة</span><b>{numL(d.bookings.confirmed)}</b></div>
+      <div className="st-row"><span>تمت</span><b>{numL(d.bookings.completed)}</b></div>
+      <div className="st-row"><span>ملغية</span><b>{numL(d.bookings.cancelled)}</b></div>
+      <div className="st-row"><span>الشهر ده</span><b>{numL(d.month.bookings)} حجز · {numL(d.month.clients)} عميل</b></div>
+    </div>
+
+    <div className="adx-sec"><h2>آخر ٦ شهور</h2></div>
+    <div className="card st-chart">
+      <div className="st-bars">{d.trend.map((t) => <div className="st-bar" key={t.month} title={`${monthShort(t.month)}: ${t.total} حجز`}>
+        <span className="st-bar-v" style={{ height: `${Math.round((t.total / maxTrend) * 100)}%` }}><i style={{ height: `${t.total ? Math.round((t.completed / Math.max(1, t.total)) * 100) : 0}%` }} /></span>
+        <small>{monthShort(t.month)}</small><b>{numL(t.total)}</b>
+      </div>)}</div>
+      <p className="st-legend"><span className="st-dot" /> الجزء الغامق = جلسات تمت</p>
+    </div>
+
+    <div className="adx-sec"><h2>أكثر الخدمات طلبًا</h2></div>
+    <div className="card st-list">
+      {d.top_services.length ? d.top_services.map((t) => <div className="st-svc" key={t.id}>
+        <span className="st-svc-n">{t.name}</span>
+        <span className="st-svc-bar"><i style={{ width: `${Math.round((t.bookings / maxSvc) * 100)}%` }} /></span>
+        <b>{numL(t.bookings)}</b>
+      </div>) : <p className="muted">مفيش حجوزات لسه.</p>}
+    </div>
+
+    <div className="adx-sec"><h2>بيانات عميل</h2></div>
+    <div className="card flt">
+      <div className="flt-bar">
+        <div className="flt-search"><I n="magnifying-glass" /><input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") search(q); }} placeholder="اسم العميل أو الموبايل أو رقم الحجز" aria-label="بحث عن عميل" /></div>
+        <button type="button" className="flt-btn" onClick={() => search(q)} aria-label="بحث">{busy ? "…" : <I n="magnifying-glass" />}</button>
+      </div>
+    </div>
+    <Msg err={qe} />
+    {rows === null ? <div className="card sk" style={{ height: 120 }} /> : rows.length === 0 ? <p className="muted">مفيش عميل بالبيانات دي.</p> : <div className="st-clients">
+      {rows.map((c) => <article className="card st-client" key={c.key}>
+        <button type="button" className="st-client-h" aria-expanded={open === c.key} onClick={() => setOpen(open === c.key ? null : c.key)}>
+          <span className="st-client-id"><b>{c.name}</b><small dir="ltr">{c.phone || "—"}{c.registered ? "" : " · ضيف"}</small></span>
+          <span className="st-client-n"><b>{numL(c.total)}</b><small>حجز</small></span>
+          <span className="st-client-n"><b>{numL(c.completed)}</b><small>تمت</small></span>
+          <I n={open === c.key ? "chevron-up" : "chevron-down"} />
+        </button>
+        {open === c.key ? <div className="st-client-body">
+          {c.bookings.map((b) => <div className="st-bk" key={b.id}>
+            <span className="st-bk-d">{fmtDateL(b.date || "")}<small>{b.start}</small></span>
+            <span className="st-bk-s">{clean(b.service || "")}{b.specialist ? <small>{b.specialist}</small> : null}</span>
+            <span className={"tag " + (b.status === "cancelled" ? "danger" : b.status === "completed" ? "mute" : b.status === "confirmed" ? "ok" : "warn")}>{B_STATUS[b.status] || b.status}</span>
+            <small dir="ltr" className="muted">{b.ref}</small>
+          </div>)}
+        </div> : null}
+      </article>)}
+    </div>}
+  </div>);
+}
+
+const VIEW: Record<string, () => ReactNode> = { stats: Stats, bookings: Bookings, services: withSec("services", Services), schedule: Schedule, center: withSec("about", CenterForm), works: Works, testimonials: withSec("reviews", Testimonials), "h-hero": homeOnly("hero"), "h-stats": homeOnly("stats"), "h-why": homeOnly("why"), "h-how": homeOnly("how"), "h-faq": homeOnly("faq"), "h-cta": homeOnly("cta"), gallery: withSec("gallery", Gallery), specialists: withSec("team", Specialists), staff: Staff, consults: Consults };
 
 const GROUPS: [string, string[]][] = [
-  ["العمليات", ["bookings", "schedule", "consults"]],
+  ["العمليات", ["stats", "bookings", "schedule", "consults"]],
   ["المحتوى", ["h-hero", "h-stats", "services", "specialists", "h-why", "h-how", "works", "gallery", "testimonials", "h-faq", "h-cta"]],
   ["الإعدادات", ["center", "staff"]],
 ];
 const DESC: Record<string, string> = {
+  stats: "أرقام المركز: العملاء، الجلسات اللي تمت، الحجوزات، وأكثر الخدمات طلبًا.",
   bookings: "تابع الحجوزات، أكدها، وراجع حالة الدفع.",
   services: "أضف الخدمات وعدّل الأسعار والتفاصيل.",
   schedule: "اضبط المواعيد المتاحة وأيام العمل.",

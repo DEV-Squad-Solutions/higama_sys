@@ -1856,3 +1856,44 @@ input:focus,select:focus,textarea:focus{outline:3px solid var(--focus);outline-o
 .avatar img{position:absolute;inset:0;width:100%;height:100%;border-radius:0;object-fit:cover;object-position:center}
 /* header back button (profile page): round like the other header buttons, flush with the logo side */
 .hdr .hdr-back{flex:none;margin-inline-end:8px}
+
+/* ───── إحصائيات الأدمن ───── */
+.st-list{padding:6px 16px}
+.st-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:var(--fs-sm)}
+.st-row:last-child{border-bottom:0}
+.st-row b{color:var(--text);font-weight:700}
+.st-chart{padding:16px}
+.st-bars{display:flex;align-items:flex-end;gap:10px;height:130px}
+.st-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0}
+.st-bar-v{width:100%;max-width:34px;background:var(--accent-soft);border-radius:8px 8px 4px 4px;display:flex;align-items:flex-end;overflow:hidden;min-height:4px}
+.st-bar-v i{display:block;width:100%;background:var(--primary);border-radius:6px 6px 0 0}
+.st-bar small{font-size:11px;color:var(--text-muted)}
+.st-bar b{font-size:12px;color:var(--text)}
+.st-legend{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted);margin-top:10px}
+.st-dot{width:10px;height:10px;border-radius:3px;background:var(--primary);display:inline-block}
+.st-svc{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:var(--fs-sm)}
+.st-svc:last-child{border-bottom:0}
+.st-svc-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-svc-bar{height:8px;border-radius:99px;background:var(--accent-soft);overflow:hidden}
+.st-svc-bar i{display:block;height:100%;background:var(--primary);border-radius:99px}
+.st-clients{display:grid;gap:10px}
+.st-client{padding:0;overflow:hidden}
+.st-client-h{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;text-align:start;cursor:pointer;color:var(--text)}
+.st-client-id{flex:1;min-width:0;display:grid;gap:2px}
+.st-client-id b{font-size:var(--fs-sm);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-client-id small{color:var(--text-muted);font-size:12px}
+.st-client-n{display:grid;justify-items:center;min-width:44px}
+.st-client-n b{font-size:var(--fs-sm)}
+.st-client-n small{font-size:11px;color:var(--text-muted)}
+.st-client-body{border-top:1px solid var(--line);padding:6px 14px 12px;display:grid;gap:8px}
+.st-bk{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.st-bk:last-child{border-bottom:0}
+.st-bk-d{display:grid;font-size:12px;color:var(--text-muted);min-width:74px}
+.st-bk-s{display:grid;min-width:0}
+.st-bk-s small{color:var(--text-muted);font-size:11px}
+.st-bk .muted{grid-column:1/-1}
+@media(max-width:559px){
+  .st-svc{grid-template-columns:minmax(0,1fr) 60px auto}
+  .st-bars{gap:6px;height:110px}
+  .st-client-h{gap:8px;padding:11px 12px}
+}
