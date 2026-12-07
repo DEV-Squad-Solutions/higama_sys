@@ -779,6 +779,7 @@ export function Home() {
 
 export function Services() {
   const { list, err } = useServices();
+  const { center } = useCenter();
   const [q, setQ] = useSearchParams();
   const cat = q.get("cat") || "all";
   const cats = Array.from(
@@ -788,8 +789,8 @@ export function Services() {
   return (
     <div className="wrap">
       <div className="page-h">
-        <h1>خدماتنا</h1>
-        <p className="muted">اختر جلستك واحجز في دقيقة</p>
+        <h1>{siteTextOverride(center?.content, "services_page_title") || "خدماتنا"}</h1>
+        <p className="muted">{siteTextOverride(center?.content, "services_page_sub") || "اختر جلستك واحجز في دقيقة"}</p>
       </div>
       {err ? (
         <State

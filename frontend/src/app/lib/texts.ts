@@ -21,6 +21,17 @@ export const SITE_TEXTS: SiteText[] = [
   { k: "consult_title", label: "عنوان قسم الاستشارة", def: "استشارة متخصصة" },
   { k: "consult_sub", label: "نص قسم الاستشارة", def: "تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير", long: true },
   { k: "svc_btn", label: "زرار الحجز جوه كارت الخدمة", def: "احجز الآن" },
+  { k: "services_page_title", label: "عنوان صفحة الخدمات", def: "خدماتنا" },
+  { k: "services_page_sub", label: "نص صفحة الخدمات", def: "اختر جلستك واحجز في دقيقة" },
+  { k: "book_step1", label: "عنوان خطوة الحجز ١", def: "اختر الخدمة" },
+  { k: "book_step2", label: "عنوان خطوة الحجز ٢", def: "اختر الموعد" },
+  { k: "book_step3", label: "عنوان خطوة الحجز ٣", def: "بياناتك والتأكيد" },
+  { k: "footer_btn_book", label: "زرار الحجز في الفوتر", def: "احجز جلستك" },
+  { k: "footer_btn_wa", label: "زرار واتساب في الفوتر", def: "كلمنا واتساب" },
+  { k: "footer_col_services", label: "عنوان عمود الخدمات", def: "الخدمات" },
+  { k: "footer_col_links", label: "عنوان عمود الروابط", def: "روابط مهمة" },
+  { k: "footer_col_contact", label: "عنوان عمود التواصل", def: "تواصل معنا" },
+  { k: "footer_map", label: "نص رابط الخريطة", def: "الموقع على الخريطة" },
   { k: "footer_note", label: "نص أسفل الموقع (اكتب {name} لاسم المركز و{year} للسنة)", def: "جميع الحقوق محفوظة © {year} · {name}", long: true },
 ];
 

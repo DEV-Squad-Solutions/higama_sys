@@ -1,6 +1,6 @@
 import { waLink } from "../lib/wa";
 import { useEffect, useRef, useState } from "react";
-import { siteText } from "../lib/texts";
+import { siteText, siteTextOverride } from "../lib/texts";
 import { api } from "../lib/api";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCenter } from "../lib/center";
@@ -130,6 +130,7 @@ function Footer() {
   }, [slug]);
   if (!center) return null;
   const wa = waLink(center.whatsapp);
+  const FT = (k: string, d: string) => siteTextOverride(center.content, k) || d;
   const soc: Record<string, string> = { facebook: "facebook-f", tiktok: "tiktok", instagram: "instagram", youtube: "youtube", x: "x-twitter" };
   return (
     <footer className="site-foot"><div className="wrap">
@@ -137,20 +138,20 @@ function Footer() {
         <div className="fbrand"><Link className="logo" to={link("/")}><Logo size={52} /><span><b dir="ltr">{center.name}</b></span></Link>
           {center.tagline ? <p className="ftag">{center.tagline}</p> : null}
           {center.content?.footer_about ? <p className="fabout">{center.content.footer_about}</p> : null}
-          <div className="row fcta"><Link className="btn sm" to={link("/book")}><I n="calendar-check" />احجز جلستك</Link>{wa ? <a className="btn sm sec" href={wa} target="_blank" rel="noopener noreferrer"><I n="comments" />كلمنا واتساب</a> : null}</div></div>
-        <nav className="fcol" aria-label="الخدمات"><h2>الخدمات</h2><ul>
+          <div className="row fcta"><Link className="btn sm" to={link("/book")}><I n="calendar-check" />{FT("footer_btn_book", "احجز جلستك")}</Link>{wa ? <a className="btn sm sec" href={wa} target="_blank" rel="noopener noreferrer"><I n="comments" />{FT("footer_btn_wa", "كلمنا واتساب")}</a> : null}</div></div>
+        <nav className="fcol" aria-label="الخدمات"><h2>{FT("footer_col_services", "الخدمات")}</h2><ul>
           {(footServices || []).slice(0, 8).map((x) => <li key={x.id}><Link to={link(`/service/${x.id}`)}>{clean(x.name_ar || x.name)}</Link></li>)}
           {footServices && footServices.length ? <li><Link to={link("/services")}>كل الخدمات</Link></li> : null}
         </ul></nav>
-        <nav className="fcol" aria-label="روابط مهمة"><h2>روابط مهمة</h2><ul>
+        <nav className="fcol" aria-label="روابط مهمة"><h2>{FT("footer_col_links", "روابط مهمة")}</h2><ul>
           <li><Link to={link("/about")}>من نحن</Link></li>
           <li><Link to={link("/guide")}>دليل الحجامة</Link></li>
           <li><Link to={link("/consult")}>استشارة</Link></li>
           <li><Link to={link("/gallery")}>معرض الأعمال</Link></li>
           <li><Link to={link("/works")}>سابقة الأعمال</Link></li></ul></nav>
-        <address className="fcol" style={{ fontStyle: "normal" }}><h2>تواصل معنا</h2><ul>
+        <address className="fcol" style={{ fontStyle: "normal" }}><h2>{FT("footer_col_contact", "تواصل معنا")}</h2><ul>
           {center.phone ? <li><a href={`tel:${center.phone}`}><i className="fa-solid fa-phone" /><span dir="ltr">{center.phone}</span></a></li> : null}
-          {center.map_url ? <li><a href={center.map_url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-map-location-dot" /><span>الموقع على الخريطة</span></a></li> : null}
+          {center.map_url ? <li><a href={center.map_url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-map-location-dot" /><span>{FT("footer_map", "الموقع على الخريطة")}</span></a></li> : null}
           {center.address ? <li className="fadr"><i className="fa-solid fa-location-dot" /><span>{center.address}</span></li> : null}
         </ul><div className="socials">
           {wa ? <a href={wa} aria-label="واتساب" target="_blank" rel="noopener noreferrer"><i className="fa-brands fa-whatsapp" /></a> : null}

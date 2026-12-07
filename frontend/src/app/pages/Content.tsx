@@ -7,6 +7,7 @@ import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
 import { BottomSheet, I } from "../lib/ui";
 import { own } from "./Public";
+import { siteTextOverride } from "../lib/texts";
 
 const Empty = ({ icon, t, p, onRetry }: { icon: string; t: string; p: string; onRetry?: () => void }) => <div className="state"><span className="ic"><I n={icon} /></span><h3>{t}</h3><p className="muted">{p}</p>{onRetry ? <button className="btn sec" type="button" onClick={onRetry}><I n="rotate-right" />جرّب تاني</button> : null}</div>;
 const useList = <T,>(path: string) => {
@@ -218,7 +219,7 @@ const KIND_NAME: Record<string, string> = { voice: "مكالمة صوتية", ch
 
 export function Consult() {
   const { user } = useAuth();
-  const { link } = useCenter();
+  const { link, center } = useCenter();
   const [type, setType] = useState("chat");
   const [name, setName] = useState(user?.name || "");
   const [phone, setPhone] = useState((user as { phone?: string | null } | null)?.phone || "");
@@ -238,8 +239,8 @@ export function Consult() {
     return (
       <div className="narrow">
         <div className="page-h">
-          <h1>استشارة متخصصة</h1>
-          <p className="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p>
+          <h1>{siteTextOverride(center?.content, "consult_title") || "استشارة متخصصة"}</h1>
+          <p className="muted">{siteTextOverride(center?.content, "consult_sub") || "تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير"}</p>
         </div>
         <div className="consult-card">
           <div className="lock"><I n="lock" /></div>
@@ -268,8 +269,8 @@ export function Consult() {
   return (
     <div className="narrow">
       <div className="page-h">
-        <h1>استشارة متخصصة</h1>
-        <p className="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p>
+        <h1>{siteTextOverride(center?.content, "consult_title") || "استشارة متخصصة"}</h1>
+        <p className="muted">{siteTextOverride(center?.content, "consult_sub") || "تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير"}</p>
       </div>
       <form className="card" onSubmit={send}>
         <h3>استشارة جديدة</h3>
