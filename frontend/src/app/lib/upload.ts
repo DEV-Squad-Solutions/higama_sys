@@ -30,10 +30,11 @@ export async function prepareImage(file: File): Promise<File> {
 
 
 /** POST a picture as multipart. Throws Error(message) for a bad file so callers can show it with errorText. */
-export async function postImage<T = unknown>(url: string, field: string, file: File, opts: { maxMb?: number; headers?: Record<string, string> } = {}) {
+export async function postImage<T = unknown>(url: string, field: string, file: File, opts: { maxMb?: number; headers?: Record<string, string>; extra?: Record<string, string> } = {}) {
   const bad = checkImage(file, opts.maxMb ?? 6);
   if (bad) throw new Error(bad);
   const fd = new FormData();
   fd.append(field, await prepareImage(file));
+  Object.entries(opts.extra || {}).forEach(([k, v]) => fd.append(k, v));
   return api.post<T>(url, fd, opts.headers ? { headers: opts.headers } : undefined);
 }

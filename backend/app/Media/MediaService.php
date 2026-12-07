@@ -23,6 +23,8 @@ class MediaService
         if ($file->getSize() > $rule['max_kb'] * 1024) throw new MediaException('الصورة أكبر من ' . intdiv($rule['max_kb'], 1024) . ' ميجا. صغّرها وجرّب تاني.');
         $bytes = (string) file_get_contents($file->getRealPath());
         $out = $this->images->process($bytes, (int) $rule['max_px']);
+        // صورة الشخص في الهيرو: تتحوّل لإطار القوس 3:4 وتتشال منها الخلفية الفاتحة/الشطرنج تلقائيًا.
+        if ($kind === 'hero') $out = $this->images->heroPortrait($out['data'], min(1200, (int) $rule['max_px']));
         $disk = config($rule['private'] ? 'media.private_disk' : 'media.public_disk');
         $base = trim($dir, '/') . '/' . Str::random(40);
         $path = $base . '.' . $out['ext'];
