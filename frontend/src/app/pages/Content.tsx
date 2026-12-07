@@ -239,8 +239,8 @@ export function Consult() {
     return (
       <div className="narrow">
         <div className="page-h">
-          <h1>استشارة متخصصة</h1>
-          <p className="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p>
+          <h1>{siteTextOverride(center?.content, "consult_title") || "استشارة متخصصة"}</h1>
+          <p className="muted">{siteTextOverride(center?.content, "consult_sub") || "تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير"}</p>
         </div>
         <div className="consult-card">
           <div className="lock"><I n="lock" /></div>

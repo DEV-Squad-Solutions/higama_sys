@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, errorText, saveGuestToken, type Service } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useCenter } from "../lib/center";
+import { siteTextOverride } from "../lib/texts";
 import { I, money, num, clean } from "../lib/ui";
 import { scrollBehavior } from "../lib/motion";
 import { SvcImg, useServices } from "./Public";
@@ -100,7 +101,7 @@ export default function Booking() {
   const blocked = (d: string) => !!g && aud(d) !== "all" && aud(d) !== g;
   if (step === 1 || !s) {
     return (
-      <div className="narrow"><Steps n={1} /><h1 className="bh">اختر الخدمة</h1>
+      <div className="narrow"><Steps n={1} /><h1 className="bh">{siteTextOverride(center?.content, "book_step1") || "اختر الخدمة"}</h1>
         <div className="fld" style={{ marginTop: 14 }}><span className="flbl">الجنس <span className="req">*</span></span>
           <div className="seg" role="radiogroup">{[["m", "ذكر"], ["f", "أنثى"]].map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f.gender === v} onClick={() => { setF({ ...f, gender: v }); setTime(null); }}>{l}</button>)}</div></div>
         <div className="stack" style={{ display: "grid", gap: 10, marginTop: 12, opacity: f.gender ? 1 : .55 }}>
@@ -117,7 +118,7 @@ export default function Booking() {
   if (step === 2) {
     return (
       <div className="narrow"><Steps n={2} />{errs.form ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{errs.form}</span></div> : null}<button className="back" onClick={() => setStep(1)}><I n="arrow-right" /> تغيير الخدمة</button>
-        <h1 className="bh">اختر الموعد</h1><p className="muted">{clean(s.name_ar)} · {num(s.duration_minutes)} دقيقة</p>
+        <h1 className="bh">{siteTextOverride(center?.content, "book_step2") || "اختر الموعد"}</h1><p className="muted">{clean(s.name_ar)} · {num(s.duration_minutes)} دقيقة</p>
         <div className="days" role="group" aria-label="اختر اليوم">
           {(hasSplit ? (g ? days.filter((d) => !blocked(iso(d))) : []) : days).map((d) => { const k = iso(d); const n = (dayData(k) || []).filter((x) => x.is_available).length; const a = aud(k); const bl = blocked(k);
             return <button key={k} className="day" aria-pressed={date === k} disabled={bl || (dayData(k) && !n)} onClick={() => { setDate(k); setTime(null); }}><small>{DAY[d.getDay()]}</small><b>{num(d.getDate())}</b>{bl ? <span className="st">{a === "men" ? "رجال" : "سيدات"}</span> : dayData(k) && !n ? <span className="st">مكتمل</span> : a !== "all" && dayData(k) ? <span className="st aud-tag">{a === "men" ? "رجال" : "سيدات"}</span> : null}</button>; })}
@@ -134,7 +135,7 @@ export default function Booking() {
     <div className={`fld ${errs[k] ? "bad" : ""}`}><label htmlFor={`b-${k}`}>{label} {req ? <span className="req">*</span> : null}</label>
       <input id={`b-${k}`} className="inp" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} {...extra} /><div className="msg">{errs[k] ? <><I n="circle-exclamation" />{errs[k]}</> : null}</div></div>);
   return (
-    <div className="narrow"><Steps n={3} /><h1 className="bh">بياناتك والتأكيد</h1>
+    <div className="narrow"><Steps n={3} /><h1 className="bh">{siteTextOverride(center?.content, "book_step3") || "بياناتك والتأكيد"}</h1>
       {errs.form ? <div className="notice err" role="alert"><I n="circle-exclamation" /><span>{errs.form}</span></div> : null}
       <div className="card"><div className="sumline"><span>الخدمة</span><b>{clean(s.name_ar)}</b></div>
         <div className="sumline"><span>الموعد</span><b>{fmtDate(date)} · <bdi>{fmtTime(time || "00:00")}</bdi> <button className="muted" style={{ fontWeight: 400, fontSize: 13 }} onClick={() => setStep(2)}>(تغيير)</button></b></div>
