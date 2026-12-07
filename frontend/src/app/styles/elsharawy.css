@@ -289,7 +289,7 @@ body{background-image:none;background-color:var(--bg)}
   .hero.has-person .hero-cta{justify-content:center}
   .hero.has-person .hero-badges{justify-content:center}
   .hero.has-person p.lead{margin-inline:auto}
-  .hero.has-person .hero-person{order:2;justify-self:center}
+  .hero.has-person .hero-person{order:-1;justify-self:center;padding-bottom:8px}
   .hero.has-person .hero-person img{max-height:300px;max-width:min(78vw,260px)}
 }
 
