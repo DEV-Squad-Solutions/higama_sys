@@ -53,7 +53,7 @@ export const SvcImg = ({ s, size }: { s: Service; size: number }) =>
     </span>
   );
 
-export function SvcCard({ s, level = 3 }: { s: Service; level?: 2 | 3 }) {
+export function SvcCard({ s, level = 3, bookLabel }: { s: Service; level?: 2 | 3; bookLabel?: string }) {
   const { link } = useCenter();
   const H = (level === 2 ? "h2" : "h3") as "h2" | "h3";
   return (
@@ -83,7 +83,7 @@ export function SvcCard({ s, level = 3 }: { s: Service; level?: 2 | 3 }) {
         <span className="price">{money(s.price)}</span>
         <span className="dur"><I n="clock" /> {num(s.duration_minutes)} دقيقة</span>
       </div>
-      <Link className="btn" to={link(`/book?s=${s.id}`)}>احجز الآن</Link>
+      <Link className="btn" to={link(`/book?s=${s.id}`)}>{bookLabel || "احجز الآن"}</Link>
     </article>
   );
 }
@@ -453,7 +453,7 @@ export function Home() {
             </span>
             <div>
               <b>{st(0, list ? `${num(list.length)}+` : "—")}</b>
-              <span>{stl(0, "خدمة علاجية")}</span>
+              <span>{stl(0, TX("stat_1"))}</span>
             </div>
           </div>
           <div className="stat">
@@ -462,7 +462,7 @@ export function Home() {
             </span>
             <div>
               <b>{st(1, specialists ? `${num(specialists.length)}+` : "—")}</b>
-              <span>{stl(1, "أخصائي معتمد")}</span>
+              <span>{stl(1, TX("stat_2"))}</span>
             </div>
           </div>
           {branchCount ? (
@@ -472,7 +472,7 @@ export function Home() {
               </span>
               <div>
                 <b>{st(2, num(branchCount))}</b>
-                <span>{stl(2, "فرع لخدمتك")}</span>
+                <span>{stl(2, TX("stat_3"))}</span>
               </div>
             </div>
           ) : null}
@@ -482,7 +482,7 @@ export function Home() {
             </span>
             <div>
               <b>{st(3, `${num(years)}+`)}</b>
-              <span>{stl(3, "سنة خبرة")}</span>
+              <span>{stl(3, TX("stat_4"))}</span>
             </div>
           </div>
           </div>
@@ -518,7 +518,7 @@ export function Home() {
         ) : (
           <div className="grid c2 svc-grid">
             {list.slice(0, 9).map((s) => (
-              <SvcCard key={s.id} s={s} />
+              <SvcCard key={s.id} s={s} bookLabel={TX("svc_btn")} />
             ))}
           </div>
         )}
@@ -528,8 +528,8 @@ export function Home() {
         <div className="sh">
           <span className="consult-pill">متاح الآن</span>
           <div>
-            <h2>استشارة متخصصة</h2>
-            <p className="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p>
+            <h2>{TX("consult_title")}</h2>
+            <p className="muted">{TX("consult_sub")}</p>
           </div>
         </div>
         <div className="consult-card">
@@ -753,12 +753,12 @@ export function Home() {
 
       {show("cta") ? <section className="cta-band" aria-labelledby="cta-title">
         <div>
-          <h2 id="cta-title">{pick(H("cta").title, "جاهز تبدأ رحلة الاستشفاء؟")}</h2>
-          <p>{pick(H("cta").sub, "احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد.")}</p>
+          <h2 id="cta-title">{TX("cta_title") || pick(H("cta").title, "جاهز تبدأ رحلة الاستشفاء؟")}</h2>
+          <p>{TX("cta_sub")}</p>
         </div>
         <div className="row">
           <Link className="btn" to={link("/book")}>
-            <I n="calendar-check" /> احجز الآن
+            <I n="calendar-check" /> {TX("cta_btn")}
           </Link>
           {wa ? (
             <a
@@ -767,7 +767,7 @@ export function Home() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <I n="whatsapp" brand /> واتساب
+              <I n="whatsapp" brand /> {TX("cta_wa")}
             </a>
           ) : null}
         </div>
