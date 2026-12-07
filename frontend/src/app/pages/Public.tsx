@@ -5,7 +5,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, errorText, type Service } from "../lib/api";
 import { useCenter } from "../lib/center";
 import { useAuth } from "../lib/auth";
-import { I, money, num, catName, clean } from "../lib/ui";
+import { I, money, num, ar, catName, clean } from "../lib/ui";
 
 export function useServices() {
   const [list, setList] = useState<Service[] | null>(null);
@@ -451,7 +451,7 @@ export function Home() {
               <I n="spa" />
             </span>
             <div>
-              <b>{st(0, list ? `${num(list.length)}+` : "—")}</b>
+              <b>{ar(st(0, list ? `${num(list.length)}+` : "—"))}</b>
               <span>{TXO("stat_1") || stl(0, "خدمة علاجية")}</span>
             </div>
           </div>
@@ -460,7 +460,7 @@ export function Home() {
               <I n="user-doctor" />
             </span>
             <div>
-              <b>{st(1, specialists ? `${num(specialists.length)}+` : "—")}</b>
+              <b>{ar(st(1, specialists ? `${num(specialists.length)}+` : "—"))}</b>
               <span>{TXO("stat_2") || stl(1, "أخصائي معتمد")}</span>
             </div>
           </div>
@@ -470,7 +470,7 @@ export function Home() {
                 <I n="location-dot" />
               </span>
               <div>
-                <b>{st(2, num(branchCount))}</b>
+                <b>{ar(st(2, num(branchCount)))}</b>
                 <span>{TXO("stat_3") || stl(2, "فرع لخدمتك")}</span>
               </div>
             </div>
@@ -480,7 +480,7 @@ export function Home() {
               <I n="award" />
             </span>
             <div>
-              <b>{st(3, `${num(years)}+`)}</b>
+              <b>{ar(st(3, `${num(years)}+`))}</b>
               <span>{TXO("stat_4") || stl(3, "سنة خبرة")}</span>
             </div>
           </div>
