@@ -297,6 +297,8 @@ export function Home() {
   const show = (k: string) => !hidden.includes(k);
   const statItems = (H("stats") as { items?: { t?: string; d?: string }[] }).items || [];
   const st = (i: number, auto: string) => pick(statItems[i]?.t, auto);
+  /** كل الأرقام بأرقام عربية وعلامة + في نفس المكان، عشان التلاتة يتقروا زي بعض */
+  const statFig = (v: string) => { const t = ar(v).trim(); return t.includes("+") ? "+" + t.replace(/\+/g, "") : t; };
   const stl = (i: number, auto: string) => pick(statItems[i]?.d, auto);
   const whyItems = H("why").items?.length ? (H("why").items as { i?: string; t: string; d: string }[]) : HOME_WHY;
   const stepItems = H("how").items?.length ? (H("how").items as { t: string; d: string }[]) : HOME_STEPS;
@@ -451,7 +453,7 @@ export function Home() {
               <I n="spa" />
             </span>
             <div>
-              <b>{ar(st(0, list ? `${num(list.length)}+` : "—"))}</b>
+              <b>{statFig(st(0, list ? `${num(list.length)}+` : "—"))}</b>
               <span>{TXO("stat_1") || stl(0, "خدمة علاجية")}</span>
             </div>
           </div>
@@ -460,7 +462,7 @@ export function Home() {
               <I n="user-doctor" />
             </span>
             <div>
-              <b>{ar(st(1, specialists ? `${num(specialists.length)}+` : "—"))}</b>
+              <b>{statFig(st(1, specialists ? `${num(specialists.length)}+` : "—"))}</b>
               <span>{TXO("stat_2") || stl(1, "أخصائي معتمد")}</span>
             </div>
           </div>
@@ -470,7 +472,7 @@ export function Home() {
                 <I n="location-dot" />
               </span>
               <div>
-                <b>{ar(st(2, num(branchCount)))}</b>
+                <b>{statFig(st(2, num(branchCount)))}</b>
                 <span>{TXO("stat_3") || stl(2, "فرع لخدمتك")}</span>
               </div>
             </div>
@@ -480,7 +482,7 @@ export function Home() {
               <I n="award" />
             </span>
             <div>
-              <b>{ar(st(3, `${num(years)}+`))}</b>
+              <b>{statFig(st(3, `${num(years)}+`))}</b>
               <span>{TXO("stat_4") || stl(3, "سنة خبرة")}</span>
             </div>
           </div>
