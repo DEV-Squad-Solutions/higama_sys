@@ -190,10 +190,10 @@ body{background-image:none;background-color:var(--bg)}
   padding:22px 24px;
 }
 .narrow .card h3,.narrow .card h2{font-family:var(--font-display);font-weight:800;color:var(--navy);margin:0 0 8px}
-.narrow .card p{color:#3C5375;line-height:1.95}
+.narrow .card p{color:var(--text-muted);line-height:1.95}
 
 /* ── دليل الحجامة ── */
-.guide-list{margin:8px 0 0;padding-inline-start:18px;color:#3C5375;line-height:2.05}
+.guide-list{margin:8px 0 0;padding-inline-start:18px;color:var(--text-muted);line-height:2.05}
 .guide-list li{padding:2px 0}
 .guide-note{
   margin-top:12px;padding:12px 16px;border-radius:10px;
@@ -292,6 +292,8 @@ body{background-image:none;background-color:var(--bg)}
   .hero.has-person .hero-person{order:-1;justify-self:center;padding-bottom:8px}
   .hero.has-person .hero-person img{max-height:300px;max-width:min(78vw,260px)}
 }
+
+.auth-alt a{color:var(--primary)}
 
 /* ── الوضع الليلي: كارت هيرو «القوس» والفوتر خلفيتهم فاتحة ثابتة، فالألوان تفضل غامقة ── */
 .hero-arch,.site-foot{--navy:#0e2a56;--primary:#1d4e89}
