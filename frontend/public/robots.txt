@@ -14,4 +14,4 @@ Disallow: /c/*/profile
 Disallow: /c/*/bookings
 Disallow: /c/*/book
 Disallow: /c/*/pay
-# Sitemap: add the live address at launch, e.g. Sitemap: https://YOUR-DOMAIN/v2/api/sitemap.xml
+Sitemap: https://higamaplatform.com/api/sitemap.xml
