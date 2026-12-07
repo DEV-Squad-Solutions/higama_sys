@@ -303,7 +303,8 @@ export function Home() {
   const faqItems = H("faq").items?.length ? (H("faq").items as { q: string; a: string }[]) : HOME_FAQ;
   const heroImg = contentImg(center.content, "hero_bg_url", "hero_bg") || "/images/hero-bg.webp";
   const heroPerson = own(contentImg(center.content, "hero_image_url", "hero_image"));
-  const heroStyle = (center.content?.hero_style as string) === "arch" ? "arch" : "full";
+  const heroStyleRaw = center.content?.hero_style as string | undefined;
+  const heroStyle = heroStyleRaw === "full" || heroStyleRaw === "cover" ? heroStyleRaw : "arch";   // القوس هو الافتراضي
   const wa = waLink(center.whatsapp);
   const years = Math.max(1, Number(center.content?.years_experience) || 12);
 
@@ -377,7 +378,7 @@ export function Home() {
         </section>
       ) : (
         <section
-          className={`hero${heroPerson ? " has-person" : ""}`}
+          className={`hero${heroStyle === "full" && heroPerson ? " has-person" : ""}`}
           style={{
             backgroundImage: `linear-gradient(180deg,rgba(6,26,60,.80) 0%,rgba(8,32,72,.58) 45%,rgba(6,26,60,.86) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
           }}
@@ -432,7 +433,7 @@ export function Home() {
             </span>
           </div>
             </div>
-            {heroPerson ? (
+            {heroStyle === "full" && heroPerson ? (
               <div className="hero-person">
                 <img src={heroPerson} alt={center.name_ar || center.name} width={615} height={1100} fetchPriority="high" />
               </div>
