@@ -340,6 +340,15 @@ body{background-image:none;background-color:var(--bg)}
 [data-mode="dark"] .hero-arch .hero-cta .btn.sec:hover{background:var(--surface-2)}
 [data-mode="dark"] .hero-arch .hero-badges span{background:var(--surface-2);border-color:var(--line);color:var(--text-muted)}
 [data-mode="dark"] .hero-arch .arch{background:linear-gradient(170deg,var(--accent) 0%,#071a33 100%);box-shadow:0 18px 44px -26px rgba(0,0,0,.95)}
+/* أي عنصر خلفيته الأزرق الأساسي ونصه أبيض: في الليلي نستخدم الأزرق الغامق الثابت */
+[data-mode="dark"] .btn:not(.sec):not(.ghost),
+[data-mode="dark"] .fbtn[aria-pressed="true"],[data-mode="dark"] .slot[aria-pressed="true"],[data-mode="dark"] .day[aria-pressed="true"],
+[data-mode="dark"] .pg.on,[data-mode="dark"] .lmark,
+[data-mode="dark"] .hdr .nav a.active,[data-mode="dark"] .hdr .nav a[aria-current="page"],
+[data-mode="dark"] .hdr .acc .btn.signup-btn,
+[data-mode="dark"] .hero .row .btn,[data-mode="dark"] .svc .btn,
+[data-mode="dark"] .site-foot .socials a:hover{background:var(--cta);color:#fff}
+[data-mode="dark"] .chip,[data-mode="dark"] .avatar,[data-mode="dark"] .next-slot .ic{color:var(--primary)}
 [data-mode="dark"] .site-foot{background:var(--surface);border-top-color:var(--line)}
 [data-mode="dark"] .site-foot h2{color:var(--text)}
 [data-mode="dark"] .site-foot li a,[data-mode="dark"] .site-foot .fcol li,[data-mode="dark"] .site-foot .ftag,[data-mode="dark"] .site-foot .fabout,[data-mode="dark"] .site-foot .socials a{color:var(--text-muted)}
