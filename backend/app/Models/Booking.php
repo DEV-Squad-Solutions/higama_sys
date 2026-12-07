@@ -104,6 +104,7 @@ class Booking extends Model
         // Every new booking (guest, client or desk) pings the center's admin phones. Failures never block a booking.
         static::created(fn ($b) => $b->notifyAdmins());
         static::created(fn ($b) => $b->notifyDoctor());
+        static::created(fn ($b) => \App\Support\CenterNotifier::booking($b));   // a copy to the centre's inbox
         static::created(fn ($b) => $b->mailClient('booking'));
         static::updated(function ($b) { if ($b->wasChanged('status') && $b->status === 'confirmed') $b->mailClient('confirmed'); });
 

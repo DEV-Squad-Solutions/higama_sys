@@ -28,7 +28,8 @@ public function store(Request $request)
         'status' => 'pending',
     ]);
 
-    // A new consultation is a push for the center's desk. The table has no doctor column yet, so there is no doctor to target.
+    // A new consultation is a push (and an email) for the center's desk. The table has no doctor column yet, so there is no doctor to target.
+    \App\Support\CenterNotifier::consultation($consultation);
     try {
         \App\Support\WebPush::notifyAdmins($consultation->center_id, [
             'title' => 'استشارة جديدة',
