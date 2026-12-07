@@ -303,19 +303,27 @@ export function Home() {
   const faqItems = H("faq").items?.length ? (H("faq").items as { q: string; a: string }[]) : HOME_FAQ;
   const heroImg = contentImg(center.content, "hero_bg_url", "hero_bg") || "/images/hero-bg.webp";
   const heroPerson = own(contentImg(center.content, "hero_image_url", "hero_image"));
+  const heroStyle = (center.content?.hero_style as string) === "arch" ? "arch" : "full";
   const wa = waLink(center.whatsapp);
   const years = Math.max(1, Number(center.content?.years_experience) || 12);
 
   return (
     <>
-      <section
-        className={`hero${heroPerson ? " has-person" : ""}`}
-        style={{
-          backgroundImage: `linear-gradient(180deg,rgba(6,26,60,.80) 0%,rgba(8,32,72,.58) 45%,rgba(6,26,60,.86) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
-        }}
-      >
-        <div className="wrap hero-in">
-          <div className="hero-copy">
+      {heroStyle === "arch" ? (
+        <section
+          className="hero-arch"
+          style={{
+            backgroundImage: `linear-gradient(180deg,rgba(243,246,250,.93) 0%,rgba(243,246,250,.97) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
+          }}
+        >
+          <div className="wrap">
+            <div className="arch-card">
+              {heroPerson ? (
+                <div className="arch">
+                  <img src={heroPerson} alt={center.name_ar || center.name} width={615} height={1100} loading="lazy" decoding="async" />
+                </div>
+              ) : null}
+              <div className="hero-copy arch-copy">
           <div className="hero-word">
             {(center.name || "").split(" ").slice(0, -1).join(" ")}{" "}
             <span>{(center.name || "").split(" ").slice(-1)[0]}</span>
@@ -363,14 +371,75 @@ export function Home() {
               <I n="clock" /> مواعيد مرنة
             </span>
           </div>
-          </div>
-          {heroPerson ? (
-            <div className="hero-person">
-              <img src={heroPerson} alt={center.name_ar || center.name} width={615} height={1100} fetchPriority="high" />
+              </div>
             </div>
+          </div>
+        </section>
+      ) : (
+        <section
+          className={`hero${heroPerson ? " has-person" : ""}`}
+          style={{
+            backgroundImage: `linear-gradient(180deg,rgba(6,26,60,.80) 0%,rgba(8,32,72,.58) 45%,rgba(6,26,60,.86) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
+          }}
+        >
+          <div className="wrap hero-in">
+            <div className="hero-copy">
+          <div className="hero-word">
+            {(center.name || "").split(" ").slice(0, -1).join(" ")}{" "}
+            <span>{(center.name || "").split(" ").slice(-1)[0]}</span>
+          </div>
+          {center.tagline ? (
+            <div className="eyebrow">{center.tagline}</div>
           ) : null}
-        </div>
-      </section>
+          <h1>
+            {pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
+          </h1>
+          <p className="lead">
+            {pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
+          </p>
+          <div className="row hero-cta">
+            <Link className="btn" to={link("/book")}>
+              <I n="calendar-check" />
+              احجز جلستك الآن
+            </Link>
+            {center.phone ? (
+              <a className="btn sec" href={`tel:${center.phone}`}>
+                <I n="phone" />
+                تواصل معنا
+              </a>
+            ) : null}
+            {wa ? (
+              <a
+                className="btn sec"
+                href={wa}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <I n="whatsapp" brand />
+                واتساب
+              </a>
+            ) : null}
+          </div>
+          <div className="hero-badges">
+            <span>
+              <I n="user-doctor" /> أخصائيون معتمدون
+            </span>
+            <span>
+              <I n="shield-heart" /> تعقيم وأمان
+            </span>
+            <span>
+              <I n="clock" /> مواعيد مرنة
+            </span>
+          </div>
+            </div>
+            {heroPerson ? (
+              <div className="hero-person">
+                <img src={heroPerson} alt={center.name_ar || center.name} width={615} height={1100} fetchPriority="high" />
+              </div>
+            ) : null}
+          </div>
+        </section>
+      )}
 
       <section className="stats-strip">
         <div className="wrap">
