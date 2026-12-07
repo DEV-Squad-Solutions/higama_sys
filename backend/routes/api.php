@@ -179,6 +179,8 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\AuditTrail::class])->gro
         // Reports & Analytics (admin only)
         Route::prefix('admin/reports')->group(function () {
             Route::get('/overview',         [ReportController::class, 'overview']);
+            Route::get('/dashboard',        [ReportController::class, 'dashboard']);
+            Route::get('/clients',          [ReportController::class, 'clients']);
             Route::get('/bookings',         [ReportController::class, 'bookings']);
             Route::get('/bookings/export',  [ReportController::class, 'bookingsExport']);
         });

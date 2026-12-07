@@ -206,4 +206,149 @@ class ReportController extends Controller
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
+
+    // ── GET /api/admin/reports/dashboard ────────────────────
+    /**
+     * أرقام لوحة الإحصائيات: عملاء، جلسات تمت، حجوزات حسب الحالة، أكثر الخدمات طلبًا، وآخر ٦ شهور.
+     * كل رقم محسوب من الداتابيز للمركز اللي الأدمن فاتحه (نفس الـscope بتاع باقي النظام).
+     */
+    public function dashboard(): JsonResponse
+    {
+        $today = Carbon::today();
+
+        $byStatus = Booking::query()
+            ->select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+        $status = fn (string $s): int => (int) ($byStatus[$s] ?? 0);
+
+        // العملاء: أصحاب حسابات + ضيوف حجزوا برقم موبايل، من غير تكرار
+        $withAccount = Booking::query()->whereNotNull('user_id')->distinct()->count('user_id');
+        $guests = Booking::query()->whereNull('user_id')->whereNotNull('guest_phone')->distinct()->count('guest_phone');
+
+        $monthStart = $today->copy()->startOfMonth();
+        $monthRange = [$monthStart->toDateString(), $monthStart->copy()->endOfMonth()->toDateString()];
+        $monthClients = Booking::query()->whereBetween('appointment_date', $monthRange)->distinct()->count('user_id')
+            + Booking::query()->whereBetween('appointment_date', $monthRange)->whereNull('user_id')->whereNotNull('guest_phone')->distinct()->count('guest_phone');
+
+        // آخر ٦ شهور: استعلام لكل شهر (خفيف على الفهرس وبيشتغل على أي داتابيز)
+        $trend = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $m = $today->copy()->startOfMonth()->subMonths($i);
+            $range = [$m->toDateString(), $m->copy()->endOfMonth()->toDateString()];
+            $trend[] = [
+                'month' => $m->format('Y-m'),
+                'total' => Booking::query()->whereBetween('appointment_date', $range)->count(),
+                'completed' => Booking::query()->whereBetween('appointment_date', $range)->where('status', 'completed')->count(),
+            ];
+        }
+
+        $topServices = Booking::query()
+            ->join('therapy_sessions', 'therapy_sessions.id', '=', 'bookings.therapy_session_id')
+            ->groupBy('therapy_sessions.id', 'therapy_sessions.name', 'therapy_sessions.name_ar')
+            ->orderByDesc('bookings_count')
+            ->limit(5)
+            ->get([
+                'therapy_sessions.id',
+                'therapy_sessions.name',
+                'therapy_sessions.name_ar',
+                DB::raw('COUNT(*) as bookings_count'),
+            ])
+            ->map(fn ($r) => ['id' => (int) $r->id, 'name' => $r->name_ar ?: $r->name, 'bookings' => (int) $r->bookings_count]);
+
+        return response()->json([
+            'clients' => [
+                'with_account' => (int) $withAccount,
+                'guest' => (int) $guests,
+                'total' => (int) $withAccount + (int) $guests,
+            ],
+            'bookings' => [
+                'total' => (int) $byStatus->sum(),
+                'pending' => $status('pending'),
+                'confirmed' => $status('confirmed'),
+                'completed' => $status('completed'),
+                'cancelled' => $status('cancelled'),
+            ],
+            'upcoming' => Booking::query()->whereIn('status', ['pending', 'confirmed'])
+                ->where('appointment_date', '>=', $today->toDateString())->count(),
+            'today' => Booking::query()->where('appointment_date', $today->toDateString())->count(),
+            'month' => ['bookings' => Booking::query()->whereBetween('appointment_date', $monthRange)->count(), 'clients' => (int) $monthClients],
+            'top_services' => $topServices,
+            'trend' => $trend,
+        ]);
+    }
+
+    // ── GET /api/admin/reports/clients?q= ───────────────────
+    /**
+     * بحث عن عميل بالاسم أو الموبايل أو رقم الحجز، وكل عميل راجع معاه حجوزاته وسجل جلساته.
+     * الضيوف بيتجمعوا على رقم الموبايل، وأصحاب الحسابات على حسابهم.
+     */
+    public function clients(Request $request): JsonResponse
+    {
+        $q = trim((string) $request->input('q', ''));
+
+        $base = Booking::query()->leftJoin('users', 'users.id', '=', 'bookings.user_id');
+        if ($q !== '') {
+            $like = '%' . $q . '%';
+            $base->where(function ($w) use ($like) {
+                $w->where('users.name', 'like', $like)
+                    ->orWhere('users.phone', 'like', $like)
+                    ->orWhere('bookings.guest_name', 'like', $like)
+                    ->orWhere('bookings.guest_phone', 'like', $like)
+                    ->orWhere('bookings.booking_ref', 'like', $like);
+            });
+        }
+
+        $groups = $base
+            ->select([
+                'bookings.user_id',
+                'bookings.guest_phone',
+                DB::raw('MAX(users.name) as user_name'),
+                DB::raw('MAX(users.phone) as user_phone'),
+                DB::raw('MAX(bookings.guest_name) as guest_name'),
+                DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(CASE WHEN bookings.status = 'completed' THEN 1 ELSE 0 END) as completed"),
+                DB::raw('MAX(bookings.appointment_date) as last_date'),
+            ])
+            ->groupBy('bookings.user_id', 'bookings.guest_phone')
+            ->orderByDesc('total')
+            ->limit(12)
+            ->get();
+
+        $clients = $groups->map(function ($g) {
+            $bookings = Booking::query()
+                ->when(
+                    $g->user_id !== null,
+                    fn ($w) => $w->where('user_id', $g->user_id),
+                    fn ($w) => $w->whereNull('user_id')->where('guest_phone', $g->guest_phone)
+                )
+                ->with(['therapySession:id,name,name_ar', 'specialist:id,name'])
+                ->orderByDesc('appointment_date')
+                ->orderByDesc('appointment_start')
+                ->limit(100)
+                ->get()
+                ->map(fn (Booking $b) => [
+                    'id' => (int) $b->id,
+                    'ref' => $b->booking_ref,
+                    'date' => $b->appointment_date?->toDateString(),
+                    'start' => substr((string) $b->appointment_start, 0, 5),
+                    'status' => $b->status,
+                    'service' => $b->therapySession?->name_ar ?: $b->therapySession?->name,
+                    'specialist' => $b->specialist?->name,
+                ]);
+
+            return [
+                'key' => $g->user_id !== null ? 'u' . $g->user_id : 'g' . $g->guest_phone,
+                'name' => $g->user_name ?: ($g->guest_name ?: 'عميل'),
+                'phone' => $g->user_phone ?: $g->guest_phone,
+                'registered' => $g->user_id !== null,
+                'total' => (int) $g->total,
+                'completed' => (int) $g->completed,
+                'last_date' => $g->last_date ? (string) $g->last_date : null,
+                'bookings' => $bookings,
+            ];
+        });
+
+        return response()->json(['q' => $q, 'clients' => $clients]);
+    }
 }
