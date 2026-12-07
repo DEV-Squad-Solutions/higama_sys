@@ -81,7 +81,6 @@ export function SvcCard({ s, level = 3, bookLabel }: { s: Service; level?: 2 | 3
       </p>
       <div className="svc-meta">
         <span className="price">{money(s.price)}</span>
-        <span className="dur"><I n="clock" /> {num(s.duration_minutes)} دقيقة</span>
       </div>
       <Link className="btn" to={link(`/book?s=${s.id}`)}>{bookLabel || "احجز الآن"}</Link>
     </article>

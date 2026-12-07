@@ -15,7 +15,7 @@ class MediaService
 {
     public function __construct(private ImageProcessor $images) {}
 
-    /** @return array{path:string,url:?string,thumb_path:?string,thumb_url:?string,mime:string,size:int,width:int,height:int,media_id:int} */
+    /** @return array{path:string,url:?string,thumb_path:?string,thumb_url:?string,mime:string,size:int,width:int,height:int,media_id:int,hero_warn:?string} */
     public function storeImage(UploadedFile $file, string $kind, string $dir, ?int $centerId = null, ?int $userId = null): array
     {
         $rule = config("media.kinds.$kind") ?? throw new MediaException('نوع الملف غير معروف.');
@@ -24,7 +24,11 @@ class MediaService
         $bytes = (string) file_get_contents($file->getRealPath());
         $out = $this->images->process($bytes, (int) $rule['max_px']);
         // صورة الشخص في الهيرو: تتحوّل لإطار القوس 3:4 وتتشال منها الخلفية الفاتحة/الشطرنج تلقائيًا.
-        if ($kind === 'hero') $out = $this->images->heroPortrait($out['data'], min(1200, (int) $rule['max_px']));
+        $heroWarn = null;
+        if ($kind === 'hero') {
+            $out = $this->images->heroPortrait($out['data'], min(1200, (int) $rule['max_px']));
+            $heroWarn = $out['warn'] ?? null;
+        }
         $disk = config($rule['private'] ? 'media.private_disk' : 'media.public_disk');
         $base = trim($dir, '/') . '/' . Str::random(40);
         $path = $base . '.' . $out['ext'];
@@ -39,7 +43,8 @@ class MediaService
         $m = Media::create(['center_id' => $centerId, 'user_id' => $userId, 'kind' => $kind, 'disk' => $disk, 'path' => $path, 'thumb_path' => $thumb,
             'mime' => $out['mime'], 'size' => strlen($out['data']), 'width' => $out['width'], 'height' => $out['height']]);
         return ['path' => $path, 'url' => $rule['private'] ? null : $st->url($path), 'thumb_path' => $thumb, 'thumb_url' => ($thumb && ! $rule['private']) ? $st->url($thumb) : null,
-            'mime' => $out['mime'], 'size' => $m->size, 'width' => $out['width'], 'height' => $out['height'], 'media_id' => $m->id];
+            'mime' => $out['mime'], 'size' => $m->size, 'width' => $out['width'], 'height' => $out['height'], 'media_id' => $m->id,
+            'hero_warn' => $heroWarn];
     }
 
     /** HEIC/HEIF (iPhone) cannot be re-drawn by GD here. Kept working as before: checked by real type and size, then stored untouched. */
