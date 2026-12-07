@@ -1,5 +1,6 @@
 import { waLink } from "../lib/wa";
 import { useEffect, useRef, useState } from "react";
+import { siteText } from "../lib/texts";
 import { api } from "../lib/api";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useCenter } from "../lib/center";
@@ -158,7 +159,7 @@ function Footer() {
             : <a key={i} className="soc-other" href={s.url} target="_blank" rel="noopener noreferrer"><i className="fa-solid fa-link" /><span>{s.label || s.url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</span></a>)}
         </div></address>
       </div></div>
-      <div className="wrap fcopy"><span>جميع الحقوق محفوظة © {new Date().getFullYear()} · {center.name}</span></div>
+      <div className="wrap fcopy"><span>{siteText(center.content, "footer_note").replace("{year}", String(new Date().getFullYear())).replace("{name}", center.name || "")}</span></div>
     </footer>
   );
 }

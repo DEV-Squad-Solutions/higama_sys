@@ -1,5 +1,6 @@
 import { waLink } from "../lib/wa";
 import { useEffect, useState } from "react";
+import { siteText } from "../lib/texts";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, errorText, type Service } from "../lib/api";
 import { useCenter } from "../lib/center";
@@ -305,6 +306,7 @@ export function Home() {
   const heroPerson = own(contentImg(center.content, "hero_image_url", "hero_image"));
   const heroStyleRaw = center.content?.hero_style as string | undefined;
   const heroStyle = heroStyleRaw === "full" || heroStyleRaw === "cover" ? heroStyleRaw : "arch";   // القوس هو الافتراضي
+  const TX = (k: string) => siteText(center.content, k);   // نصوص قابلة للتعديل من الأدمن
   const wa = waLink(center.whatsapp);
   const years = Math.max(1, Number(center.content?.years_experience) || 12);
 
@@ -333,20 +335,20 @@ export function Home() {
             <div className="eyebrow">{center.tagline}</div>
           ) : null}
           <h1>
-            {pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
+            {TX("hero_title") || pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
           </h1>
           <p className="lead">
-            {pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
+            {TX("hero_sub")}
           </p>
           <div className="row hero-cta">
             <Link className="btn" to={link("/book")}>
               <I n="calendar-check" />
-              احجز جلستك الآن
+              {TX("btn_book")}
             </Link>
             {center.phone ? (
               <a className="btn sec" href={`tel:${center.phone}`}>
                 <I n="phone" />
-                تواصل معنا
+                {TX("btn_call")}
               </a>
             ) : null}
             {wa ? (
@@ -357,19 +359,19 @@ export function Home() {
                 rel="noopener noreferrer"
               >
                 <I n="whatsapp" brand />
-                واتساب
+                {TX("btn_wa")}
               </a>
             ) : null}
           </div>
           <div className="hero-badges">
             <span>
-              <I n="user-doctor" /> أخصائيون معتمدون
+              <I n="user-doctor" /> {TX("badge_1")}
             </span>
             <span>
-              <I n="shield-heart" /> تعقيم وأمان
+              <I n="shield-heart" /> {TX("badge_2")}
             </span>
             <span>
-              <I n="clock" /> مواعيد مرنة
+              <I n="clock" /> {TX("badge_3")}
             </span>
           </div>
               </div>
@@ -393,20 +395,20 @@ export function Home() {
             <div className="eyebrow">{center.tagline}</div>
           ) : null}
           <h1>
-            {pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
+            {TX("hero_title") || pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
           </h1>
           <p className="lead">
-            {pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
+            {TX("hero_sub")}
           </p>
           <div className="row hero-cta">
             <Link className="btn" to={link("/book")}>
               <I n="calendar-check" />
-              احجز جلستك الآن
+              {TX("btn_book")}
             </Link>
             {center.phone ? (
               <a className="btn sec" href={`tel:${center.phone}`}>
                 <I n="phone" />
-                تواصل معنا
+                {TX("btn_call")}
               </a>
             ) : null}
             {wa ? (
@@ -417,19 +419,19 @@ export function Home() {
                 rel="noopener noreferrer"
               >
                 <I n="whatsapp" brand />
-                واتساب
+                {TX("btn_wa")}
               </a>
             ) : null}
           </div>
           <div className="hero-badges">
             <span>
-              <I n="user-doctor" /> أخصائيون معتمدون
+              <I n="user-doctor" /> {TX("badge_1")}
             </span>
             <span>
-              <I n="shield-heart" /> تعقيم وأمان
+              <I n="shield-heart" /> {TX("badge_2")}
             </span>
             <span>
-              <I n="clock" /> مواعيد مرنة
+              <I n="clock" /> {TX("badge_3")}
             </span>
           </div>
             </div>
