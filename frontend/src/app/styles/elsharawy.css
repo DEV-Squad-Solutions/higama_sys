@@ -335,6 +335,7 @@ body{background-image:none;background-color:var(--bg)}
 [data-mode="dark"] .hero-arch h1{color:var(--text)}
 [data-mode="dark"] .hero-arch p.lead{color:var(--text-muted)}
 [data-mode="dark"] .hero-arch .eyebrow{color:var(--primary);background:rgba(124,152,187,.14);border-color:rgba(124,152,187,.26)}
+[data-mode="dark"] .hero-arch .hero-cta .btn:not(.sec){background:var(--cta);color:#fff;box-shadow:0 14px 26px -18px rgba(0,0,0,.9)}
 [data-mode="dark"] .hero-arch .hero-cta .btn.sec{background:transparent;color:var(--text);border-color:var(--line)}
 [data-mode="dark"] .hero-arch .hero-cta .btn.sec:hover{background:var(--surface-2)}
 [data-mode="dark"] .hero-arch .hero-badges span{background:var(--surface-2);border-color:var(--line);color:var(--text-muted)}
