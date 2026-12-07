@@ -295,10 +295,6 @@ body{background-image:none;background-color:var(--bg)}
 
 .auth-alt a{color:var(--primary)}
 
-/* ── الوضع الليلي: كارت هيرو «القوس» والفوتر خلفيتهم فاتحة ثابتة، فالألوان تفضل غامقة ── */
-.hero-arch,.site-foot{--navy:#0e2a56;--primary:#1d4e89}
-.hero-arch .hero-cta .btn.sec{color:#0e2a56;border-color:#dce5f0}
-
 /* ── أزرار الهيرو: ترتيب مقصود بدل ما تتكسر ── */
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
 .hero-cta .btn{flex:0 0 auto;white-space:nowrap;padding-inline:18px}
@@ -324,3 +320,30 @@ body{background-image:none;background-color:var(--bg)}
 .tx-fld{display:grid;gap:6px}
 .tx-fld label{font-size:13px;color:#42546E;font-weight:600}
 @media(min-width:760px){.tx-grid{grid-template-columns:1fr 1fr}}
+
+/* ── الوضع الليلي: ثيم غامق حقيقي (خلفيات وكروت غامقة + نص فاتح) ── */
+:root{--arch-veil-1:rgba(243,246,250,.93);--arch-veil-2:rgba(243,246,250,.97)}
+[data-mode="dark"]{--arch-veil-1:rgba(8,12,18,.86);--arch-veil-2:rgba(8,12,18,.93)}
+[data-mode="dark"] .hero-arch{background-color:var(--bg)}
+[data-mode="dark"] .hero-arch .arch-card{
+  background:linear-gradient(180deg,var(--surface) 0%,var(--surface-2) 100%);
+  border-color:var(--line);
+  box-shadow:0 30px 70px -44px rgba(0,0,0,.9);
+}
+[data-mode="dark"] .hero-arch .hero-word{color:var(--text)}
+[data-mode="dark"] .hero-arch .hero-word span{color:var(--primary)}
+[data-mode="dark"] .hero-arch h1{color:var(--text)}
+[data-mode="dark"] .hero-arch p.lead{color:var(--text-muted)}
+[data-mode="dark"] .hero-arch .eyebrow{color:var(--primary);background:rgba(124,152,187,.14);border-color:rgba(124,152,187,.26)}
+[data-mode="dark"] .hero-arch .hero-cta .btn.sec{background:transparent;color:var(--text);border-color:var(--line)}
+[data-mode="dark"] .hero-arch .hero-cta .btn.sec:hover{background:var(--surface-2)}
+[data-mode="dark"] .hero-arch .hero-badges span{background:var(--surface-2);border-color:var(--line);color:var(--text-muted)}
+[data-mode="dark"] .hero-arch .arch{background:linear-gradient(170deg,var(--accent) 0%,#071a33 100%);box-shadow:0 18px 44px -26px rgba(0,0,0,.95)}
+[data-mode="dark"] .site-foot{background:var(--surface);border-top-color:var(--line)}
+[data-mode="dark"] .site-foot h2{color:var(--text)}
+[data-mode="dark"] .site-foot li a,[data-mode="dark"] .site-foot .fcol li,[data-mode="dark"] .site-foot .ftag,[data-mode="dark"] .site-foot .fabout,[data-mode="dark"] .site-foot .socials a{color:var(--text-muted)}
+[data-mode="dark"] .site-foot li a:hover,[data-mode="dark"] .site-foot .socials a:hover{color:var(--primary)}
+[data-mode="dark"] .site-foot .fcopy{border-top-color:var(--line);color:var(--text-muted)}
+[data-mode="dark"] .narrow .card{border-color:var(--line);box-shadow:none}
+[data-mode="dark"] .guide-note{background:rgba(242,196,107,.12);border-color:rgba(242,196,107,.3);color:#F2C46B}
+[data-mode="dark"] .cta-band .btn{background:var(--surface);color:var(--text)}

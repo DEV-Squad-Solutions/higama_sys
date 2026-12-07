@@ -316,7 +316,7 @@ export function Home() {
         <section
           className="hero-arch"
           style={{
-            backgroundImage: `linear-gradient(180deg,rgba(243,246,250,.93) 0%,rgba(243,246,250,.97) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
+            backgroundImage: `linear-gradient(180deg,var(--arch-veil-1) 0%,var(--arch-veil-2) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
           }}
         >
           <div className="wrap">
