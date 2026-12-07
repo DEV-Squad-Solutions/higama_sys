@@ -1,5 +1,6 @@
 import { waLink } from "../lib/wa";
 import { useEffect, useState } from "react";
+import { siteTextOverride } from "../lib/texts";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api, errorText, type Service } from "../lib/api";
 import { useCenter } from "../lib/center";
@@ -52,7 +53,7 @@ export const SvcImg = ({ s, size }: { s: Service; size: number }) =>
     </span>
   );
 
-export function SvcCard({ s, level = 3 }: { s: Service; level?: 2 | 3 }) {
+export function SvcCard({ s, level = 3, bookLabel }: { s: Service; level?: 2 | 3; bookLabel?: string }) {
   const { link } = useCenter();
   const H = (level === 2 ? "h2" : "h3") as "h2" | "h3";
   return (
@@ -82,7 +83,7 @@ export function SvcCard({ s, level = 3 }: { s: Service; level?: 2 | 3 }) {
         <span className="price">{money(s.price)}</span>
         <span className="dur"><I n="clock" /> {num(s.duration_minutes)} دقيقة</span>
       </div>
-      <Link className="btn" to={link(`/book?s=${s.id}`)}>احجز الآن</Link>
+      <Link className="btn" to={link(`/book?s=${s.id}`)}>{bookLabel || "احجز الآن"}</Link>
     </article>
   );
 }
@@ -303,19 +304,29 @@ export function Home() {
   const faqItems = H("faq").items?.length ? (H("faq").items as { q: string; a: string }[]) : HOME_FAQ;
   const heroImg = contentImg(center.content, "hero_bg_url", "hero_bg") || "/images/hero-bg.webp";
   const heroPerson = own(contentImg(center.content, "hero_image_url", "hero_image"));
+  const heroStyleRaw = center.content?.hero_style as string | undefined;
+  const heroStyle = heroStyleRaw === "full" || heroStyleRaw === "cover" ? heroStyleRaw : "arch";   // القوس هو الافتراضي
+  const TXO = (k: string) => siteTextOverride(center.content, k);   // نص الأدمن لو موجود، وإلا الافتراضي بتاع القسم
   const wa = waLink(center.whatsapp);
   const years = Math.max(1, Number(center.content?.years_experience) || 12);
 
   return (
     <>
-      <section
-        className={`hero${heroPerson ? " has-person" : ""}`}
-        style={{
-          backgroundImage: `linear-gradient(180deg,rgba(6,26,60,.80) 0%,rgba(8,32,72,.58) 45%,rgba(6,26,60,.86) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
-        }}
-      >
-        <div className="wrap hero-in">
-          <div className="hero-copy">
+      {heroStyle === "arch" ? (
+        <section
+          className="hero-arch"
+          style={{
+            backgroundImage: `linear-gradient(180deg,rgba(243,246,250,.93) 0%,rgba(243,246,250,.97) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
+          }}
+        >
+          <div className="wrap">
+            <div className="arch-card">
+              {heroPerson ? (
+                <div className="arch">
+                  <img src={heroPerson} alt={center.name_ar || center.name} width={615} height={1100} loading="lazy" decoding="async" />
+                </div>
+              ) : null}
+              <div className="hero-copy arch-copy">
           <div className="hero-word">
             {(center.name || "").split(" ").slice(0, -1).join(" ")}{" "}
             <span>{(center.name || "").split(" ").slice(-1)[0]}</span>
@@ -324,20 +335,20 @@ export function Home() {
             <div className="eyebrow">{center.tagline}</div>
           ) : null}
           <h1>
-            {pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
+            {TXO("hero_title") || pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
           </h1>
           <p className="lead">
-            {pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
+            {TXO("hero_sub") || pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
           </p>
           <div className="row hero-cta">
             <Link className="btn" to={link("/book")}>
               <I n="calendar-check" />
-              احجز جلستك الآن
+              {TXO("btn_book") || "احجز جلستك الآن"}
             </Link>
             {center.phone ? (
               <a className="btn sec" href={`tel:${center.phone}`}>
                 <I n="phone" />
-                تواصل معنا
+                {TXO("btn_call") || "تواصل معنا"}
               </a>
             ) : null}
             {wa ? (
@@ -348,29 +359,90 @@ export function Home() {
                 rel="noopener noreferrer"
               >
                 <I n="whatsapp" brand />
-                واتساب
+                {TXO("btn_wa") || "واتساب"}
               </a>
             ) : null}
           </div>
           <div className="hero-badges">
             <span>
-              <I n="user-doctor" /> أخصائيون معتمدون
+              <I n="user-doctor" /> {TXO("badge_1") || "أخصائيون معتمدون"}
             </span>
             <span>
-              <I n="shield-heart" /> تعقيم وأمان
+              <I n="shield-heart" /> {TXO("badge_2") || "تعقيم وأمان"}
             </span>
             <span>
-              <I n="clock" /> مواعيد مرنة
+              <I n="clock" /> {TXO("badge_3") || "مواعيد مرنة"}
             </span>
           </div>
-          </div>
-          {heroPerson ? (
-            <div className="hero-person">
-              <img src={heroPerson} alt={center.name_ar || center.name} width={615} height={1100} fetchPriority="high" />
+              </div>
             </div>
+          </div>
+        </section>
+      ) : (
+        <section
+          className={`hero${heroStyle === "full" && heroPerson ? " has-person" : ""}`}
+          style={{
+            backgroundImage: `linear-gradient(180deg,rgba(6,26,60,.80) 0%,rgba(8,32,72,.58) 45%,rgba(6,26,60,.86) 100%), url(${own(heroImg) || "/images/hero-bg.webp"})`,
+          }}
+        >
+          <div className="wrap hero-in">
+            <div className="hero-copy">
+          <div className="hero-word">
+            {(center.name || "").split(" ").slice(0, -1).join(" ")}{" "}
+            <span>{(center.name || "").split(" ").slice(-1)[0]}</span>
+          </div>
+          {center.tagline ? (
+            <div className="eyebrow">{center.tagline}</div>
           ) : null}
-        </div>
-      </section>
+          <h1>
+            {TXO("hero_title") || pick(H("hero").title, center.content?.hero_title || "جلسات احترافية بأيدي خبراء معتمدين")}
+          </h1>
+          <p className="lead">
+            {TXO("hero_sub") || pick(H("hero").sub, "رعاية متكاملة للحجامة والعلاج الطبيعي — احجز جلستك في دقيقة واحدة.")}
+          </p>
+          <div className="row hero-cta">
+            <Link className="btn" to={link("/book")}>
+              <I n="calendar-check" />
+              {TXO("btn_book") || "احجز جلستك الآن"}
+            </Link>
+            {center.phone ? (
+              <a className="btn sec" href={`tel:${center.phone}`}>
+                <I n="phone" />
+                {TXO("btn_call") || "تواصل معنا"}
+              </a>
+            ) : null}
+            {wa ? (
+              <a
+                className="btn sec"
+                href={wa}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <I n="whatsapp" brand />
+                {TXO("btn_wa") || "واتساب"}
+              </a>
+            ) : null}
+          </div>
+          <div className="hero-badges">
+            <span>
+              <I n="user-doctor" /> {TXO("badge_1") || "أخصائيون معتمدون"}
+            </span>
+            <span>
+              <I n="shield-heart" /> {TXO("badge_2") || "تعقيم وأمان"}
+            </span>
+            <span>
+              <I n="clock" /> {TXO("badge_3") || "مواعيد مرنة"}
+            </span>
+          </div>
+            </div>
+            {heroStyle === "full" && heroPerson ? (
+              <div className="hero-person">
+                <img src={heroPerson} alt={center.name_ar || center.name} width={615} height={1100} fetchPriority="high" />
+              </div>
+            ) : null}
+          </div>
+        </section>
+      )}
 
       <section className="stats-strip">
         <div className="wrap">
@@ -381,7 +453,7 @@ export function Home() {
             </span>
             <div>
               <b>{st(0, list ? `${num(list.length)}+` : "—")}</b>
-              <span>{stl(0, "خدمة علاجية")}</span>
+              <span>{TXO("stat_1") || stl(0, "خدمة علاجية")}</span>
             </div>
           </div>
           <div className="stat">
@@ -390,7 +462,7 @@ export function Home() {
             </span>
             <div>
               <b>{st(1, specialists ? `${num(specialists.length)}+` : "—")}</b>
-              <span>{stl(1, "أخصائي معتمد")}</span>
+              <span>{TXO("stat_2") || stl(1, "أخصائي معتمد")}</span>
             </div>
           </div>
           {branchCount ? (
@@ -400,7 +472,7 @@ export function Home() {
               </span>
               <div>
                 <b>{st(2, num(branchCount))}</b>
-                <span>{stl(2, "فرع لخدمتك")}</span>
+                <span>{TXO("stat_3") || stl(2, "فرع لخدمتك")}</span>
               </div>
             </div>
           ) : null}
@@ -410,7 +482,7 @@ export function Home() {
             </span>
             <div>
               <b>{st(3, `${num(years)}+`)}</b>
-              <span>{stl(3, "سنة خبرة")}</span>
+              <span>{TXO("stat_4") || stl(3, "سنة خبرة")}</span>
             </div>
           </div>
           </div>
@@ -446,7 +518,7 @@ export function Home() {
         ) : (
           <div className="grid c2 svc-grid">
             {list.slice(0, 9).map((s) => (
-              <SvcCard key={s.id} s={s} />
+              <SvcCard key={s.id} s={s} bookLabel={TXO("svc_btn") || undefined} />
             ))}
           </div>
         )}
@@ -456,8 +528,8 @@ export function Home() {
         <div className="sh">
           <span className="consult-pill">متاح الآن</span>
           <div>
-            <h2>استشارة متخصصة</h2>
-            <p className="muted">تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير</p>
+            <h2>{TXO("consult_title") || "استشارة متخصصة"}</h2>
+            <p className="muted">{TXO("consult_sub") || "تحدث مع أحد متخصصينا واحصل على رد مباشر خلال وقت قصير"}</p>
           </div>
         </div>
         <div className="consult-card">
@@ -681,12 +753,12 @@ export function Home() {
 
       {show("cta") ? <section className="cta-band" aria-labelledby="cta-title">
         <div>
-          <h2 id="cta-title">{pick(H("cta").title, "جاهز تبدأ رحلة الاستشفاء؟")}</h2>
-          <p>{pick(H("cta").sub, "احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد.")}</p>
+          <h2 id="cta-title">{TXO("cta_title") || pick(H("cta").title, "جاهز تبدأ رحلة الاستشفاء؟")}</h2>
+          <p>{TXO("cta_sub") || pick(H("cta").sub, "احجز جلستك في دقيقة واحدة، وفريقنا هيتواصل معاك لتأكيد الموعد.")}</p>
         </div>
         <div className="row">
           <Link className="btn" to={link("/book")}>
-            <I n="calendar-check" /> احجز الآن
+            <I n="calendar-check" /> {TXO("cta_btn") || "احجز الآن"}
           </Link>
           {wa ? (
             <a
@@ -695,7 +767,7 @@ export function Home() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <I n="whatsapp" brand /> واتساب
+              <I n="whatsapp" brand /> {TXO("cta_wa") || "واتساب"}
             </a>
           ) : null}
         </div>
