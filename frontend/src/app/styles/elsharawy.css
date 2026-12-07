@@ -235,7 +235,7 @@ body{background-image:none;background-color:var(--bg)}
 .hero-arch .arch{
   width:clamp(200px,42vw,300px);aspect-ratio:3/4;overflow:hidden;
   border-radius:999px 999px 16px 16px;
-  background:linear-gradient(170deg,var(--primary),#0A2F5C);
+  background:linear-gradient(170deg,var(--arch-bg-1),var(--arch-bg-2));
   display:grid;place-items:end center;
 }
 .hero-arch .arch img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
@@ -322,8 +322,8 @@ body{background-image:none;background-color:var(--bg)}
 @media(min-width:760px){.tx-grid{grid-template-columns:1fr 1fr}}
 
 /* ── الوضع الليلي: ثيم غامق حقيقي (خلفيات وكروت غامقة + نص فاتح) ── */
-:root{--arch-veil-1:rgba(243,246,250,.93);--arch-veil-2:rgba(243,246,250,.97)}
-[data-mode="dark"]{--arch-veil-1:rgba(8,12,18,.86);--arch-veil-2:rgba(8,12,18,.93)}
+:root{--arch-veil-1:rgba(243,246,250,.93);--arch-veil-2:rgba(243,246,250,.97);--arch-bg-1:var(--primary);--arch-bg-2:#0A2F5C}
+[data-mode="dark"]{--arch-veil-1:rgba(8,12,18,.86);--arch-veil-2:rgba(8,12,18,.93);--arch-bg-1:var(--accent);--arch-bg-2:#04101f}
 [data-mode="dark"] .hero-arch{background-color:var(--bg)}
 [data-mode="dark"] .hero-arch .arch-card{
   background:linear-gradient(180deg,var(--surface) 0%,var(--surface-2) 100%);
@@ -339,7 +339,7 @@ body{background-image:none;background-color:var(--bg)}
 [data-mode="dark"] .hero-arch .hero-cta .btn.sec{background:transparent;color:var(--text);border-color:var(--line)}
 [data-mode="dark"] .hero-arch .hero-cta .btn.sec:hover{background:var(--surface-2)}
 [data-mode="dark"] .hero-arch .hero-badges span{background:var(--surface-2);border-color:var(--line);color:var(--text-muted)}
-[data-mode="dark"] .hero-arch .arch{background:linear-gradient(170deg,var(--accent) 0%,#071a33 100%);box-shadow:0 18px 44px -26px rgba(0,0,0,.95)}
+[data-mode="dark"] .hero-arch .arch{box-shadow:0 18px 44px -26px rgba(0,0,0,.95)}
 /* أي عنصر خلفيته الأزرق الأساسي ونصه أبيض: في الليلي نستخدم الأزرق الغامق الثابت */
 [data-mode="dark"] .btn:not(.sec):not(.ghost),
 [data-mode="dark"] .fbtn[aria-pressed="true"],[data-mode="dark"] .slot[aria-pressed="true"],[data-mode="dark"] .day[aria-pressed="true"],
@@ -357,3 +357,10 @@ body{background-image:none;background-color:var(--bg)}
 [data-mode="dark"] .narrow .card{border-color:var(--line);box-shadow:none}
 [data-mode="dark"] .guide-note{background:rgba(242,196,107,.12);border-color:rgba(242,196,107,.3);color:#F2C46B}
 [data-mode="dark"] .cta-band .btn{background:var(--surface);color:var(--text)}
+
+/* ── معاينة صورة الشخص في الإعدادات بنفس إطار القوس اللي على الموقع ── */
+.hero-prev.arch-prev{
+  display:inline-grid;place-items:end center;width:150px;aspect-ratio:3/4;overflow:hidden;
+  border-radius:999px 999px 12px 12px;background:linear-gradient(170deg,var(--arch-bg-1),var(--arch-bg-2));
+}
+.hero-prev.arch-prev img{width:100%;height:100%;object-fit:cover;object-position:center top;display:block}
