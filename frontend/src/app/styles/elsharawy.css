@@ -294,9 +294,8 @@ body{background-image:none;background-color:var(--bg)}
 }
 
 /* ── الوضع الليلي: كارت هيرو «القوس» والفوتر خلفيتهم فاتحة ثابتة، فالألوان تفضل غامقة ── */
-.hero-arch{--navy:#0e2a56;--primary:#1d4e89}
+.hero-arch,.site-foot{--navy:#0e2a56;--primary:#1d4e89}
 .hero-arch .hero-cta .btn.sec{color:#0e2a56;border-color:#dce5f0}
-footer h2,footer h4{color:#0e2a56}
 
 /* ── أزرار الهيرو: ترتيب مقصود بدل ما تتكسر ── */
 .hero-cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
